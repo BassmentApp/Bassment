@@ -57,6 +57,25 @@ iframe{border:0;border-top:2px solid var(--ink);width:100%;height:120px;display:
 .btns{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;margin-top:6px}
 .round{height:50px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:.82rem;font-weight:800;text-transform:uppercase}
 .round.l{background:var(--acc)}.round:disabled{opacity:.35}.round.c.on{background:var(--ink);color:var(--bg)}.round:active{transform:translate(1px,1px)}
+/* Tv-modus: groot scherm, bediening met de pijltjes en OK van de afstandsbediening (body.tv) */
+body.tv{font-size:20px}body.tv main{max-width:none;padding:2.5vh 3vw;gap:2vh}
+body.tv .tabs,body.tv #view>.bar,body.tv .vctl,body.tv .stamp,body.tv .cast,body.tv .tags .tg{display:none!important}
+body.tv h1{font-size:2.2rem}body.tv .count{font-size:.9rem}
+body.tv main:has(#card) .card{display:grid;grid-template-columns:1.7fr 1fr;grid-template-rows:1fr auto}
+body.tv main:has(#card) .vwrap{grid-row:1/3;grid-column:1;border-bottom:0;border-right:2px solid var(--ink)}
+body.tv main:has(#card) .info{grid-column:2;grid-row:1;padding:3vh 2vw;display:flex;flex-direction:column;justify-content:center;gap:1.4vh}
+body.tv main:has(#card) .info h2{font-size:3.4rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+body.tv main:has(#card) .info p{font-size:1.2rem;white-space:normal}body.tv .tags span{font-size:.85rem}
+body.tv #plbox{grid-column:2;grid-row:2}body.tv .pl{padding:1.6vh 2vw}body.tv .pp{transform:scale(1.25)}
+body.tv .why{font-size:.85rem;min-height:56px}body.tv .why .wt{-webkit-line-clamp:3}
+body.tv .btns{grid-template-columns:1fr 1.35fr 1fr;gap:1.2vw}body.tv .round{height:9vh;font-size:1.3rem}
+body.tv button:focus,body.tv button:focus-visible{outline:6px solid var(--ink);outline-offset:4px;box-shadow:0 0 0 12px var(--acc);position:relative;z-index:2}
+body.tv .sheet>div{max-width:900px;font-size:1rem}body.tv .ckgrid{grid-template-columns:1fr 1fr 1fr}
+body.tv .tvhint{display:block}.tvhint{display:none;font-family:var(--mono);font-size:.8rem;text-transform:uppercase;color:var(--muted);text-align:center}
+/* even niets aangeraakt: alleen het beeld en de titel, zoals een radio met beeld */
+body.tv.idle .btns,body.tv.idle .why,body.tv.idle .tvhint,body.tv.idle header{opacity:0;transition:opacity .8s}
+body.tv .btns,body.tv .why,body.tv header{transition:opacity .3s}
+.cast{flex:none;width:40px;height:40px;border:2px solid var(--ink);background:var(--bg);border-radius:0;display:grid;place-items:center;padding:0}
 /* Ontdek: alles past op het scherm, zonder scrollbalk; het beeld bovenaan krimpt mee */
 main:has(#card) #view{overflow:hidden;gap:10px}
 main:has(#card) .card{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -145,6 +164,11 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Naar tv of speaker (AirPlay)':['To TV or speaker (AirPlay)','Vers la TV ou une enceinte (AirPlay)','Auf TV oder Lautsprecher (AirPlay)','A la TV o altavoz (AirPlay)','投到电视或音箱（AirPlay）'],
+'Tv-modus uit':['Turn off TV mode','Désactiver le mode TV','TV-Modus aus','Desactivar modo TV','关闭电视模式'],
+'Tv-modus: groot scherm, bediening met de afstandsbediening':['TV mode: big screen, control with the remote','Mode TV : grand écran, contrôle avec la télécommande','TV-Modus: großer Bildschirm, Steuerung mit der Fernbedienung','Modo TV: pantalla grande, control con el mando','电视模式：大屏幕，用遥控器操作'],
+'Op je tv: open de browser en ga naar {0}':['On your TV: open the browser and go to {0}','Sur ta TV : ouvre le navigateur et va sur {0}','Auf deinem TV: Browser öffnen und {0} aufrufen','En tu TV: abre el navegador y ve a {0}','在电视上：打开浏览器访问 {0}'],
+'Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip':['Arrows = choose · OK = select · ⏯ ⏭ ⏮ work too · green = save, red = skip','Flèches = choisir · OK = valider · ⏯ ⏭ ⏮ marchent aussi · vert = garder, rouge = passer','Pfeile = wählen · OK = ausführen · ⏯ ⏭ ⏮ gehen auch · Grün = merken, Rot = überspringen','Flechas = elegir · OK = hacer · ⏯ ⏭ ⏮ también · verde = guardar, rojo = saltar','方向键选择 · OK 确认 · ⏯ ⏭ ⏮ 可用 · 绿色收藏，红色跳过'],
 'Terug':['Back','Retour','Zurück','Atrás','返回'],
 'Waarom?':['Why?','Pourquoi ?','Warum?','¿Por qué?','为什么？'],
 'Afstellen':['Tune','Régler','Anpassen','Ajustar','调整'],
@@ -657,7 +681,7 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;
 const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: gloed'];
 const VZ={layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
 function startViz(cv,key){
-  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){cv.width=360;cv.height=Math.max(60,Math.round(360*rc.height/rc.width));}
+  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
   if(!gl){cv.style.display='none';return null;}
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
@@ -990,9 +1014,9 @@ function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(A
 function playerArea(){           // altijd onze eigen speler; zonder afspeellink: uitleg en een knop naar de pagina
   const box=$('plbox');if(!box||!cur)return;
   if(hasStream(cur)){
-    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><span id="pb"></span></div></div></div>`;
+    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><span id="pb"></span></div></div>${CAST_OK?`<button class="cast" id="cast" aria-label="${tx('Naar tv of speaker (AirPlay)')}" title="${tx('Naar tv of speaker (AirPlay)')}">${ICO_TV}</button>`:''}</div>`;
     auLoad(cur);
-    $('pp').onclick=auToggle;
+    $('pp').onclick=auToggle;if($('cast'))$('cast').onclick=castPick;
     const ps=$('ps');ps.oninput=()=>{AU.seeking=true;const el=AU.el;if(el&&el.duration)$('pt').textContent=fmtT(ps.value/1000*el.duration)+' / '+fmtT(el.duration);};
     ps.onchange=()=>{AU.seeking=false;const el=AU.el;if(el&&el.duration)el.currentTime=ps.value/1000*el.duration;};
     auUi();
@@ -1286,12 +1310,12 @@ function recSheet(r,sel,dirs,md){const why=REC.why[r.key];
   <div class="seg">${Object.keys(REC_W.modes).map(m=>`<button class="${md===m?'on':''}" data-md="${m}" aria-pressed="${md===m}">${tx(REC_W.modes[m].name)}</button>`).join('')}</div>
   <p class="sub">${tx(MODE_D[md])}</p>
   <button class="opt" id="rfC"><b>${tx(inCart(r.key)?'Uit mand halen':'In mand zetten')}</b><small>${esc(priceTxt(r))}</small></button>
-  <button class="opt" id="rfO"><b>${tx('Open op {0}',srcName(r))}</b></button>
+  <button class="opt" id="rfO"><b>${tx('Open op {0}',srcName(r))}</b></button>${window.TV?`<button class="opt" id="rfTv"><b>${tx('Tv-modus uit')}</b></button>`:''}
   <div class="sfoot"><button class="opt main" id="rfOk" ${dirs.size?'':'disabled'}><b>${!dirs.size?tx('Kies minstens één weg bij 2'):ch?tx('Toepassen ({0})',ch):tx('Toepassen')}</b></button>
   <button class="opt" id="rfX"><b>${tx('Sluiten zonder wijzigen')}</b></button></div>`;
   $('sheet').classList.add('open');const sc=$('sb').scrollTop;
   const again=()=>{const y=$('sb').scrollTop;recSheet(r,sel,dirs,md);$('sb').scrollTop=y;};
-  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);$('rfC').onclick=()=>{toggleCart(r.key);again();};
+  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);$('rfC').onclick=()=>{toggleCart(r.key);again();};if($('rfTv'))$('rfTv').onclick=()=>{closeSheet();tvSet(false);};
   $('sb').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{md=b.dataset.md;again();});
   $('sb').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;dirs.has(k)?dirs.delete(k):dirs.add(k);again();});
   $('sb').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf;
@@ -1376,7 +1400,7 @@ function render(){if($('cnt'))$('cnt').textContent=tx('{0} releases',R.filter(vi
   if(tab==='s')return saved(v);
   if(tab==='m')return cartView(v);
   if(tab==='b')return sources(v);
-  return discover(v);
+  discover(v);tvFocus();
 }
 const opt=(arr,val)=>arr.map(o=>`<option value="${o[0]}"${o[0]===val?' selected':''}>${o[1]}</option>`).join('');
 const PRICES=[[0,'Alle'],[1,'FREE'],[2,'Tot ±5']],prices=()=>PRICES.map(x=>[x[0],tx(x[1])]);
@@ -1411,7 +1435,7 @@ function discover(v){
   <div class="tags">${badge(cur)}${yearOf(cur)?`<span class="yr">${yearOf(cur)}</span>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${cur.tags.slice(0,10).map(t=>`<button class="tg" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
   <div id="plbox"></div></div>
-  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div>`;
+  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}</div>`;
   wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);
   const c=$('card');let x0=null,dx=0;
@@ -1583,8 +1607,8 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
-function wireCar(){if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
+const carBox=()=>tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
+function wireCar(){if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
@@ -1708,6 +1732,60 @@ function spWire(){
   if($('spS'))$('spS').onclick=()=>{SP.msg='';spSync();render();};
   if($('spR'))$('spR').onclick=()=>{const m=spMap();for(const k in m)if(m[k]==='-')delete m[k];localStorage.setItem('spm',JSON.stringify(m));SP.msg='';spSync();render();};
   if($('spX'))$('spX').onclick=()=>{['spt','spm'].forEach(k=>localStorage.removeItem(k));SP.msg=tx('Ontkoppeld. Je playlist op Spotify blijft bestaan.');render();};}
+/* ===== tv-modus en naar de tv sturen =====
+   1) Op de tv zelf: open de site in de browser van je tv (of met ?tv). Groot scherm, bediening met de afstandsbediening:
+      pijltjes = kiezen, OK = doen, terug = venster dicht. Speelt vanzelf door, zoals een radio.
+   2) Vanaf de gsm: knop met tv-icoon in de speler = AirPlay (iPhone → Apple TV of AirPlay-tv/speaker), of Cast in Chrome. */
+const TV_UA=/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|Viera|AFT[A-Z]|Android TV|GoogleTV|CrKey|AppleTV/i;
+var TV=/[?&#]tv\b/.test(location.search+location.hash)||localStorage.getItem('tv')==='1'||(localStorage.getItem('tv')!=='0'&&TV_UA.test(navigator.userAgent));
+document.body.classList.toggle('tv',TV);
+function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);document.body.classList.remove('idle');
+  if(!on&&/[?&#]tv\b/.test(location.search+location.hash))history.replaceState(null,'',location.pathname);
+  if(on)tab='d';render();}
+const tvBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tv2" style="width:auto;flex:none" ${TV?'checked':''}> <span>${tx('Tv-modus: groot scherm, bediening met de afstandsbediening')}<br><small>${tx('Op je tv: open de browser en ga naar {0}',location.host+location.pathname+'?tv')}</small></span></label>`;
+const TVSEL='#bB,#pp,#bL,#bS,#why';
+let tvLast='pp',tvIdleT=0;
+function tvWake(){if(!TV)return false;const was=document.body.classList.contains('idle');document.body.classList.remove('idle');
+  clearTimeout(tvIdleT);tvIdleT=setTimeout(()=>{if(TV&&!$('sheet').classList.contains('open'))document.body.classList.add('idle');},12000);return was;}
+function tvFocus(){if(!TV||$('sheet').classList.contains('open'))return;setTimeout(()=>{const a=document.activeElement;
+  if(a&&a!==document.body&&a.matches&&a.matches(TVSEL)&&!a.disabled)return;
+  const el=$(tvLast)&&!$(tvLast).disabled?$(tvLast):$('pp')||$('bS');if(el)el.focus({preventScroll:true});},30);}
+// ruimtelijk kiezen: het dichtstbijzijnde knopje in de richting van het pijltje
+function tvMove(dir){const sh=$('sheet').classList.contains('open');
+  const L=[...(sh?$('sb').querySelectorAll('button:not(:disabled),select'):document.querySelectorAll(TVSEL))].filter(b=>!b.disabled&&b.offsetParent!==null);
+  if(!L.length)return;const a=document.activeElement;
+  if(!L.includes(a)){(sh?L[0]:($('pp')||L[0])).focus();return;}
+  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+  L.forEach(b=>{if(b===a)return;const q=b.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
+    const m=dir==='l'?-x:dir==='r'?x:dir==='u'?-y:y,o=dir==='l'||dir==='r'?Math.abs(y):Math.abs(x);
+    if(m<=4)return;
+    // eerst knoppen op dezelfde rij (of kolom); pas als die er niet zijn, de dichtste schuin ernaast
+    const ov=dir==='l'||dir==='r'?q.top<r.bottom-4&&q.bottom>r.top+4:q.left<r.right-4&&q.right>r.left+4;
+    const sc=(ov?0:1e5)+m+o*2.5;if(sc<bs){bs=sc;best=b;}});
+  if(best){best.focus();best.scrollIntoView({block:'nearest'});if(!sh&&best.id)tvLast=best.id;}}
+document.addEventListener('keydown',e=>{if(!TV)return;const k=e.key,c=e.keyCode,sh=$('sheet').classList.contains('open');
+  if(!AU.unlocked){auUnlock();if(AU.want&&cur&&tab==='d'&&hasStream(cur)){AU.key=null;auLoad(cur);if(k==='Enter'||c===13){e.preventDefault();tvWake();return;}}}
+  const woke=tvWake();
+  const is=(names,codes)=>names.includes(k)||codes.includes(c);
+  if(is(['MediaPlayPause'],[179])||(!sh&&is(['MediaPlay','MediaPause'],[415,19]))){e.preventDefault();auToggle();return;}
+  if(is(['MediaTrackNext','MediaFastForward','ColorF0Red'],[176,417,403])){e.preventDefault();if(!sh)next();return;}
+  if(is(['MediaTrackPrevious','MediaRewind'],[177,412])){e.preventDefault();if(!sh)prevTrack(true);return;}
+  if(is(['ColorF1Green'],[404])){e.preventDefault();if(!sh&&cur)saveDig(cur);return;}
+  if(is(['Escape','GoBack','BrowserBack','Backspace'],[10009,461])){if(sh){e.preventDefault();e.stopPropagation();closeSheet();tvFocus();}return;}
+  const d={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'}[k]||{37:'l',39:'r',38:'u',40:'d'}[c];
+  if(d){if(e.target&&e.target.tagName==='SELECT'&&(d==='u'||d==='d'))return;e.preventDefault();if(!woke)tvMove(d);else tvFocus();return;}
+  if((k==='Enter'||c===13)&&woke){e.preventDefault();return;}      // eerste druk na rust: alleen wakker maken
+  if((k==='Enter'||c===13)&&(!document.activeElement||document.activeElement===document.body)){e.preventDefault();auToggle();}
+},true);
+document.addEventListener('focusin',e=>{if(TV&&!$('sheet').classList.contains('open')&&e.target.id&&e.target.matches(TVSEL))tvLast=e.target.id;});
+if(TV)tvWake();
+// AirPlay (Safari/iPhone) of Cast (Chrome): het geluid naar de tv of een speaker sturen
+const ICO_TV='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="2"/></svg>';
+const CAST_OK=!!(window.WebKitPlaybackTargetAvailabilityEvent||('remote' in HTMLMediaElement.prototype&&/Android/i.test(navigator.userAgent)));
+[AU.a,AU.b].forEach(el=>{try{el.setAttribute('x-webkit-airplay','allow');}catch(e){}});
+function castPick(){const el=AU.el||AU.b;dlog('naar tv/speaker gevraagd');
+  try{if(el.webkitShowPlaybackTargetPicker)return el.webkitShowPlaybackTargetPicker();
+    if(el.remote)el.remote.prompt().catch(e=>dlog('cast lukt niet: '+(e&&e.name||e)));}catch(e){dlog('cast lukt niet: '+(e&&e.name||e));}}
 [['D','d'],['G','g'],['S','s'],['M','m'],['B','b']].forEach(x=>$('t'+x[0]).onclick=()=>go(x[1]));
 staticUi();
 if(window.MediaMetadata)try{mediaSession({key:'',title:'Bassment',artist:'',label:'Bassment'});navigator.mediaSession.playbackState='none';}catch(e){}
