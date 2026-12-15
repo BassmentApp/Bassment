@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Bassment</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,7 +14,7 @@
  --disp:"Inter Display","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,"JetBrains Mono",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Helvetica Neue",Arial,sans-serif;display:flex;justify-content:center;-webkit-tap-highlight-color:transparent}
 /* het scherm zelf staat vast (geen verschuiven of meeveren); alleen de inhoud van een tabblad scrollt, binnen #view */
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 main{width:100%;max-width:440px;height:100vh;height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 14px calc(70px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 @media (min-width:700px){main{max-width:560px}}
 header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px}
@@ -41,7 +41,7 @@ input{flex:1;width:100%}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
 .vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
-.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
+.tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vs{flex:1;display:flex;gap:8px;align-items:center;min-width:0}.vs input{flex:1}
 .info{padding:10px 12px}.info h2{margin:0;font-family:var(--disp);font-weight:900;font-size:1.75rem;letter-spacing:-.05em;line-height:1}
 .info p{margin:5px 0 8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;color:var(--ink)}
@@ -73,7 +73,7 @@ body.tv main:has(#card) .info{grid-column:2;grid-row:1;padding:3vh 2vw;display:f
 body.tv main:has(#card) .info h2{font-size:3.4rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 body.tv main:has(#card) .info p{font-size:1.2rem;white-space:normal}body.tv .tags span{font-size:.85rem}
 body.tv #plbox{grid-column:2;grid-row:2}body.tv .pl{padding:1.6vh 2vw}body.tv .pp{transform:scale(1.25)}
-body.tv .why{font-size:.85rem;min-height:56px}body.tv .why .wt{-webkit-line-clamp:3}
+body.tv .why{font-size:.85rem;min-height:56px}body.tv .why .wt{white-space:normal}
 body.tv .btns{grid-template-columns:1fr 1.35fr 1fr;gap:1.2vw}body.tv .round{height:9vh;font-size:1.3rem}
 body.tv button:focus,body.tv button:focus-visible{outline:6px solid var(--ink);outline-offset:4px;box-shadow:0 0 0 12px var(--acc);position:relative;z-index:2}
 body.tv .sheet>div{max-width:900px;font-size:1rem}body.tv .ckgrid{grid-template-columns:1fr 1fr 1fr}
@@ -117,13 +117,13 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 #plbox{flex:none}
 .toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{background:var(--acc);color:#000;border:0;border-radius:0;padding:5px 8px;font:inherit}
-.why{display:flex;align-items:stretch;width:100%;margin-top:6px;padding:0;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;text-align:left;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;min-height:34px}.why .wt{flex:1;min-width:0;padding:4px 7px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:center}.why .lbl,.whybox .lbl{background:var(--ink);color:var(--bg);padding:0 4px;margin-right:5px;font-weight:700}.why .wa{flex:none;display:flex;align-items:center;padding:0 9px;background:var(--acc);border-left:2px solid var(--ink);font-weight:700;white-space:nowrap}
+.why{display:flex;align-items:stretch;width:100%;margin-top:6px;padding:0;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;text-align:left;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;min-height:34px}.why .wt{flex:1;min-width:0;padding:4px 7px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}.why .lbl,.whybox .lbl{background:var(--ink);color:var(--bg);padding:0 4px;margin-right:5px;font-weight:700}.why .wa{flex:none;display:flex;align-items:center;padding:0 9px;background:var(--acc);border-left:2px solid var(--ink);font-weight:700;white-space:nowrap}
 .whybox{border:2px solid var(--ink);padding:8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;line-height:1.35}
 .sh{font-family:var(--disp);font-weight:900;letter-spacing:-.03em;font-size:1.05rem;margin:16px 0 0}.sub{margin:2px 0 4px;color:var(--muted);font-size:.8rem}
 .ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ck{display:flex;gap:8px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--ink);border-radius:0;padding:8px;color:inherit}.ck b{display:block;font-family:var(--mono);text-transform:uppercase;font-size:.7rem;line-height:1.2}.ck small{display:block;font-size:.7rem;opacity:.75;margin-top:2px;line-height:1.2}.ck .bx{flex:none;width:18px;height:18px;border:2px solid var(--ink);background:var(--bg);display:grid;place-items:center;font-weight:900;font-size:.8rem;line-height:1}.ck.on{background:var(--acc)}.ck.on .bx::after{content:'✓'}
 .seg{display:flex;border:2px solid var(--ink);margin-top:6px}.seg button{flex:1;padding:8px 4px;border:0;border-right:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;font-family:var(--mono);font-size:.68rem;font-weight:700;text-transform:uppercase}.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--bg)}
 .sfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);margin:10px -16px calc(-24px - env(safe-area-inset-bottom));padding:2px 16px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--ink)}
-.why2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;color:var(--muted);font-family:var(--mono);font-size:.6rem;text-transform:uppercase;line-height:1.3;margin-top:2px}
+.why2{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-family:var(--mono);font-size:.6rem;text-transform:uppercase;line-height:1.3;margin-top:2px}
 .nopl{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;justify-content:space-between;min-height:58px}.nopl .lnk{white-space:nowrap}
 .pl{display:flex;gap:10px;align-items:center;padding:8px 12px 6px;border-top:2px solid var(--ink)}
 .pp{width:46px;height:46px;flex:none;background:var(--ink);color:var(--acc);border:0;border-radius:0;display:flex;align-items:center;justify-content:center;padding:0}.pp svg,#np svg,.row .cv i svg{display:block}#np svg{display:inline-block;vertical-align:-1px}
@@ -369,6 +369,13 @@ const TR={
 '{0} nummers met deze keuze wachten nog op hun muziek.':['{0} tracks matching this choice are still waiting for their music.','{0} morceaux de cette sélection attendent encore leur musique.','{0} Tracks mit dieser Auswahl warten noch auf ihre Musik.','{0} temas con esta selección aún esperan su música.','符合此筛选的 {0} 首曲目还在等待音频。'],
 '{0} nummers wachten nog op hun muziek.':['{0} tracks are still waiting for their music.','{0} morceaux attendent encore leur musique.','{0} Tracks warten noch auf ihre Musik.','{0} temas aún esperan su música.','{0} 首曲目还在等待音频。'],
 'De zoeker haalt die op de achtergrond op; elke paar uur komen er honderden bij.':['The crawler fetches them in the background; hundreds are added every few hours.','Le robot les récupère en arrière-plan ; des centaines arrivent toutes les quelques heures.','Der Crawler holt sie im Hintergrund; alle paar Stunden kommen Hunderte dazu.','El buscador las trae en segundo plano; cada pocas horas llegan cientos.','爬虫会在后台抓取；每隔几小时就会新增数百首。'],
+'Jaar':['Year','Année','Jahr','Año','年份'],
+'Nieuw':['New','Récent','Neu','Nuevo','最新'],
+'voor 1990':['before 1990','avant 1990','vor 1990','antes de 1990','1990 年前'],
+'Jaartallen kiezen':['Choose years','Choisir les années','Jahre wählen','Elegir años','选择年份'],
+'Eén jaar? Vul twee keer hetzelfde in, bv. 1997 en 1997.':['One year? Enter the same twice, e.g. 1997 and 1997.','Une seule année ? Saisis deux fois la même, p. ex. 1997 et 1997.','Ein Jahr? Gib zweimal dasselbe ein, z. B. 1997 und 1997.','¿Un solo año? Escribe el mismo dos veces, p. ej. 1997 y 1997.','只要一年？两边填同一个，例如 1997 和 1997。'],
+'Jaarfilter wissen':['Clear year filter','Effacer le filtre année','Jahresfilter löschen','Quitar filtro de año','清除年份筛选'],
+'Meerdere tags…':['Several tags…','Plusieurs tags…','Mehrere Tags…','Varias etiquetas…','多个标签…'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -511,6 +518,7 @@ let MODE='api',R=[],GEN=0,ST={liked:[],seen:[],cart:[],heard:[],later:[],fb:{},r
 let priceF=+(localStorage.getItem('pf')||0),GF=localStorage.getItem('gf')||'';
 // tempo-filter: [van, tot] in BPM of null. Dubbel of half tempo telt mee (drum & bass van 174 staat soms als 87).
 let BF=null;try{BF=JSON.parse(localStorage.getItem('bf')||'null');}catch(e){}
+let YF=null;try{YF=JSON.parse(localStorage.getItem('yf')||'null');}catch(e){}
 const RECENT={l:[],t:[],a:[]};           // wat je net gezien hebt, zodat we variëren
 const G={q:'',tag:'',sort:'new',n:40,play:null};
 const HDR={'X-Onderlaag':'1','Content-Type':'application/json'};
@@ -561,6 +569,28 @@ function openBpmSheet(){
   $('b0').oninput=cnt;$('b1').oninput=cnt;cnt();
   $('bGo').onclick=()=>{const x=+$('b0').value,y=+$('b1').value;if(!(x>0&&y>0))return;closeSheet();setBpm([Math.min(x,y),Math.max(x,y)]);};
   $('bX').onclick=()=>{closeSheet();if(BF)setBpm(null);else render();};
+  $('sheet').classList.add('open');
+}
+const yrOk=r=>{if(!YF)return true;const y=+yearOf(r);return y>0&&y>=YF[0]&&y<=YF[1];};
+const CY=new Date().getFullYear();
+const YRS=[[null,'Jaar'],[[CY-1,CY],'Nieuw'],[[2020,CY],'2020s'],[[2010,2019],'2010s'],[[2000,2009],'2000s'],[[1990,1999],'1990s'],[[1950,1989],'voor 1990'],['eigen','Eigen bereik…']];
+const yrLabel=()=>!YF?tx('Jaar'):YF[0]===YF[1]?String(YF[0]):`${YF[0]}–${YF[1]}`;
+function yrOpts(){const k=bk(YF),o=YRS.map(x=>[bk(x[0]),x[1]]);if(YF&&!o.some(x=>x[0]===k))o.splice(1,0,[k,'']);
+  return opt(o.map(x=>[x[0],x[1]?tx(x[1]):yrLabel()]),k);}
+function setYr(v){YF=v;localStorage.setItem('yf',JSON.stringify(YF));next(false);}
+const decade=y=>{const d=Math.floor(y/10)*10;return d>=2020?[2020,CY]:d<1990?[1950,1989]:[d,d+9];};
+function openYearSheet(a,b){
+  a=a||(YF?YF[0]:2015);b=b||(YF?YF[1]:CY);
+  $('sb').innerHTML=`<h3 style="margin:0 0 8px">${tx('Jaartallen kiezen')}</h3>
+  <div class="bar"><label class="note">${tx('van')} <input id="y0" type="number" inputmode="numeric" min="1950" max="${CY}" value="${a}" style="width:92px"></label>
+  <label class="note">${tx('tot')} <input id="y1" type="number" inputmode="numeric" min="1950" max="${CY}" value="${b}" style="width:92px"></label></div>
+  <span class="note">${tx('Eén jaar? Vul twee keer hetzelfde in, bv. 1997 en 1997.')}</span>
+  <button class="opt main" id="yGo"><b>${tx('Toon nummers')}</b></button><button class="opt" id="yX"><b>${tx(YF?'Jaarfilter wissen':'Annuleren')}</b></button>`;
+  const val=()=>{const x=+$('y0').value,y=+$('y1').value;return x>0&&y>0?[Math.min(x,y),Math.max(x,y)]:null;};
+  const cnt=()=>{const v=val(),o=YF;if(!v)return;YF=v;const n=R.filter(r=>visible(r)&&yrOk(r)).length;YF=o;$('yGo').firstChild.textContent=tx('Toon {0} nummers',n);};
+  $('y0').oninput=cnt;$('y1').oninput=cnt;cnt();
+  $('yGo').onclick=()=>{const v=val();if(!v)return;closeSheet();setYr(v);};
+  $('yX').onclick=()=>{closeSheet();if(YF)setYr(null);else render();};
   $('sheet').classList.add('open');
 }
 const priceOk=r=>priceF===0||(priceF===1&&isFree(r))||(priceF===2&&(isFree(r)||((r.price_kind==='fixed'||r.price_kind==='min')&&inMine(r)<=5)));
@@ -1279,7 +1309,7 @@ function match(r){
   if(filter.k==='t'){const ts=filter.tags||[filter.v];return filter.all?ts.every(t=>r.tags.includes(t)):ts.some(t=>r.tags.includes(t));}
   return r._h.includes(v);
 }
-const pool=()=>R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r));
+const pool=()=>R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let WAIT=0;                       // aantal nummers dat bij deze filters nog op een afspeellink wacht
 const GENERIC=new Set(['electronic','electronica','experimental','dance','instrumental','alternative','beats','underground','club','music']);
@@ -1634,15 +1664,16 @@ function discover(v){
   const f=filter?`<button class="chip on" id="clr" aria-label="${tx(filter.k==='t'?'Tagfilter aanpassen':'Filter wissen')}">${tx(FN[filter.k])}: ${esc(filter.v)} ${filter.k==='t'?'✎':'✕'}</button>`:'';
   const cnt={};R.filter(visible).forEach(r=>r.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
   const gtop=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,40);if(GF&&!gtop.includes(GF))gtop.push(GF);
-  const bar=`${f?`<div class="bar">${f}</div>`:''}<div class="bar sel"><select id="gf" aria-label="${tx('Genre')}">${opt([['',tx('Genre')],...gtop.map(t=>[t,`${t} (${cnt[t]||0})`])],GF)}</select><select id="bf" aria-label="${tx('Tempo')}">${bpmOpts()}</select><select id="pf" aria-label="${tx('Prijs')}">${opt(prices(),priceF)}</select></div>`;
+  const bar=`${f?`<div class="bar">${f}</div>`:''}<div class="bar sel"><select id="gf" aria-label="${tx('Genre')}">${opt([['',tx('Genre')],...gtop.map(t=>[t,`${t} (${cnt[t]||0})`]),['*multi',tx('Meerdere tags…')]],GF)}</select><select id="bf" aria-label="${tx('Tempo')}">${bpmOpts()}</select><select id="yf" aria-label="${tx('Jaar')}">${yrOpts()}</select><select id="pf" aria-label="${tx('Prijs')}">${opt(prices(),priceF)}</select></div>`;
   const wire=()=>{$('bf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(BF);openBpmSheet();}else setBpm(v?v.split('-').map(Number):null);};
     $('pf').onchange=e=>{priceF=+e.target.value;localStorage.setItem('pf',priceF);next(false);};
-    $('gf').onchange=e=>{GF=e.target.value;localStorage.setItem('gf',GF);next(false);};
+    $('yf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(YF);openYearSheet();}else setYr(v?v.split('-').map(Number):null);};
+    $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}GF=e.target.value;localStorage.setItem('gf',GF);next(false);};
     if($('clr'))$('clr').onclick=()=>{if(filter&&filter.k==='t')return openTagSheet();filter=null;showSeen=false;next(false);};};
   const ai=filter&&filter.k==='a'&&MODE==='api'?'<div class="ai" id="ai"></div>':'';
-  if(!cur&&WAIT){const fl=!!(filter||GF||priceF||BF);
+  if(!cur&&WAIT){const fl=!!(filter||GF||priceF||BF||YF);
     v.innerHTML=`${bar}${ai}<div class="empty">${tx(fl?'{0} nummers met deze keuze wachten nog op hun muziek.':'{0} nummers wachten nog op hun muziek.',WAIT)}<br>${tx('De zoeker haalt die op de achtergrond op; elke paar uur komen er honderden bij.')}<br><br>${fl?`<button class="chip" id="allf">${tx('Filters wissen')}</button>`:''}</div>`;
-    wire();if($('allf'))$('allf').onclick=()=>{filter=null;GF='';priceF=0;BF=null;['gf','pf','bf'].forEach(k=>localStorage.removeItem(k));next(false);};return;}
+    wire();if($('allf'))$('allf').onclick=()=>{filter=null;GF='';priceF=0;BF=null;YF=null;['gf','pf','bf','yf'].forEach(k=>localStorage.removeItem(k));next(false);};return;}
   if(!cur){const unk=R.filter(r=>r.price_kind==='unknown').length;
     const seenHere=R.filter(r=>visible(r)&&SEEN.has(r.key)&&priceOk(r)&&match(r)).length;
     v.innerHTML=`${bar}${ai}<div class="empty">${tx(R.length?(filter?'Niets (meer) gevonden voor deze keuze.':'Niets meer in deze selectie.'):'Nog geen releases.')}${priceF&&unk?'<br>'+tx('Van {0} releases is de prijs nog niet bekend; de zoeker haalt die op de achtergrond op.',unk):''}
@@ -1657,7 +1688,7 @@ function discover(v){
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><h2>${esc(cur.title)}</h2>
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
-  <div class="tags">${badge(cur)}${yearOf(cur)?`<span class="yr">${yearOf(cur)}</span>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${cur.tags.slice(0,10).map(t=>`<button class="tg" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+  <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}</div>`;
@@ -1790,7 +1821,7 @@ function browse(v){
 
 /* algemene klikken: namen, titels, tags, speler en knoppen in lijsten */
 $('view').addEventListener('click',e=>{
-  const b=e.target.closest('[data-open],[data-a],[data-l],[data-t],[data-q],[data-play],[data-like],[data-cart],[data-fb]');if(!b)return;
+  const b=e.target.closest('[data-open],[data-a],[data-l],[data-t],[data-gt],[data-yr],[data-bp],[data-pk],[data-q],[data-play],[data-like],[data-cart],[data-fb]');if(!b)return;
   const d=b.dataset;
   if(d.fb){const r=byKey(d.fb);if(r)recSheet(r);return;}
   if(d.open!==undefined){e.preventDefault();openPage(d.open);return;}
@@ -1804,6 +1835,11 @@ $('view').addEventListener('click',e=>{
   if(d.a!==undefined)return setFilter({k:'a',v:d.a});
   if(d.l!==undefined)return setFilter({k:'l',v:d.l});
   if(d.t!==undefined)return openTagSheet(d.t);
+  // tags op de kaart = snelkoppeling naar het filtervakje erboven (nog eens tikken = filter uit)
+  if(d.gt!==undefined){GF=GF===d.gt?'':d.gt;localStorage.setItem('gf',GF);return next(false);}
+  if(d.yr!==undefined){const y=+d.yr;return setYr(YF&&y>=YF[0]&&y<=YF[1]?null:decade(y));}
+  if(d.bp!==undefined){const x=+d.bp;return setBpm(BF&&bpmOk({bpm:x})?null:[x-3,x+3]);}
+  if(d.pk!==undefined){priceF=priceF===1?0:1;localStorage.setItem('pf',priceF);return next(false);}
   if(d.q!==undefined)return setFilter({k:'q',v:d.q});
 });
 
