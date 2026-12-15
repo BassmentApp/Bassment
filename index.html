@@ -174,6 +174,8 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop':['Visuals move when you tilt your phone; shake = new loop','Les visuels bougent quand tu inclines ton téléphone ; secouer = nouvelle boucle','Die Visuals bewegen sich, wenn du dein Handy neigst; Schütteln = neuer Loop','Los visuales se mueven al inclinar el móvil; agitar = nuevo bucle','倾斜手机时画面随之移动；摇一摇 = 新循环'],
+'Tik op het beeld om het te starten (de iPhone vraagt toestemming).':['Tap the visuals to start it (the iPhone asks for permission).','Touche l’image pour l’activer (l’iPhone demande l’autorisation).','Tippe auf das Bild, um es zu starten (das iPhone fragt um Erlaubnis).','Toca la imagen para activarlo (el iPhone pide permiso).','点击画面开启（iPhone 会请求权限）。'],
 'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
 'Uitloggen':['Log out','Se déconnecter','Abmelden','Cerrar sesión','退出登录'],
 'Account':['Account','Compte','Konto','Cuenta','账户'],
@@ -594,7 +596,8 @@ const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /* tweede stap (nabewerking) bovenop het beeld: videofeedback-sporen, kleuren uit elkaar, bol/vloeibaar glas,
    rimpels waar je tikt, en per loop een stijl: neon-randen, warmtecamera, rasterpuntjes, VHS, spiegeltegels, regenboogvlekken */
 const FS2=`precision mediump float;
-uniform sampler2D SCN,PRV;uniform vec2 R;uniform float T,B;uniform vec4 PX,PY;uniform vec3 RP;
+uniform sampler2D SCN,PRV;uniform vec2 R;uniform float T,B,PZ;uniform vec4 PX,PY;uniform vec3 RP;
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 vec2 C(vec2 u){return clamp(u,.001,.999);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float L(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -617,6 +620,11 @@ void main(){vec2 u=gl_FragCoord.xy/R,c=u-.5;float a=R.x/R.y,m=PY.x;vec2 ca=c*vec
  else if(m>3.5&&m<4.5){col=col*(.86+.14*sin(gl_FragCoord.y*3.1416))+vec3(.03,0.,.05);}      // VHS-lijnen
  else if(m>6.5){float l=L(col);col=mix(col,abs(sin(vec3(l*9.,l*11.,l*13.)+T*.6)),PY.y*.8);}   // regenboogvlekken (olie op water)
  // videofeedback: het vorige beeld, iets ingezoomd en gedraaid, blijft als lichtspoor hangen
+ // morphing: het vorige beeld stroomt langs de vormen van het nieuwe en smelt erin over (in plaats van gewoon overvloeien)
+ float mz=max(PZ,m>7.5?.55*PY.y:0.);
+ if(mz>.01){vec2 e=1.5/R,uu=gl_FragCoord.xy/R;vec2 g=vec2(L(tx(uu+vec2(e.x,0.)))-L(tx(uu-vec2(e.x,0.))),L(tx(uu+vec2(0.,e.y)))-L(tx(uu-vec2(0.,e.y))));
+   float n=vn(uu*6.+T*.4);vec2 cu=vec2(vn(uu*4.+vec2(0.,T*.3))-.5,vn(uu*4.+vec2(5.2,1.3-T*.3))-.5);
+   vec2 f=g*.9/R.y*60.+cu*.012;vec3 pv=texture2D(PRV,C(uu-f)).rgb;col=mix(col,pv,clamp(mz*(.55+.45*n),0.,.93));}
  if(PX.x>.01){vec2 q=rot(PX.z)*(gl_FragCoord.xy/R-.5)/PX.y+.5;vec3 pv=texture2D(PRV,C(q)).rgb;col=max(col,pv*PX.x);}
  col+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*PY.w;                    // filmkorrel
  col*=1.-.55*r2;                                                    // donkere randen
@@ -626,7 +634,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB;
+uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB,CP;uniform vec2 MO;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
@@ -742,7 +750,12 @@ vec3 frame(vec2 p){
  return c;}
 /* uit de hoes: de hoes in het midden, en ringen van de hoes die naar buiten stromen en steeds meer vervormen */
 vec3 emit(vec2 u,vec3 c){float s=.27*(1.+.05*B);vec2 a=abs(u);float m=max(a.x,a.y);
- if(m<s){vec2 q=u/s*.5+.5;return texture2D(CV,vec2(q.x,1.-q.y)).rgb;}
+ if(m<s){vec2 q=u/s*.5+.5;vec3 nw=texture2D(CV,vec2(q.x,1.-q.y)).rgb;
+  // morph: de vorige hoes smelt en vloeit over in de nieuwe
+  if(MO.y>.5&&MO.x<1.){float k=smoothstep(0.,1.,MO.x),n=fbm(q*3.+T*.3);vec2 w=(vec2(fbm(q*2.5+T*.2),fbm(q*2.5-T*.2+4.))-.5)*sin(3.1416*k)*.45;
+   vec3 od=texture2D(CP,vec2(mr(q.x+w.x*k),mr(1.-q.y-w.y*k))).rgb;vec3 nx=texture2D(CV,vec2(mr(q.x-w.x*(1.-k)),mr(1.-q.y+w.y*(1.-k)))).rgb;
+   nw=mix(od,nx,smoothstep(n-.18,n+.18,k*1.36-.18));}
+  return nw;}
  float L=log(m/s),w=fract(L*1.4-T*.35);
  vec2 d=vec2(fbm(u*2.+T*.1),fbm(u*2.-T*.1+3.))-.5;
  vec2 q=u/m*(.5*(.3+.7*w))+.5+d*.2*CM.z*(L+.15);
@@ -784,6 +797,21 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;
  gl_FragColor=vec4(c,1.);}`;
 const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: gloed'];
 const VZ={layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
+/* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
+   Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
+const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
+function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
+  const go=()=>{if(TILT.lis)return;TILT.lis=true;
+    addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
+      if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.006;TILT.bb+=(b-TILT.bb)*.006;
+      const cl=v=>Math.max(-1,Math.min(1,v));TILT.x=cl((g-TILT.bg)/35);TILT.y=cl((b-TILT.bb)/35);if(VZ.inst)VZ.inst.kick();});
+    addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{};if(Math.hypot(a.x||0,a.y||0,a.z||0)>16)TILT.shake=performance.now();});};
+  const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
+  if(D&&typeof D.requestPermission==='function'){TILT.lis=true;      // iPhone: alleen binnen een tik
+    const pm=M&&typeof M.requestPermission==='function'?M.requestPermission():null;
+    D.requestPermission().then(st=>{TILT.lis=false;if(st==='granted')go();else dlog('kantelen: geen toestemming');}).catch(()=>{TILT.lis=false;});if(pm)pm.catch(()=>{});}
+  else if(D)go();}
+const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
@@ -805,7 +833,7 @@ function startViz(cv,key){
       const scn=mk(2),prv=mk(3);gl.activeTexture(gl.TEXTURE0);
       const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scn,0);
       const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)return null;
-      gl.useProgram(p2);const PU={};['R','T','B','PX','PY','RP'].forEach(n=>PU[n]=gl.getUniformLocation(p2,n));
+      gl.useProgram(p2);const PU={};['R','T','B','PX','PY','RP','PZ'].forEach(n=>PU[n]=gl.getUniformLocation(p2,n));
       gl.uniform1i(gl.getUniformLocation(p2,'SCN'),2);gl.uniform1i(gl.getUniformLocation(p2,'PRV'),3);gl.useProgram(pr);
       return {pr:p2,fb,scn,prv,U:PU};}catch(e){return null;}})();
   gl.uniform2f(U('R'),cv.width,cv.height);
@@ -844,7 +872,17 @@ function startViz(cv,key){
   pickLy(rnd);
   // hoe de hoes meedoet: 0 = niet, 1 = vervormde hoes, 2 = hoes ingekleurd, 3 = verschil; plus hoe ver ze uiteenvalt
   const pickCv=r=>{const x=r();inst.cm=x<.15?0:x<.45?4:1+Math.floor(r()*3);inst.cz=.3+r()*.9;};
-  pickCv(rnd);inst.cm=4;                     // elk nummer begint 'uit de hoes'
+  pickCv(rnd);inst.cm=4;
+  // de hoes van het vorige nummer, om ze in de nieuwe te laten overvloeien
+  inst.mo=[1,0];const prevC=VZ.lastCover,curC=(byKey(key)||{}).cover||'';VZ.lastCover=curC;
+  const ptex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
+  gl.uniform1i(U('CP'),4);gl.activeTexture(gl.TEXTURE0);
+  if(prevC&&prevC!==curC){const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{try{const c2=document.createElement('canvas');c2.width=c2.height=256;c2.getContext('2d').drawImage(im,0,0,256,256);
+      gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);inst.mo=[0,1];inst.kick();}catch(e){}};
+    im.src=prevC;}                     // elk nummer begint 'uit de hoes'
   // af en toe iets geks: een absurd voorwerp, een glitch of meteen een heel nieuwe loop
   const OBJS=['🦆','🍌','👁️','🫖','🦷','🧠','🍄','🐙','🗿','🛸','🪼','🦩','🍕','🧀','🪐','🎺','🦑','🐌','🌵','🍋','🥚','🪩','🦒','🐸','🍒','🧿','🫠','🦞','🥨','🧦','🪿','🦔','🌶️','🍩','🐊','🎈','🪲','🦄'];
   inst.ev=8+Math.random()*14;inst.oj=null;inst.gl=0;
@@ -866,7 +904,8 @@ function startViz(cv,key){
   // nabewerking per loop: sporen (soms naar binnen), kleuren uit elkaar, bol glas, en één stijl
   const pickPost=r=>{const fb=r()<.5,inw=r()<.22;
     inst.px=[fb?.55+r()*.36:0,fb?(inw?.975+r()*.015:1.006+r()*.03):1,fb?(r()-.5)*.03:0,r()<.6?.5+r()*1.3:0];
-    const x=r();inst.py=[x<.42?0:1+Math.floor(r()*7),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
+    inst.morph=r()<.65;                     // overgang = morphen (vloeien) in plaats van overvloeien
+    const x=r();inst.py=[x<.38?0:1+Math.floor(r()*8),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
   inst.rp=[.5,.5,9];pickPost(rnd);
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
   const drop=()=>{inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
@@ -909,23 +948,28 @@ function startViz(cv,key){
     inst.gl*=Math.exp(-dt*2.2);
     if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk);   // ongeveer elke 10 s een verdubbeling
     const L=12,H=8;                          // 8 s vast, 4 s zachte overgang naar het volgende beeld
+    {const tr=inst.sT>H?(inst.sT-H)/(L-H):0;inst.pz=inst.morph?Math.sin(Math.PI*Math.min(1,tr))*.92:0;}
     if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);}
     if(!inst.force)inst.mix=inst.sT<H?0:(inst.sT-H)/(L-H);
     gl.uniform1f(U('T'),inst.t);gl.uniform1f(U('B'),VZ.paused?0:VZ.Bs*.55);gl.uniform1f(U('E'),VZ.paused?.6:VZ.E);
     if(VZ.lock&&inst.sT>H)inst.sT=H;                       // vast: blijft op deze scène
     inst.tp[2]+=(inst.tpT-inst.tp[2])*Math.min(1,dt*(inst.tpT>inst.tp[2]?6:1.5));   // draaikolk komt en ebt weg
-    gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
+    if(inst.mo[1]&&inst.mo[0]<1&&covOk)inst.mo[0]=Math.min(1,inst.mo[0]+dt/3.5);gl.uniform2f(U('MO'),inst.mo[0],inst.mo[1]&&covOk?1:0);
+    // gsm kantelen: het beeld schuift en draait mee; schudden = drop (nieuwe loop)
+    inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*5);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*5);
+    if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
+    gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
     gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?1:0,inst.cm,inst.cz);
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
-    gl.uniform2f(U('OFF'),inst.ox,inst.oy);gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
+    gl.uniform2f(U('OFF'),inst.ox+inst.tx*.45/inst.zm,inst.oy-inst.ty*.45/inst.zm);gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
     if(post){gl.bindFramebuffer(gl.FRAMEBUFFER,post.fb);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.useProgram(post.pr);const P=post.U,x=inst.px,y=inst.py;
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      gl.uniform4f(P.PX,x[0],x[1],x[2],x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);
+      gl.uniform4f(P.PX,x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:0),x[1]+inst.ty*.012,x[2]+inst.tx*.025,x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
       gl.useProgram(pr);}
@@ -947,7 +991,7 @@ function startViz(cv,key){
   const box=()=>cv.getBoundingClientRect();
   const toUv=(x,y)=>{const r=box();return [(x-r.left-r.width/2)/r.height,(r.top+r.height/2-y)/r.height];};
   const two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),c:[(a.x+b.x)/2,(a.y+b.y)/2]};};
-  cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
+  cv.addEventListener('pointerdown',e=>{tiltOn();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
     {const r=box();inst.rp=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height,0];}
     if(ptr.size===1){inst.tp[0]=toUv(e.clientX,e.clientY)[0];inst.tp[1]=toUv(e.clientX,e.clientY)[1];inst.tpT=1;}else inst.tpT=0;
     inst.until=performance.now()+3000;inst.kick();});
@@ -1788,8 +1832,8 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
-function wireCar(){if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
+const carBox=()=>tiltBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
+function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
