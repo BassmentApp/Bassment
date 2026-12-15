@@ -577,6 +577,15 @@ const YRS=[[null,'Jaar'],[[CY-1,CY],'Nieuw'],[[2020,CY],'2020s'],[[2010,2019],'2
 const yrLabel=()=>!YF?tx('Jaar'):YF[0]===YF[1]?String(YF[0]):`${YF[0]}–${YF[1]}`;
 function yrOpts(){const k=bk(YF),o=YRS.map(x=>[bk(x[0]),x[1]]);if(YF&&!o.some(x=>x[0]===k))o.splice(1,0,[k,'']);
   return opt(o.map(x=>[x[0],x[1]?tx(x[1]):yrLabel()]),k);}
+// tags en filtervakjes bijwerken zonder van kaart te wisselen
+function tagSync(){if(!cur)return;REC.q=[];
+  const on=(el,v)=>{el.classList.toggle('on',v);el.setAttribute('aria-pressed',v);};
+  document.querySelectorAll('[data-gt]').forEach(b=>on(b,GF===b.dataset.gt));
+  document.querySelectorAll('[data-yr]').forEach(b=>on(b,!!(YF&&yrOk(cur))));
+  document.querySelectorAll('[data-bp]').forEach(b=>on(b,!!(BF&&bpmOk(cur))));
+  document.querySelectorAll('[data-pk]').forEach(b=>on(b,priceF===1));
+  const g=$('gf');if(g){if(GF&&![...g.options].some(o=>o.value===GF)){const o=document.createElement('option');o.value=GF;o.textContent=GF;g.insertBefore(o,g.options[1]);}g.value=GF;}
+  if($('yf'))$('yf').innerHTML=yrOpts();if($('bf'))$('bf').innerHTML=bpmOpts();if($('pf'))$('pf').value=priceF;}
 function setYr(v){YF=v;localStorage.setItem('yf',JSON.stringify(YF));next(false);}
 const decade=y=>{const d=Math.floor(y/10)*10;return d>=2020?[2020,CY]:d<1990?[1950,1989]:[d,d+9];};
 function openYearSheet(a,b){
@@ -1849,10 +1858,11 @@ $('view').addEventListener('click',e=>{
   if(d.l!==undefined)return setFilter({k:'l',v:d.l});
   if(d.t!==undefined)return openTagSheet(d.t);
   // tags op de kaart = snelkoppeling naar het filtervakje erboven (nog eens tikken = filter uit)
-  if(d.gt!==undefined){GF=GF===d.gt?'':d.gt;localStorage.setItem('gf',GF);return next(false);}
-  if(d.yr!==undefined){const y=+d.yr;return setYr(YF&&y>=YF[0]&&y<=YF[1]?null:decade(y));}
-  if(d.bp!==undefined){const x=+d.bp;return setBpm(BF&&bpmOk({bpm:x})?null:[x-3,x+3]);}
-  if(d.pk!==undefined){priceF=priceF===1?0:1;localStorage.setItem('pf',priceF);return next(false);}
+  // het nummer blijft spelen: het filter geldt pas vanaf de volgende kaart
+  if(d.gt!==undefined){GF=GF===d.gt?'':d.gt;localStorage.setItem('gf',GF);return tagSync();}
+  if(d.yr!==undefined){const y=+d.yr;YF=YF&&y>=YF[0]&&y<=YF[1]?null:decade(y);localStorage.setItem('yf',JSON.stringify(YF));return tagSync();}
+  if(d.bp!==undefined){const x=+d.bp;BF=BF&&bpmOk({bpm:x})?null:[x-3,x+3];localStorage.setItem('bf',JSON.stringify(BF));return tagSync();}
+  if(d.pk!==undefined){priceF=priceF===1?0:1;localStorage.setItem('pf',priceF);return tagSync();}
   if(d.q!==undefined)return setFilter({k:'q',v:d.q});
 });
 
