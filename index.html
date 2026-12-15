@@ -953,7 +953,7 @@ function startViz(cv,key){
     inst.px=[fb?.55+r()*.36:0,fb?(inw?.975+r()*.015:1.006+r()*.03):1,fb?(r()-.5)*.03:0,r()<.6?.5+r()*1.3:0];
     inst.morph=r()<.65;                     // overgang = morphen (vloeien) in plaats van overvloeien
     const x=r();inst.py=[x<.38?0:1+Math.floor(r()*8),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
-  inst.rp=[.5,.5,9];inst.fv=[0,0];pickPost(rnd);
+  inst.rp=[.5,.5,9];inst.fv=[0,0];inst.av=0;inst.trail=[];pickPost(rnd);
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
   const drop=()=>{inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
     inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);inst.px[0]=Math.max(inst.px[0],.82);inst.px[1]=1.035;inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
@@ -993,7 +993,7 @@ function startViz(cv,key){
           if(bar>0&&bar%32===0&&bar!==inst.dropBar&&now2-(inst.dropT||-1e9)>20000){inst.dropBar=bar;inst.dropT=now2;drop();}}}}
     if(inst.oj){inst.oj.t+=dt*Math.max(.4,speed)/inst.oj.life;if(inst.oj.t>=1){inst.oj=null;nextLoop();inst.fx=pickFx(Math.random);}}
     inst.gl*=Math.exp(-dt*2.2);
-    if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk);   // ongeveer elke 10 s een verdubbeling
+    if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk&&VZ.amt<95);   // ongeveer elke 10 s een verdubbeling
     const L=12,H=8;                          // 8 s vast, 4 s zachte overgang naar het volgende beeld
     {const tr=inst.sT>H?(inst.sT-H)/(L-H):0;inst.pz=inst.morph?Math.sin(Math.PI*Math.min(1,tr))*.92:0;}
     if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);}
@@ -1007,10 +1007,11 @@ function startViz(cv,key){
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
-    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?1:0,inst.cm,inst.cz);
+    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm&&VZ.amt<95?1:0,inst.cm,inst.cz);
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     {const f=inst.fv;f[0]*=Math.exp(-dt*(inst.drag?2.2:.55));f[1]*=Math.exp(-dt*(inst.drag?2.2:.55));   // stroom dooft traag uit na loslaten
       if(Math.hypot(f[0],f[1])>.02){inst.ox-=f[0]*(cv.width/cv.height)*dt*.3/inst.zm;inst.oy-=f[1]*dt*.3/inst.zm;inst.until=Math.max(inst.until,performance.now()+500);}}
+    if(Math.abs(inst.av)>.02){inst.rot-=inst.av*.6*dt;inst.until=Math.max(inst.until,performance.now()+500);}   // in een cirkel gewreven = blijft in een cirkel draaien (tot dubbeltik)
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
     gl.uniform2f(U('OFF'),inst.ox+inst.tx*.45/inst.zm,inst.oy-inst.ty*.45/inst.zm);{const f=inst.fv,v=Math.hypot(f[0],f[1]);inst.ft=(inst.ft||0)+dt*(1+v*2);gl.uniform4f(U('FV'),v>1e-4?f[0]/v:1,v>1e-4?f[1]/v:0,Math.min(.85,v*.4),inst.ft);}gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
     if(post){gl.bindFramebuffer(gl.FRAMEBUFFER,post.fb);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -1018,7 +1019,7 @@ function startViz(cv,key){
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      gl.uniform4f(P.PX,x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:0),x[1]+inst.ty*.012,x[2]+inst.tx*.025,x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
+      gl.uniform4f(P.PX,x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
       gl.useProgram(pr);}
@@ -1040,7 +1041,7 @@ function startViz(cv,key){
   const box=()=>cv.getBoundingClientRect();
   const toUv=(x,y)=>{const r=box();return [(x-r.left-r.width/2)/r.height,(r.top+r.height/2-y)/r.height];};
   const two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),c:[(a.x+b.x)/2,(a.y+b.y)/2]};};
-  cv.addEventListener('pointerdown',e=>{tiltOn();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
+  cv.addEventListener('pointerdown',e=>{tiltOn();inst.trail=[];ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
     {const r=box();inst.rp=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height,0];}
     if(ptr.size===1){inst.tp[0]=toUv(e.clientX,e.clientY)[0];inst.tp[1]=toUv(e.clientX,e.clientY)[1];inst.tpT=1;}else inst.tpT=0;
     inst.until=performance.now()+3000;inst.kick();});
@@ -1049,6 +1050,11 @@ function startViz(cv,key){
       inst.S[3]=Math.min(.999,Math.max(0,inst.S[3]+dx/r.width*.8));     // vorm: armen, symmetrie, dichtheid
       inst.S[2]+=dy/r.height*.6;                                         // kleur
       inst.S[0]=Math.min(1.6,Math.max(.4,inst.S[0]+dx/r.width*.3));
+      {const now=performance.now(),tr=inst.trail;tr.push([e.clientX,e.clientY,now]);while(tr.length>2&&(now-tr[0][2]>1200||tr.length>30))tr.shift();
+        if(tr.length>=5){let cx=0,cy=0;tr.forEach(q=>{cx+=q[0];cy+=q[1];});cx/=tr.length;cy/=tr.length;
+          const pv=tr[tr.length-2],r1=Math.hypot(e.clientX-cx,e.clientY-cy),r0=Math.hypot(pv[0]-cx,pv[1]-cy);
+          if(r1>22&&r0>22){let da=Math.atan2(e.clientY-cy,e.clientX-cx)-Math.atan2(pv[1]-cy,pv[0]-cx);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+            const dt2=Math.max(.008,(now-pv[2])/1000);if(Math.abs(da)<1.2){const w=Math.max(-5,Math.min(5,da/dt2));inst.av+=(w-inst.av)*.12;}}}}
       {const now=performance.now(),dd=Math.min(.1,Math.max(.008,(now-(o.t||now-16))/1000));o.t=now;
         const vx=dx/r.width/dd,vy=-dy/r.height/dd,k=.3,f=inst.fv;f[0]+=(vx-f[0])*k;f[1]+=(vy-f[1])*k;
         const m=Math.hypot(f[0],f[1]);if(m>3){f[0]*=3/m;f[1]*=3/m;}}
@@ -1061,7 +1067,7 @@ function startViz(cv,key){
     inst.until=performance.now()+3000;inst.kick();});
   const up=e=>{ptr.delete(e.pointerId);pd=0;pa=null;pc=null;if(!ptr.size){inst.drag=false;inst.tpT=Math.max(inst.tp[2],.9);}};   // draaikolk blijft waar je losliet
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  inst.reset=()=>{inst.fv=[0,0];inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.kick();};
+  inst.reset=()=>{inst.fv=[0,0];inst.av=0;inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.kick();};
   cv.addEventListener('dblclick',inst.reset);
   // dubbeltik = twee korte tikken met één vinger, zonder slepen (twee vingers loslaten telt niet)
   let lastTap=0,g={n:0,t:0,x:0,y:0,moved:false};
