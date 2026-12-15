@@ -557,6 +557,36 @@ function coverCss(r){const a=Math.floor(hv(r.key,'a')*360),b=(a+90+Math.floor(hv
   return `background:radial-gradient(circle at 50% 50%,hsl(${c} 90% 70%) 0 8%,transparent 38%),conic-gradient(from ${d}deg,hsl(${a} 80% 45%),hsl(${b} 85% 55%),hsl(${c} 80% 40%),hsl(${a} 80% 45%))`;}
 const coverDiv=(r,px)=>`<div style="width:${px}px;height:${px}px;border-radius:8px;flex:none;${coverCss(r)}" aria-hidden="true"></div>`;
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+/* tweede stap (nabewerking) bovenop het beeld: videofeedback-sporen, kleuren uit elkaar, bol/vloeibaar glas,
+   rimpels waar je tikt, en per loop een stijl: neon-randen, warmtecamera, rasterpuntjes, VHS, spiegeltegels, regenboogvlekken */
+const FS2=`precision mediump float;
+uniform sampler2D SCN,PRV;uniform vec2 R;uniform float T,B;uniform vec4 PX,PY;uniform vec3 RP;
+vec2 C(vec2 u){return clamp(u,.001,.999);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float L(vec3 c){return dot(c,vec3(.3,.59,.11));}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 tx(vec2 u){return texture2D(SCN,C(u)).rgb;}
+void main(){vec2 u=gl_FragCoord.xy/R,c=u-.5;float a=R.x/R.y,m=PY.x;vec2 ca=c*vec2(a,1.);float r2=dot(ca,ca);
+ c*=1.+PY.z*(.06+B*.22)*(r2-.2);                                    // bol glas, ademt op de beat
+ if(m>5.5&&m<6.5)c+=.014*PY.y*vec2(sin(c.y*22.+T*3.),cos(c.x*22.+T*2.6));   // vloeibaar
+ if(RP.z<4.){vec2 d=(u-RP.xy)*vec2(a,1.);float l=length(d);c+=d/(l+1e-3)*.018*sin(l*38.-RP.z*11.)*exp(-l*3.5)*exp(-RP.z*.9)/vec2(a,1.);}   // rimpel van je vinger
+ if(m>4.5&&m<5.5){float n=2.+floor(PY.y*2.5);vec2 g=c*n*.5+.5;g=abs(fract(g*.5)*2.-1.);c=g-.5;}   // spiegeltegels
+ if(m>3.5&&m<4.5){c.x+=.006*PY.y*sin(c.y*180.+T*30.)+.01*PY.y*step(.985,h(vec2(floor(c.y*60.),floor(T*8.))));}   // VHS-trillen
+ u=c+.5;
+ float s=PX.w*(.003+B*.014);vec2 o=vec2(s,s*.35);
+ vec3 col=vec3(tx(u+o).r,tx(u).g,tx(u-o).b);                         // kleuren uit elkaar
+ if(m>.5&&m<1.5){vec2 e=1.5/R;float g=length(tx(u+vec2(e.x,0.))-tx(u-vec2(e.x,0.)))+length(tx(u+vec2(0.,e.y))-tx(u-vec2(0.,e.y)));
+   col=mix(col,col*.25+g*2.2*(.5+.5*cos(6.28*(vec3(0.,.33,.67)+T*.05+L(col)))),PY.y);}   // neon-randen
+ else if(m>1.5&&m<2.5){float l=L(col);col=mix(col,.5+.5*cos(6.2832*(l*1.3+vec3(.0,.15,.3)+.55)),PY.y);}   // warmtecamera
+ else if(m>2.5&&m<3.5){float z=5.+3.*PY.y;vec2 cl=(floor(gl_FragCoord.xy/z)+.5)*z;vec3 k=tx(cl/R);float rr=sqrt(L(k))*.62*z;
+   col=mix(col,k*smoothstep(rr,rr-1.2,length(gl_FragCoord.xy-cl))*1.4,PY.y);}             // rasterpuntjes
+ else if(m>3.5&&m<4.5){col=col*(.86+.14*sin(gl_FragCoord.y*3.1416))+vec3(.03,0.,.05);}      // VHS-lijnen
+ else if(m>6.5){float l=L(col);col=mix(col,abs(sin(vec3(l*9.,l*11.,l*13.)+T*.6)),PY.y*.8);}   // regenboogvlekken (olie op water)
+ // videofeedback: het vorige beeld, iets ingezoomd en gedraaid, blijft als lichtspoor hangen
+ if(PX.x>.01){vec2 q=rot(PX.z)*(gl_FragCoord.xy/R-.5)/PX.y+.5;vec3 pv=texture2D(PRV,C(q)).rgb;col=max(col,pv*PX.x);}
+ col+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*PY.w;                    // filmkorrel
+ col*=1.-.55*r2;                                                    // donkere randen
+ gl_FragColor=vec4(col,1.);}`;
 const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -732,6 +762,18 @@ function startViz(cv,key){
   const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   gl.viewport(0,0,cv.width,cv.height);
   const U=n=>gl.getUniformLocation(pr,n);
+  // nabewerking: scène eerst in een textuur, dan FS2 naar het scherm; het resultaat wordt het 'vorige beeld' voor de sporen
+  const post=(()=>{try{const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,FS2));
+      gl.bindAttribLocation(p2,loc,'p');gl.linkProgram(p2);if(!gl.getProgramParameter(p2,gl.LINK_STATUS))return null;
+      const mk=unit=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));return t;};
+      const scn=mk(2),prv=mk(3);gl.activeTexture(gl.TEXTURE0);
+      const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scn,0);
+      const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)return null;
+      gl.useProgram(p2);const PU={};['R','T','B','PX','PY','RP'].forEach(n=>PU[n]=gl.getUniformLocation(p2,n));
+      gl.uniform1i(gl.getUniformLocation(p2,'SCN'),2);gl.uniform1i(gl.getUniformLocation(p2,'PRV'),3);gl.useProgram(pr);
+      return {pr:p2,fb,scn,prv,U:PU};}catch(e){return null;}})();
   gl.uniform2f(U('R'),cv.width,cv.height);
   gl.uniform4f(U('S'),.6+hv(key,1)*.8,.6+hv(key,2)*.8,hv(key,3),hv(key,4));
   // albumhoes als textuur (alleen als de server dat toelaat: CORS); anders gewoon zonder
@@ -787,9 +829,14 @@ function startViz(cv,key){
     else{nextLoop();inst.fx=pickFx(Math.random);}
     inst.ev=14+Math.random()*30;};
   const H0=8;
+  // nabewerking per loop: sporen (soms naar binnen), kleuren uit elkaar, bol glas, en één stijl
+  const pickPost=r=>{const fb=r()<.5,inw=r()<.22;
+    inst.px=[fb?.55+r()*.36:0,fb?(inw?.975+r()*.015:1.006+r()*.03):1,fb?(r()-.5)*.03:0,r()<.6?.5+r()*1.3:0];
+    const x=r();inst.py=[x<.42?0:1+Math.floor(r()*7),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
+  inst.rp=[.5,.5,9];pickPost(rnd);
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
   const drop=()=>{inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
-    inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
+    inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);inst.px[0]=Math.max(inst.px[0],.82);inst.px[1]=1.035;inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
     if(inst.oj)inst.oj.t=Math.max(inst.oj.t,.72);inst.ev=Math.max(inst.ev,8);};
   inst.drop=drop;
   const draw=now=>{
@@ -828,7 +875,7 @@ function startViz(cv,key){
     inst.gl*=Math.exp(-dt*2.2);
     if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk);   // ongeveer elke 10 s een verdubbeling
     const L=12,H=8;                          // 8 s vast, 4 s zachte overgang naar het volgende beeld
-    if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);}
+    if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);}
     if(!inst.force)inst.mix=inst.sT<H?0:(inst.sT-H)/(L-H);
     gl.uniform1f(U('T'),inst.t);gl.uniform1f(U('B'),VZ.paused?0:VZ.Bs*.55);gl.uniform1f(U('E'),VZ.paused?.6:VZ.E);
     if(VZ.lock&&inst.sT>H)inst.sT=H;                       // vast: blijft op deze scène
@@ -839,7 +886,16 @@ function startViz(cv,key){
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
     gl.uniform2f(U('OFF'),inst.ox,inst.oy);gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(post){gl.bindFramebuffer(gl.FRAMEBUFFER,post.fb);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.useProgram(post.pr);const P=post.U,x=inst.px,y=inst.py;
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
+      inst.rp[2]+=dt;
+      gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
+      gl.uniform4f(P.PX,x[0],x[1],x[2],x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
+      gl.useProgram(pr);}
+    else gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   };
   const loop=now=>{
     if(VZ.inst!==inst||!cv.isConnected){inst.run=false;return;}
@@ -858,6 +914,7 @@ function startViz(cv,key){
   const toUv=(x,y)=>{const r=box();return [(x-r.left-r.width/2)/r.height,(r.top+r.height/2-y)/r.height];};
   const two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),c:[(a.x+b.x)/2,(a.y+b.y)/2]};};
   cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
+    {const r=box();inst.rp=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height,0];}
     if(ptr.size===1){inst.tp[0]=toUv(e.clientX,e.clientY)[0];inst.tp[1]=toUv(e.clientX,e.clientY)[1];inst.tpT=1;}else inst.tpT=0;
     inst.until=performance.now()+3000;inst.kick();});
   cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;o.x=e.clientX;o.y=e.clientY;const r=box();
