@@ -92,7 +92,12 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 #plbox{flex:none}
 .toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{background:var(--acc);color:#000;border:0;border-radius:0;padding:5px 8px;font:inherit}
-.why{display:block;width:100%;margin-top:6px;padding:0;border:0;background:none;color:var(--muted);font-family:var(--mono);font-size:.62rem;text-transform:uppercase;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.why b{color:var(--ink)}
+.why{display:flex;align-items:stretch;width:100%;margin-top:6px;padding:0;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;text-align:left;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;min-height:34px}.why .wt{flex:1;min-width:0;padding:4px 7px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:center}.why .lbl,.whybox .lbl{background:var(--ink);color:var(--bg);padding:0 4px;margin-right:5px;font-weight:700}.why .wa{flex:none;display:flex;align-items:center;padding:0 9px;background:var(--acc);border-left:2px solid var(--ink);font-weight:700;white-space:nowrap}
+.whybox{border:2px solid var(--ink);padding:8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;line-height:1.35}
+.sh{font-family:var(--disp);font-weight:900;letter-spacing:-.03em;font-size:1.05rem;margin:16px 0 0}.sub{margin:2px 0 4px;color:var(--muted);font-size:.8rem}
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ck{display:flex;gap:8px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--ink);border-radius:0;padding:8px;color:inherit}.ck b{display:block;font-family:var(--mono);text-transform:uppercase;font-size:.7rem;line-height:1.2}.ck small{display:block;font-size:.7rem;opacity:.75;margin-top:2px;line-height:1.2}.ck .bx{flex:none;width:18px;height:18px;border:2px solid var(--ink);background:var(--bg);display:grid;place-items:center;font-weight:900;font-size:.8rem;line-height:1}.ck.on{background:var(--acc)}.ck.on .bx::after{content:'✓'}
+.seg{display:flex;border:2px solid var(--ink);margin-top:6px}.seg button{flex:1;padding:8px 4px;border:0;border-right:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;font-family:var(--mono);font-size:.68rem;font-weight:700;text-transform:uppercase}.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--bg)}
+.sfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);margin:10px -16px calc(-24px - env(safe-area-inset-bottom));padding:2px 16px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--ink)}
 .why2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;color:var(--muted);font-family:var(--mono);font-size:.6rem;text-transform:uppercase;line-height:1.3;margin-top:2px}
 .nopl{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;justify-content:space-between;min-height:58px}.nopl .lnk{white-space:nowrap}
 .pl{display:flex;gap:10px;align-items:center;padding:8px 12px 6px;border-top:2px solid var(--ink)}
@@ -140,6 +145,27 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Waarom?':['Why?','Pourquoi ?','Warum?','¿Por qué?','为什么？'],
+'Afstellen':['Tune','Régler','Anpassen','Ajustar','调整'],
+'Waarom je dit hoort':['Why you hear this','Pourquoi tu entends ça','Warum du das hörst','Por qué escuchas esto','为什么推荐这首'],
+'Wat vind je van dit nummer?':['What do you think of this track?','Que penses-tu de ce morceau ?','Wie findest du diesen Track?','¿Qué te parece esta pista?','你觉得这首怎么样？'],
+'Tik aan wat klopt. Meerdere mag.':['Tap what fits. You can pick several.','Touche ce qui convient. Plusieurs choix possibles.','Tippe an, was passt. Mehrere möglich.','Toca lo que encaje. Puedes elegir varios.','点选符合的项，可多选。'],
+'Na bewaren verder zoeken via':['After saving, dig deeper via','Après avoir gardé, creuser via','Nach dem Merken weitersuchen über','Tras guardar, seguir buscando por','收藏后继续挖掘'],
+'Waar de app zoekt als je iets bewaart. Meerdere mag.':['Where the app looks when you save something. You can pick several.','Où l’app cherche quand tu gardes un morceau. Plusieurs choix possibles.','Wo die App sucht, wenn du etwas merkst. Mehrere möglich.','Dónde busca la app cuando guardas algo. Puedes elegir varios.','收藏后应用去哪里找，可多选。'],
+'Hoe avontuurlijk?':['How adventurous?','Quelle dose d’aventure ?','Wie abenteuerlustig?','¿Qué tan aventurero?','多大胆？'],
+'Kies minstens één weg bij 2':['Pick at least one option in 2','Choisis au moins une option en 2','Wähle in 2 mindestens eine Option','Elige al menos una opción en 2','在第 2 项至少选一个'],
+'Toepassen ({0})':['Apply ({0})','Appliquer ({0})','Anwenden ({0})','Aplicar ({0})','应用（{0}）'],
+'Sluiten zonder wijzigen':['Close without changes','Fermer sans modifier','Schließen ohne Änderungen','Cerrar sin cambios','关闭，不更改'],
+'zelfde stijl, andere artiest':['same style, other artist','même style, autre artiste','gleicher Stil, anderer Artist','mismo estilo, otro artista','同风格，不同艺人'],
+'meer van hetzelfde label':['more from the same label','plus du même label','mehr vom selben Label','más del mismo sello','同厂牌更多'],
+'ander werk van de artiest':['other work by the artist','autres œuvres de l’artiste','weitere Werke des Artists','otras obras del artista','该艺人的其他作品'],
+'samenwerkingen en de kring rond de artiest':['collabs and the artist’s circle','collaborations et l’entourage de l’artiste','Kollaborationen und das Umfeld des Artists','colaboraciones y el círculo del artista','合作与艺人圈子'],
+'labels die artiesten delen':['labels that share artists','labels qui partagent des artistes','Labels, die Artists teilen','sellos que comparten artistas','共享艺人的厂牌'],
+'iets heel anders':['something completely different','quelque chose de tout autre','etwas ganz anderes','algo totalmente distinto','完全不同的东西'],
+'dicht bij wat je bewaarde':['close to what you saved','proche de ce que tu as gardé','nah an dem, was du gemerkt hast','cerca de lo que guardaste','贴近你收藏的'],
+'mix van bekend en nieuw':['mix of familiar and new','mélange de connu et de nouveau','Mix aus Bekanntem und Neuem','mezcla de conocido y nuevo','熟悉与新鲜混合'],
+'meer onbekende namen en stijlen':['more unknown names and styles','plus de noms et de styles inconnus','mehr unbekannte Namen und Stile','más nombres y estilos desconocidos','更多陌生名字与风格'],
+'iets minder van dit soort':['a bit less of this kind','un peu moins de ce genre','etwas weniger von dieser Art','un poco menos de este tipo','少一点这类'],
 'Samenwerkingen':['Collabs','Collaborations','Kollaborationen','Colaboraciones','合作'],
 'Scène':['Scene','Scène','Szene','Escena','圈子'],
 'Verrassing':['Surprise','Surprise','Überraschung','Sorpresa','惊喜'],
@@ -1235,28 +1261,42 @@ function saveDig(r){if(!r)return;const was=isLiked(r.key);commit(r);digStart(r);
   if(tab==='d'&&cur&&cur.key===r.key)next(false);else render();}
 
 const RFB=[['more','Meer zoals dit','zoekt meer in deze richting'],['later','Bewaar voor later','komt in Bewaard onder Later'],
-  ['less','Minder zoals dit nummer',''],['taste','Niet mijn smaak','dit nummer en gelijkaardige zakken weg'],
+  ['less','Minder zoals dit nummer','iets minder van dit soort'],['taste','Niet mijn smaak','dit nummer en gelijkaardige zakken weg'],
   ['aless','Minder van deze artiest','een paar weken minder vaak'],['never','Nooit deze artiest','tot je het terugzet in Bewaard']];
 // het vakje onder de kaart ("Vrije ontdekking" / "Waarom: …"): zoals een filter, je vinkt meerdere dingen aan en past ze samen toe
 const RFX=[['more','less','taste'],['aless','never']];     // binnen één groep kan er maar één aan
-function recSheet(r,sel,dirs){const why=REC.why[r.key];sel=sel||new Set((ST.later||[]).includes(r.key)?['later']:[]);dirs=dirs||new Set(DIGON);
-  const on=k=>sel.has(k);
-  $('sb').innerHTML=`<h3 style="margin:0 0 2px">${esc(r.title)}</h3><p class="note" style="text-align:left;margin:0 0 6px">${esc(why||(recReady()?tx('Vrije ontdekking: gekozen voor variatie.'):tx('Vrije ontdekking. Bewaar minstens {0} nummers, dan komen er aanbevelingen op jouw smaak.',REC_W.minSeeds)))}</p>
-  <div class="note" style="text-align:left;margin-top:8px"><b>${tx('Na bewaren verder zoeken via:')}</b></div>
-  <div class="tagbox">${DIRS.map(([k,t])=>`<button class="chip ${dirs.has(k)?'on':''}" data-dd="${k}" aria-pressed="${dirs.has(k)}">${dirs.has(k)?'✓ ':''}${tx(t)}</button>`).join('')}</div>
-  <div class="note" style="text-align:left;margin-top:10px"><b>${tx('Dit nummer:')}</b></div>
-  <div class="tagbox">${RFB.map(([k,t])=>`<button class="chip ${on(k)?'on':''}" data-rf="${k}" aria-pressed="${on(k)}">${on(k)?'✓ ':''}${tx(t)}</button>`).join('')}</div>
-  <div class="bar" style="margin-top:10px"><span class="note">${tx('Aanbevelingen:')}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${modeChips()}</span></div>
-  <button class="opt main" id="rfOk" ${dirs.size?'':'disabled'}><b>${dirs.size?tx('Toepassen'):tx('Kies minstens één weg')}</b></button>
+// uitleg per keuze in het vakje: korte zin onder elke keuze
+const DIRS_D={genre:'zelfde stijl, andere artiest',label:'meer van hetzelfde label',artist:'ander werk van de artiest',
+  collab:'samenwerkingen en de kring rond de artiest',scene:'labels die artiesten delen',free:'iets heel anders'};
+const MODE_D={familiar:'dicht bij wat je bewaarde',balanced:'mix van bekend en nieuw',explore:'meer onbekende namen en stijlen'};
+const ckRow=(attr,k,on,t,d)=>`<button class="ck ${on?'on':''}" ${attr}="${k}" role="checkbox" aria-checked="${on}"><span class="bx" aria-hidden="true"></span><span><b>${tx(t)}</b>${d?`<small>${tx(d)}</small>`:''}</span></button>`;
+function recSheet(r,sel,dirs,md){const why=REC.why[r.key];
+  const sel0=new Set((ST.later||[]).includes(r.key)?['later']:[]);sel=sel||new Set(sel0);dirs=dirs||new Set(DIGON);md=md||REC.mode;
+  // telt hoeveel er verandert, zodat de knop zegt wat er gebeurt
+  const ch=[...sel].filter(k=>!sel0.has(k)).length+[...sel0].filter(k=>!sel.has(k)).length+(md!==REC.mode?1:0)
+    +DIRS.filter(([k])=>dirs.has(k)!==DIGON.includes(k)).length;
+  $('sb').innerHTML=`<h3 style="margin:0 0 6px">${esc(r.title)}</h3>
+  <div class="whybox"><span class="lbl">${tx('Waarom je dit hoort')}</span>${esc(why||(recReady()?tx('Vrije ontdekking: gekozen voor variatie.'):tx('Vrije ontdekking. Bewaar minstens {0} nummers, dan komen er aanbevelingen op jouw smaak.',REC_W.minSeeds)))}</div>
+  <h4 class="sh">1 · ${tx('Wat vind je van dit nummer?')}</h4><p class="sub">${tx('Tik aan wat klopt. Meerdere mag.')}</p>
+  <div class="ckgrid">${RFB.map(([k,t,d])=>ckRow('data-rf',k,sel.has(k),t,d)).join('')}</div>
+  <h4 class="sh">2 · ${tx('Na bewaren verder zoeken via')}</h4><p class="sub">${tx('Waar de app zoekt als je iets bewaart. Meerdere mag.')}</p>
+  <div class="ckgrid">${DIRS.map(([k,t])=>ckRow('data-dd',k,dirs.has(k),t,DIRS_D[k])).join('')}</div>
+  <h4 class="sh">3 · ${tx('Hoe avontuurlijk?')}</h4>
+  <div class="seg">${Object.keys(REC_W.modes).map(m=>`<button class="${md===m?'on':''}" data-md="${m}" aria-pressed="${md===m}">${tx(REC_W.modes[m].name)}</button>`).join('')}</div>
+  <p class="sub">${tx(MODE_D[md])}</p>
   <button class="opt" id="rfO"><b>${tx('Open op {0}',srcName(r))}</b></button>
-  <button class="opt" id="rfX"><b>${tx('Sluiten')}</b></button>`;
-  $('sheet').classList.add('open');
-  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);wireModes($('sb'),()=>recSheet(r,sel,dirs));
-  $('sb').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;dirs.has(k)?dirs.delete(k):dirs.add(k);recSheet(r,sel,dirs);});
+  <div class="sfoot"><button class="opt main" id="rfOk" ${dirs.size?'':'disabled'}><b>${!dirs.size?tx('Kies minstens één weg bij 2'):ch?tx('Toepassen ({0})',ch):tx('Toepassen')}</b></button>
+  <button class="opt" id="rfX"><b>${tx('Sluiten zonder wijzigen')}</b></button></div>`;
+  $('sheet').classList.add('open');const sc=$('sb').scrollTop;
+  const again=()=>{const y=$('sb').scrollTop;recSheet(r,sel,dirs,md);$('sb').scrollTop=y;};
+  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);
+  $('sb').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{md=b.dataset.md;again();});
+  $('sb').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;dirs.has(k)?dirs.delete(k):dirs.add(k);again();});
   $('sb').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf;
-    if(sel.has(k))sel.delete(k);else{RFX.forEach(g=>{if(g.includes(k))g.forEach(x=>sel.delete(x));});sel.add(k);}recSheet(r,sel,dirs);});
+    if(sel.has(k))sel.delete(k);else{RFX.forEach(g=>{if(g.includes(k))g.forEach(x=>sel.delete(x));});sel.add(k);}again();});
   $('rfOk').onclick=()=>{if(!dirs.size)return;
     DIGON=DIRS.map(x=>x[0]).filter(k=>dirs.has(k));localStorage.setItem('digdirs',JSON.stringify(DIGON));DIG.order=[];
+    if(md!==REC.mode){REC.mode=md;localStorage.setItem('rm',md);REC.q=[];}
     const W=REC_W.seed,isCur=cur&&cur.key===r.key&&tab==='d',wasLater=(ST.later||[]).includes(r.key);
     if(sel.has('later')!==wasLater)laterToggle(r.key);
     if(sel.has('more'))fbTrack(r.key,W.more);
@@ -1367,7 +1407,7 @@ function discover(v){
   <div class="info"><h2>${esc(cur.title)}</h2>
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
   <div class="tags">${badge(cur)}${yearOf(cur)?`<span class="yr">${yearOf(cur)}</span>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${cur.tags.slice(0,10).map(t=>`<button class="tg" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}">${esc(REC.why[cur.key]?tx('Waarom: {0}',REC.why[cur.key]):tx('Vrije ontdekking'))} <b>⋯</b></button></div>
+  <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bS" aria-label="${tx('Skip')}">✕ ${tx('Skip')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round c ${inCart(cur.key)?'on':''}" id="bC">${(inCart(cur.key)?'✓ ':'+ ')+tx('Mand')}</button></div>`;
   wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
