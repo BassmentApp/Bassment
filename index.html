@@ -71,7 +71,7 @@ input[type=checkbox]{flex:none!important;width:26px!important;height:26px;paddin
 input[type=checkbox]:checked{background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='square'/%3E%3C/svg%3E")}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
-.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform;z-index:1}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
+.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,filter;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
@@ -946,7 +946,7 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
       if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.006;TILT.bb+=(b-TILT.bb)*.006;
-      const cl=v=>Math.max(-1,Math.min(1,v));TILT.x=cl((g-TILT.bg)/35);TILT.y=cl((b-TILT.bb)/35);if(VZ.inst)VZ.inst.kick();});
+      const cl=v=>Math.max(-1,Math.min(1,v));TILT.x+=(cl((g-TILT.bg)/35)-TILT.x)*.18;TILT.y+=(cl((b-TILT.bb)/35)-TILT.y)*.18;if(VZ.inst)VZ.inst.kick();});
     addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{};if(Math.hypot(a.x||0,a.y||0,a.z||0)>16)TILT.shake=performance.now();});};
   const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
   if(D&&typeof D.requestPermission==='function'){if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
@@ -957,10 +957,17 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
+/* cover als 3D-plaat: iets kleiner, kantelt zacht mee met de gsm (TILT) en zweeft heel miniem */
+const CV3={x:0,y:0,run:0,ph:0,sp:1,t:0};
+function cv3(now){const f=document.querySelector('.vwrap img.cvf');if(!f||document.hidden){CV3.run=0;return;}
+  const dt=Math.min(.05,(now-(CV3.t||now))/1000);CV3.t=now;const k=Math.min(1,dt*2.2);
+  CV3.x+=((TILT.on?TILT.x:0)-CV3.x)*k;CV3.y+=((TILT.on?TILT.y:0)-CV3.y)*k;const T=now/1000*CV3.sp+CV3.ph;
+  const rx=-CV3.y*14+Math.sin(T*.31)*1.2,ry=CV3.x*16+Math.sin(T*.23)*1.4,tx=CV3.x*1.6+Math.sin(T*.19)*.5,ty=CV3.y*1.2+Math.cos(T*.17)*.4;
+  f.style.transform=`perspective(900px) translate(${tx.toFixed(2)}%,${ty.toFixed(2)}%) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(.86)`;
+  requestAnimationFrame(cv3);}
 function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.querySelector('.vwrap img.cvbg');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const R0=Math.random,sg=()=>R0()<.5?-1:1;
-  if(f&&f.animate){const x=(.4+R0()*.6)*sg(),y=(.3+R0()*.5)*sg(),r=(.2+R0()*.4)*sg(),s=1.012+R0()*.018;
-    f.animate([{transform:'translate(0,0) scale(1) rotate(0deg)'},{transform:`translate(${x}%,${y}%) scale(${s}) rotate(${r}deg)`}],{duration:(12+R0()*10)*1000,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}
+  if(f){CV3.ph=R0()*6.28;CV3.sp=.7+R0()*.6;if(!CV3.run){CV3.run=1;requestAnimationFrame(cv3);}}
   if(g&&g.animate){const k=Math.floor(R0()*5),d=(16+R0()*24)*1000,a=sg();let K;
     if(k===0)K=[{transform:'translate(-5%,-3%) scale(1.05)'},{transform:`translate(${5*a}%,${4*sg()}%) scale(1.12)`}];                          // zweven
     else if(k===1)K=[{transform:'rotate(0deg) scale(1.15)'},{transform:`rotate(${(10+R0()*14)*a}deg) scale(1.22)`}];                             // traag draaien
@@ -1161,7 +1168,7 @@ function startViz(cv,key){
     inst.tp[2]+=(inst.tpT-inst.tp[2])*Math.min(1,dt*(inst.tpT>inst.tp[2]?6:1.5));   // draaikolk komt en ebt weg
     if(inst.mo[1]&&inst.mo[0]<1&&covOk)inst.mo[0]=Math.min(1,inst.mo[0]+dt/3.5);gl.uniform2f(U('MO'),inst.mo[0],inst.mo[1]&&covOk?1:0);
     // gsm kantelen: het beeld schuift en draait mee; schudden = drop (nieuwe loop)
-    inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*5);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*5);
+    inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*1.8);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*1.8);   // trager volgen = vloeiender
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
@@ -1247,7 +1254,7 @@ function vizControls(){      // knoppen onder het beeld
   // heel vloeiend: de waarde glijdt (VZ.amt volgt VZ.amtT traag), trippy komt zacht op, de hoes krimpt en vervaagt er zacht in
   const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   const op=()=>{const c=$('viz'),a=VZ.amt/100,f=document.querySelector('.vwrap img.cvf');
-    if(c)c.style.opacity=sm(a/.9).toFixed(3);if(f){f.style.opacity=(1-sm(a)).toFixed(3);f.style.scale=(1-.2*sm(a)).toFixed(3);}};
+    if(c)c.style.opacity=sm(a/.9).toFixed(3);if(f){f.style.opacity=(1-sm(a/.85)).toFixed(3);f.style.filter=`blur(${(sm(a)*18).toFixed(1)}px) drop-shadow(0 14px 22px rgba(0,0,0,${(.45*(1-a)).toFixed(2)}))`;}};
   if(VZ.amtT==null)VZ.amtT=VZ.amt;op();
   const glide=now=>{const dt=Math.min(.1,(now-(VZ.glT||now))/1000);VZ.glT=now;const d=VZ.amtT-VZ.amt;   // ~2 s van cover naar trippy, zacht uitlopend
     if(Math.abs(d)<.15){VZ.amt=VZ.amtT;op();VZ.gl=0;VZ.glT=0;if(vz)vz.kick();return;}
