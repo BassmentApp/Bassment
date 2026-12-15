@@ -174,6 +174,39 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
+'Uitloggen':['Log out','Se déconnecter','Abmelden','Cerrar sesión','退出登录'],
+'Account':['Account','Compte','Konto','Cuenta','账户'],
+'Verder met Google':['Continue with Google','Continuer avec Google','Weiter mit Google','Continuar con Google','使用 Google 继续'],
+'Of met e-mail':['Or with email','Ou par e-mail','Oder mit E-Mail','O con correo','或使用邮箱'],
+'E-mailadres':['Email address','Adresse e-mail','E-Mail-Adresse','Correo electrónico','邮箱地址'],
+'Wachtwoord':['Password','Mot de passe','Passwort','Contraseña','密码'],
+'Wachtwoord (min. 6 tekens)':['Password (min. 6 characters)','Mot de passe (6 caractères min.)','Passwort (mind. 6 Zeichen)','Contraseña (mín. 6 caracteres)','密码（至少 6 位）'],
+'Nieuw account maken':['Create new account','Créer un compte','Neues Konto erstellen','Crear cuenta nueva','创建新账户'],
+'Wachtwoord vergeten':['Forgot password','Mot de passe oublié','Passwort vergessen','Olvidé la contraseña','忘记密码'],
+'Ingelogd als {0}':['Logged in as {0}','Connecté en tant que {0}','Angemeldet als {0}','Sesión iniciada como {0}','已登录：{0}'],
+'Gesynchroniseerd':['Synced','Synchronisé','Synchronisiert','Sincronizado','已同步'],
+'Bezig met synchroniseren…':['Syncing…','Synchronisation…','Synchronisiere…','Sincronizando…','同步中…'],
+'Bijgewerkt van een ander toestel':['Updated from another device','Mis à jour depuis un autre appareil','Von einem anderen Gerät aktualisiert','Actualizado desde otro dispositivo','已从其他设备更新'],
+'Met een account staan je bewaarde nummers, je mand en je smaak op al je toestellen: gsm, tv en computer.':['With an account, your saved tracks, cart and taste are on all your devices: phone, TV and computer.','Avec un compte, tes morceaux gardés, ton panier et tes goûts sont sur tous tes appareils : téléphone, TV et ordinateur.','Mit einem Konto sind deine gemerkten Tracks, dein Warenkorb und dein Geschmack auf all deinen Geräten: Handy, TV und Computer.','Con una cuenta, tus pistas guardadas, tu carrito y tus gustos están en todos tus dispositivos: móvil, TV y ordenador.','有了账户，你收藏的曲目、购物车和口味会同步到所有设备：手机、电视和电脑。'],
+'Log in en je bewaarde nummers staan op al je toestellen.':['Log in and your saved tracks are on all your devices.','Connecte-toi et tes morceaux gardés sont sur tous tes appareils.','Melde dich an und deine gemerkten Tracks sind auf all deinen Geräten.','Inicia sesión y tus pistas guardadas estarán en todos tus dispositivos.','登录后，你收藏的曲目会同步到所有设备。'],
+'Log in met Google of e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.':['Log in with Google or email. Your saved tracks, cart and taste will then be on all your devices.','Connecte-toi avec Google ou par e-mail. Tes morceaux, ton panier et tes goûts seront sur tous tes appareils.','Melde dich mit Google oder E-Mail an. Deine Tracks, dein Warenkorb und dein Geschmack sind dann auf all deinen Geräten.','Inicia sesión con Google o correo. Tus pistas, carrito y gustos estarán en todos tus dispositivos.','使用 Google 或邮箱登录，你的曲目、购物车和口味会同步到所有设备。'],
+'Vul eerst je e-mailadres in.':['Enter your email address first.','Saisis d’abord ton adresse e-mail.','Gib zuerst deine E-Mail-Adresse ein.','Introduce primero tu correo.','请先输入邮箱地址。'],
+'Je krijgt een mail om een nieuw wachtwoord te kiezen.':['You will get an email to choose a new password.','Tu vas recevoir un e-mail pour choisir un nouveau mot de passe.','Du bekommst eine E-Mail, um ein neues Passwort zu wählen.','Recibirás un correo para elegir una nueva contraseña.','你会收到一封设置新密码的邮件。'],
+'Inloggen kon niet laden. Is er internet?':['Login could not load. Are you online?','La connexion n’a pas pu se charger. Es-tu en ligne ?','Anmeldung konnte nicht laden. Bist du online?','No se pudo cargar el inicio de sesión. ¿Hay internet?','无法加载登录。是否已联网？'],
+'Dat e-mailadres klopt niet.':['That email address is not valid.','Cette adresse e-mail n’est pas valide.','Diese E-Mail-Adresse ist ungültig.','Ese correo no es válido.','邮箱地址无效。'],
+'E-mailadres of wachtwoord klopt niet.':['Email or password is incorrect.','E-mail ou mot de passe incorrect.','E-Mail oder Passwort ist falsch.','Correo o contraseña incorrectos.','邮箱或密码不正确。'],
+'Er bestaat al een account met dit e-mailadres. Log in.':['An account with this email already exists. Log in.','Un compte existe déjà avec cet e-mail. Connecte-toi.','Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.','Ya existe una cuenta con este correo. Inicia sesión.','该邮箱已有账户，请登录。'],
+'Kies een wachtwoord van minstens 6 tekens.':['Choose a password of at least 6 characters.','Choisis un mot de passe d’au moins 6 caractères.','Wähle ein Passwort mit mindestens 6 Zeichen.','Elige una contraseña de al menos 6 caracteres.','请设置至少 6 位的密码。'],
+'Te veel pogingen. Probeer het over een paar minuten opnieuw.':['Too many attempts. Try again in a few minutes.','Trop de tentatives. Réessaie dans quelques minutes.','Zu viele Versuche. Versuche es in ein paar Minuten erneut.','Demasiados intentos. Inténtalo en unos minutos.','尝试次数过多，请几分钟后再试。'],
+'Geen verbinding. Is er internet?':['No connection. Are you online?','Pas de connexion. Es-tu en ligne ?','Keine Verbindung. Bist du online?','Sin conexión. ¿Hay internet?','无连接，是否已联网？'],
+'Inloggen afgebroken.':['Login cancelled.','Connexion annulée.','Anmeldung abgebrochen.','Inicio de sesión cancelado.','登录已取消。'],
+'Deze website mag nog niet inloggen (Firebase: geautoriseerde domeinen).':['This website is not yet allowed to log in (Firebase: authorized domains).','Ce site n’est pas encore autorisé (Firebase : domaines autorisés).','Diese Website darf sich noch nicht anmelden (Firebase: autorisierte Domains).','Este sitio aún no puede iniciar sesión (Firebase: dominios autorizados).','该网站尚未获准登录（Firebase：已授权网域）。'],
+'Deze manier van inloggen staat nog niet aan in Firebase.':['This sign-in method is not enabled in Firebase yet.','Ce mode de connexion n’est pas encore activé dans Firebase.','Diese Anmeldeart ist in Firebase noch nicht aktiviert.','Este método aún no está activado en Firebase.','Firebase 中尚未启用此登录方式。'],
+'Inloggen staat nog niet aan in Firebase.':['Login is not enabled in Firebase yet.','La connexion n’est pas encore activée dans Firebase.','Anmeldung ist in Firebase noch nicht aktiviert.','El inicio de sesión aún no está activado en Firebase.','Firebase 尚未启用登录。'],
+'De database weigert (Firestore-regels).':['The database refused (Firestore rules).','La base de données refuse (règles Firestore).','Die Datenbank verweigert (Firestore-Regeln).','La base de datos lo rechaza (reglas de Firestore).','数据库拒绝（Firestore 规则）。'],
+'Geen verbinding met de database.':['No connection to the database.','Pas de connexion à la base de données.','Keine Verbindung zur Datenbank.','Sin conexión con la base de datos.','无法连接数据库。'],
+'Er ging iets mis ({0}).':['Something went wrong ({0}).','Un problème est survenu ({0}).','Etwas ist schiefgelaufen ({0}).','Algo salió mal ({0}).','出错了（{0}）。'],
 'Trager':['Slower','Plus lent','Langsamer','Más lento','更慢'],
 'Sneller':['Faster','Plus rapide','Schneller','Más rápido','更快'],
 'trager':['slower','plus lent','langsamer','más lento','慢'],
@@ -483,7 +516,8 @@ async function jget(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{
   if(MODE==='api')fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
-  else try{localStorage.setItem('st',JSON.stringify(ST))}catch(e){}},300);}
+  else try{localStorage.setItem('st',JSON.stringify(ST))}catch(e){}
+  accPush();},300);}
 let KM=null,KR=null,KN=0;
 const byKey=k=>{if(KR!==R||KN!==R.length){KM=new Map(R.map(r=>[r.key,r]));KR=R;KN=R.length;}return KM.get(k);};
 const lc=s=>String(s||'').toLowerCase();
@@ -1522,6 +1556,7 @@ async function boot(){
   }catch(e){$('view').innerHTML='<div class="empty">'+tx('Kon de gegevens niet laden.')+'</div>';return;}
   R.forEach(prep);
   SEEN=new Set(ST.seen);cartCount();
+  if(localStorage.getItem('acc')==='1'||/[?&]acc=/.test(location.search))accLoad();   // was ingelogd: account meteen weer koppelen
   $('np').onclick=()=>{const el=AU.el;if(!el)return;if(el.paused){AU.want=true;el.play().catch(()=>{});}else{AU.want=false;el.pause();}auUi();};
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   next(false);
@@ -1736,11 +1771,11 @@ function saved(v){
   const LT=(ST.later||[]).map(byKey).filter(r=>r&&!isLiked(r.key)),BA=Object.entries(fbA()).filter(x=>x[1].never);
   v.innerHTML=recSection()+'<div style="height:10px"></div>'
     +(LT.length?`<div class="bar"><span class="note">${tx('Later beluisteren ({0})',LT.length)}</span></div>`+LT.map(r=>rowHtml(r).replace('<div class="acts">',`<div class="acts"><button data-lx="${esc(r.key)}" aria-label="${tx('Uit Later')}">✕</button>`)).join('')+'<div style="height:10px"></div>':'')
-    +spBox()+'<div style="height:10px"></div>'
+    +(ACC.user?'':accBox(1)+'<div style="height:10px"></div>')+spBox()+'<div style="height:10px"></div>'
     +(L.length?`<div class="bar"><span class="note">${tx('{0} bewaard',L.length)}</span><button class="chip" id="ex">${tx('Lijst downloaden')}</button></div>`+L.map(r=>row(r,false)).join(''):'<div class="empty">'+tx('Nog niets bewaard.')+'</div>')
     +(H.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Beluisterd, nog niet gekozen ({0})',H.length)}</span><button class="chip" id="hclr">${tx('Alles weg')}</button></div>`+H.map(r=>row(r,true)).join(''):'')
     +(BA.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Nooit aanbevelen (tik om terug te zetten)')}</span></div><div class="bar" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${BA.map(([k,o])=>`<button class="chip" data-unb="${esc(k)}">${esc(o.n||k)} ✕</button>`).join('')}</div>`:'');
-  spWire();wireModes(v,render);if($('rnew'))$('rnew').onclick=()=>{REC.list=null;render();};
+  spWire();accWire();wireModes(v,render);if($('rnew'))$('rnew').onclick=()=>{REC.list=null;render();};
   v.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{laterToggle(b.dataset.lx);render();});
   v.querySelectorAll('[data-unb]').forEach(b=>b.onclick=()=>{delete fbA()[b.dataset.unb];REC.q=[];REC.list=null;save();render();});
   v.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ST.liked=ST.liked.filter(x=>x!==b.dataset.x);save();render();});
@@ -1788,13 +1823,13 @@ function dlogBox(){return `<details class="box"><summary><b>${tx('Geluid-logboek
 function dlogWire(){if($('dlc'))$('dlc').onclick=()=>{const t=DLOG.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('dlc').textContent=tx('Gekopieerd ✓');}).catch(()=>{const r=document.createRange();r.selectNodeContents($('dl'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
   if($('dlx'))$('dlx').onclick=()=>{DLOG.length=0;localStorage.removeItem('dlog');render();};}
 function sources(v){
-  if(MODE==='static'){v.innerHTML=`<div class="box"><b>${tx('{0} releases',R.length)}</b><br>${tx('Deze versie wordt elke 6 uur automatisch bijgewerkt en zoekt telkens dieper. Laatste update: {0}.',when(GEN))}</div>${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();return;}
+  if(MODE==='static'){v.innerHTML=`<div class="box"><b>${tx('{0} releases',R.length)}</b><br>${tx('Deze versie wordt elke 6 uur automatisch bijgewerkt en zoekt telkens dieper. Laatste update: {0}.',when(GEN))}</div>${accBox()}${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();accWire();return;}
   const s=STATS,fr=R.filter(isFree).length,ia=R.filter(r=>r.source==='archive').length,nl=new Set(R.map(r=>lc(r.label))).size;
   v.innerHTML=`<div class="box"><b>${tx('{0} releases in je database',R.length)}</b><br>${tx('{0} verschillende labels · {1} van Internet Archive',nl,ia)}<br>${tx('{0} gratis of naam je prijs',fr)}<br>${s?`${tx('{0} in de wachtrij · {1} labels gevolgd · {2} mislukt',s.pending,s.labels,s.errors)}<br>${tx('Laatst gezocht: {0}',when(s.last_crawl))}${s.last_error?`<br><small>${tx('Laatste fout: {0}',esc(s.last_error))}</small>`:''}`:tx('Even laden…')}</div>
   <div class="box">${tx('De zoeker volgt je labels en kijkt elke 12 uur of er nieuwe releases zijn. Prijzen controleert hij elke week opnieuw. Via MusicBrainz zoekt hij waar artiesten nog meer uitbrachten en met wie ze samenwerken, en uit de netlabels van Internet Archive komt gratis muziek.')}</div>
   <label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="el" style="width:auto;flex:none" ${ELONLY?'checked':''}> ${tx('Alleen elektronische muziek tonen')}</label>
   <div class="form"><input id="su" placeholder="${tx('Bandcamp-link, of: artist: Naam / label: Naam')}" aria-label="${tx('Toevoegen')}"><button class="go" id="sg">${tx('Toevoegen')}</button></div>
-  <p class="note" id="sm">${esc(MSG)}</p>${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();
+  <p class="note" id="sm">${esc(MSG)}</p>${accBox()}${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();accWire();
   $('el').onchange=e=>{ELONLY=e.target.checked;localStorage.setItem('el',ELONLY?'1':'0');if(cur&&!visible(cur))cur=null;};
   $('sg').onclick=async()=>{const t=$('su').value.trim();
     try{const m=t.match(/^(artist|label)\s*:\s*(.+)$/i);
@@ -1899,6 +1934,91 @@ function tempoUi(keep){const t=$('tempo'),b=$('pb');if(!t||!b)return;
   $('tmi').onclick=()=>setRate(AU.rate-.01);$('tpl').onclick=()=>setRate(AU.rate+.01);$('t0').onclick=()=>setRate(1);
   tempoUi(true);}
 rateApply();
+/* ===== account (Firebase): inloggen met Google of e-mail; bewaard, mand, later en smaak op al je toestellen =====
+   De Firebase-code wordt pas geladen als je inlogt (of al ingelogd was). Gegevens: Firestore users/{uid} = {j: JSON van je lijsten, ts, dev}.
+   Eerste keer op een toestel: samenvoegen met wat hier al stond. Daarna wint de laatste wijziging (ook live van een ander toestel). */
+const FB_CFG={apiKey:"AIzaSyD4wEWPjAFpB2UEhkA5LqCwG0WUkFsdTe8",authDomain:"bassment-6a322.firebaseapp.com",projectId:"bassment-6a322",
+  storageBucket:"bassment-6a322.firebasestorage.app",messagingSenderId:"132648535039",appId:"1:132648535039:web:3c491dc8cfe1e6af8b1dca"};
+const FB_V='13.5.1',FB_URL=m=>`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}.js`;
+const ACC={user:null,mod:null,loading:null,msg:'',ok:'',ts:0,unsub:null,ref:null,dev:Math.random().toString(36).slice(2,8),pushT:0,ready:false};
+function accLoad(){if(ACC.loading)return ACC.loading;
+  ACC.loading=Promise.all(['app','auth','firestore'].map(m=>import(FB_URL(m)))).then(([A,U,F])=>{
+    const app=A.initializeApp(FB_CFG),auth=U.getAuth(app),db=F.getFirestore(app);ACC.mod={A,U,F,app,auth,db};
+    U.getRedirectResult(auth).catch(e=>{ACC.msg=accErr(e);accUi();});
+    U.onAuthStateChanged(auth,u=>accUser(u));return ACC.mod;})
+   .catch(e=>{ACC.loading=null;ACC.msg=tx('Inloggen kon niet laden. Is er internet?');accUi();throw e;});
+  return ACC.loading;}
+const ACC_KEYS=['liked','cart','later','heard','seen','fb','recHist'];
+function accPack(){const o={};ACC_KEYS.forEach(k=>o[k]=ST[k]);o.seen=(ST.seen||[]).slice(-6000);o.recHist=(ST.recHist||[]).slice(0,200);
+  o.prefs={rm:REC.mode,dd:DIGON};return JSON.stringify(o);}
+function accApply(o,merge){const U=(a,b)=>{const s=new Set(a||[]);(b||[]).forEach(x=>s.add(x));return [...s];};
+  ['liked','cart','later','heard','seen'].forEach(k=>{ST[k]=merge?U(o[k],ST[k]):(o[k]||[]);});
+  if(merge){const T={...((o.fb||{}).t||{})},mine=(ST.fb||{}).t||{};for(const k in mine)if(!T[k]||(mine[k].ts||0)>(T[k].ts||0))T[k]=mine[k];
+    ST.fb={t:T,a:{...((o.fb||{}).a||{}),...((ST.fb||{}).a||{})}};ST.recHist=[...(ST.recHist||[]),...(o.recHist||[])].sort((a,b)=>b[2]-a[2]).slice(0,200);}
+  else{ST.fb=o.fb||{};ST.recHist=o.recHist||[];}
+  ST.cart=ST.cart.filter((k,i,a)=>a.indexOf(k)===i);
+  if(o.prefs&&!merge){if(o.prefs.rm&&REC_W.modes[o.prefs.rm]){REC.mode=o.prefs.rm;localStorage.setItem('rm',REC.mode);}
+    if(Array.isArray(o.prefs.dd)&&o.prefs.dd.length){DIGON=o.prefs.dd;localStorage.setItem('digdirs',JSON.stringify(DIGON));}}
+  SEEN=new Set(ST.seen);REC.q=[];REC.list=null;
+  try{localStorage.setItem('st',JSON.stringify(ST))}catch(e){}
+  if(MODE==='api')fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
+  cartCount();if(tab!=='d')render();}
+async function accUser(u){const M=ACC.mod;ACC.user=u;if(ACC.unsub){ACC.unsub();ACC.unsub=null;}ACC.ready=false;
+  if(!u){localStorage.setItem('acc','0');accUi();return;}
+  localStorage.setItem('acc','1');ACC.msg='';accUi();
+  const {F,db}=M;ACC.ref=F.doc(db,'users',u.uid);
+  try{const snap=await F.getDoc(ACC.ref),first=localStorage.getItem('accm')!==u.uid;
+    if(snap.exists()){const d=snap.data();let o={};try{o=JSON.parse(d.j||'{}');}catch(e){}accApply(o,first);ACC.ts=d.ts||0;}
+    localStorage.setItem('accm',u.uid);ACC.ready=true;accPush(true);
+    // live: verandert er iets op een ander toestel, dan komt het hier meteen binnen
+    ACC.unsub=F.onSnapshot(ACC.ref,sn=>{if(!sn.exists()||sn.metadata.hasPendingWrites)return;const d=sn.data();
+      if(d.dev===ACC.dev||(d.ts||0)<=ACC.ts)return;ACC.ts=d.ts;let o={};try{o=JSON.parse(d.j||'{}');}catch(e){return;}accApply(o,false);ACC.ok=tx('Bijgewerkt van een ander toestel');accUi();},
+      e=>{ACC.msg=accErr(e);accUi();});
+    ACC.ok=tx('Gesynchroniseerd');accUi();
+  }catch(e){ACC.msg=accErr(e);accUi();}}
+function accPush(now){if(!ACC.user||!ACC.ready||!ACC.mod)return;clearTimeout(ACC.pushT);
+  ACC.pushT=setTimeout(()=>{const {F}=ACC.mod,ts=Date.now();ACC.ts=ts;
+    F.setDoc(ACC.ref,{j:accPack(),ts,dev:ACC.dev}).then(()=>{ACC.ok=tx('Gesynchroniseerd');ACC.msg='';accUi(true);}).catch(e=>{ACC.msg=accErr(e);accUi();});},now?0:1500);}
+function accErr(e){const c=(e&&e.code)||'';dlog('account: '+(c||e&&e.message||e));
+  const M={'auth/invalid-email':'Dat e-mailadres klopt niet.','auth/user-not-found':'E-mailadres of wachtwoord klopt niet.','auth/wrong-password':'E-mailadres of wachtwoord klopt niet.',
+    'auth/invalid-credential':'E-mailadres of wachtwoord klopt niet.','auth/invalid-login-credentials':'E-mailadres of wachtwoord klopt niet.','auth/email-already-in-use':'Er bestaat al een account met dit e-mailadres. Log in.',
+    'auth/weak-password':'Kies een wachtwoord van minstens 6 tekens.','auth/too-many-requests':'Te veel pogingen. Probeer het over een paar minuten opnieuw.',
+    'auth/network-request-failed':'Geen verbinding. Is er internet?','auth/popup-closed-by-user':'Inloggen afgebroken.','auth/cancelled-popup-request':'Inloggen afgebroken.',
+    'auth/unauthorized-domain':'Deze website mag nog niet inloggen (Firebase: geautoriseerde domeinen).','auth/operation-not-allowed':'Deze manier van inloggen staat nog niet aan in Firebase.',
+    'auth/configuration-not-found':'Inloggen staat nog niet aan in Firebase.','permission-denied':'De database weigert (Firestore-regels).','unavailable':'Geen verbinding met de database.'};
+  return tx(M[c]||'Er ging iets mis ({0}).',c||'?');}
+async function accGoogle(){ACC.msg='';try{const {U,auth}=await accLoad();const pv=new U.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  try{await U.signInWithPopup(auth,pv);closeSheet();}catch(e){
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code))return U.signInWithRedirect(auth,pv);throw e;}}
+  catch(e){ACC.msg=accErr(e);accSheet();}}
+async function accMail(kind){const em=($('ae')||{}).value||'',pw=($('ap')||{}).value||'';ACC.msg='';ACC.ok='';
+  try{const {U,auth}=await accLoad();
+    if(kind==='reset'){if(!em){ACC.msg=tx('Vul eerst je e-mailadres in.');return accSheet(em);}await U.sendPasswordResetEmail(auth,em.trim());ACC.ok=tx('Je krijgt een mail om een nieuw wachtwoord te kiezen.');return accSheet(em);}
+    if(kind==='new')await U.createUserWithEmailAndPassword(auth,em.trim(),pw);else await U.signInWithEmailAndPassword(auth,em.trim(),pw);
+    closeSheet();}catch(e){ACC.msg=accErr(e);accSheet(em);}}
+async function accOut(){try{if(ACC.mod)await ACC.mod.U.signOut(ACC.mod.auth);}catch(e){}ACC.user=null;localStorage.setItem('acc','0');ACC.ok='';render();}
+// het inlogvenster
+function accSheet(em){$('sb').innerHTML=`<h3 style="margin:0 0 4px">${tx('Inloggen')}</h3>
+  <p class="note" style="text-align:left;margin:0 0 8px">${tx('Met een account staan je bewaarde nummers, je mand en je smaak op al je toestellen: gsm, tv en computer.')}</p>
+  ${ACC.msg?`<div class="box" style="border-color:var(--skip)">${esc(ACC.msg)}</div>`:''}${ACC.ok?`<div class="box">${esc(ACC.ok)}</div>`:''}
+  <button class="opt main" id="aG"><b><span aria-hidden="true">G</span> · ${tx('Verder met Google')}</b></button>
+  <div class="note" style="text-align:left;margin:14px 0 4px"><b>${tx('Of met e-mail')}</b></div>
+  <div class="form" style="flex-direction:column;align-items:stretch;gap:6px"><input id="ae" type="email" autocomplete="email" placeholder="${tx('E-mailadres')}" aria-label="${tx('E-mailadres')}" value="${esc(em||'')}">
+  <input id="ap" type="password" autocomplete="current-password" placeholder="${tx('Wachtwoord (min. 6 tekens)')}" aria-label="${tx('Wachtwoord')}"></div>
+  <button class="opt" id="aL"><b>${tx('Inloggen')}</b></button><button class="opt" id="aN"><b>${tx('Nieuw account maken')}</b></button>
+  <button class="opt" id="aR"><b>${tx('Wachtwoord vergeten')}</b></button><button class="opt" id="aX"><b>${tx('Sluiten')}</b></button>`;
+  $('sheet').classList.add('open');ACC.ok='';
+  $('aG').onclick=accGoogle;$('aL').onclick=()=>accMail('in');$('aN').onclick=()=>accMail('new');$('aR').onclick=()=>accMail('reset');$('aX').onclick=closeSheet;
+  $('ap').onkeydown=e=>{if(e.key==='Enter')accMail('in');};
+  accLoad().catch(()=>{});}           // alvast laden, dan gaat het venster van Google sneller open
+// vak in Bronnen en bovenaan Bewaard
+function accBox(small){const u=ACC.user;
+  if(u)return `<div class="box" id="accb"><b>${tx('Account')}</b><br>${tx('Ingelogd als {0}',esc(u.email||u.displayName||''))}<br><small id="accs">${esc(ACC.msg||ACC.ok||tx('Bezig met synchroniseren…'))}</small>
+    <div class="bar" style="margin-top:8px;justify-content:flex-start;gap:6px"><button class="chip" id="aO">${tx('Uitloggen')}</button></div></div>`;
+  return `<div class="box" id="accb"><b>${tx('Account')}</b><br>${tx(small?'Log in en je bewaarde nummers staan op al je toestellen.':'Log in met Google of e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.')}
+    ${ACC.msg?`<br><small>${esc(ACC.msg)}</small>`:''}<div class="bar" style="margin-top:8px;justify-content:flex-start;gap:6px"><button class="chip on" id="aI">${tx('Inloggen')}</button></div></div>`;}
+function accWire(){if($('aI'))$('aI').onclick=()=>accSheet();if($('aO'))$('aO').onclick=accOut;}
+function accUi(soft){if(soft&&$('accs')){$('accs').textContent=ACC.msg||ACC.ok;return;}if((tab==='b'||tab==='s')&&!$('sheet').classList.contains('open'))render();}
 /* ===== tv-modus en naar de tv sturen =====
    1) Op de tv zelf: open de site in de browser van je tv (of met ?tv). Groot scherm, bediening met de afstandsbediening:
       pijltjes = kiezen, OK = doen, terug = venster dicht. Speelt vanzelf door, zoals een radio.
@@ -1919,7 +2039,7 @@ function tvFocus(){if(!TV||$('sheet').classList.contains('open'))return;setTimeo
   const el=$(tvLast)&&!$(tvLast).disabled?$(tvLast):$('pp')||$('bS');if(el)el.focus({preventScroll:true});},30);}
 // ruimtelijk kiezen: het dichtstbijzijnde knopje in de richting van het pijltje
 function tvMove(dir){const sh=$('sheet').classList.contains('open');
-  const L=[...(sh?$('sb').querySelectorAll('button:not(:disabled),select'):document.querySelectorAll(TVSEL))].filter(b=>!b.disabled&&b.offsetParent!==null);
+  const L=[...(sh?$('sb').querySelectorAll('button:not(:disabled),select,input'):document.querySelectorAll(TVSEL))].filter(b=>!b.disabled&&b.offsetParent!==null);
   if(!L.length)return;const a=document.activeElement;
   if(!L.includes(a)){(sh?L[0]:($('pp')||L[0])).focus();return;}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
