@@ -1095,7 +1095,7 @@ function startViz(cv,key){
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      gl.uniform4f(P.PX,x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
+      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
       gl.useProgram(pr);}
@@ -1143,12 +1143,14 @@ function startViz(cv,key){
     inst.until=performance.now()+3000;inst.kick();});
   const up=e=>{ptr.delete(e.pointerId);pd=0;pa=null;pc=null;if(!ptr.size){inst.drag=false;inst.tpT=Math.max(inst.tp[2],.9);}};   // draaikolk blijft waar je losliet
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  inst.reset=()=>{inst.fv=[0,0];inst.av=0;inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.kick();};
+  inst.reset=()=>{inst.fv=[0,0];inst.av=0;inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.tp[2]=0;inst.sw=0;   // alles terug in het midden
+    TILT.bg=TILT.bb=null;TILT.x=TILT.y=0;inst.tx=inst.ty=0;inst.trail=[];inst.rsT=performance.now();inst.kick();};
   cv.addEventListener('dblclick',inst.reset);
   // dubbeltik = twee korte tikken met één vinger, zonder slepen (twee vingers loslaten telt niet)
   let lastTap=0,g={n:0,t:0,x:0,y:0,moved:false};
   cv.addEventListener('pointerdown',e=>{if(ptr.size===1)g={n:1,t:performance.now(),x:e.clientX,y:e.clientY,moved:false};else g.n=ptr.size;});
   cv.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>12)g.moved=true;});
+  cv.addEventListener('dblclick',()=>inst.reset());
   cv.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||g.n!==1||g.moved||performance.now()-g.t>250){if(g.n!==1)lastTap=0;return;}
     const n=performance.now();if(n-lastTap<320){inst.reset();lastTap=0;}else lastTap=n;});
   cv.addEventListener('wheel',e=>{e.preventDefault();inst.zm=Math.max(.5,Math.min(8,inst.zm*Math.exp(-e.deltaY*.0015)));inst.until=performance.now()+3000;inst.kick();},{passive:false});
@@ -1269,7 +1271,7 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
   if(prev&&listened&&AU.el)digHeard(prev,full?999:AU.el.currentTime);
-  const ap=pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
+  const f=fwdPop(),ap=f?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
   if(tab==='d')render();else{auLoad(x);npUi();}}
 [AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
@@ -1277,6 +1279,7 @@ function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(pre
   if(AU.nx.length>6){AU.want=false;AU.stop=tx('Gepauzeerd');dlog('te snel door nummers: gestopt');auUi();return;}
   if(!(el.currentTime>20)){AU.key=null;AU.el=null;if(!auGuard('nummer stopte meteen: '+(AU.r?AU.r.title:''),AU.r))return;autoNext(false);return;}   // kapotte of lege mp3
   autoNext(true,true);}));
+[AU.a,AU.b].forEach(el=>el.addEventListener('loadedmetadata',()=>{const z=AU.resumeAt;if(el===AU.el&&z&&z.k===AU.key){AU.resumeAt=null;if(z.t<(el.duration||1e9)-5)try{el.currentTime=z.t;}catch(e){}}}));
 [AU.a,AU.b].forEach(el=>el.addEventListener('timeupdate',()=>{if(el===AU.el&&el.currentTime>10&&(AU.errs&&AU.errs.length||AU.stop)){AU.errs=[];AU.stop='';}}));
 [AU.a,AU.b].forEach(el=>el.addEventListener('loadedmetadata',()=>{if(el!==AU.el||el.src===SILENT||!AU.r)return;
   if(isFinite(el.duration)&&el.duration>LONG_S){const k=AU.r.key;LONGK.add(k);try{localStorage.setItem('long2',JSON.stringify([...LONGK].slice(-3000)));}catch(e){}
@@ -1393,6 +1396,7 @@ function msState(){if(!('mediaSession' in navigator))return;const ms=navigator.m
 function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(AU.key)fbTrack(AU.key,REC_W.seed.replay);el.currentTime=0;if(el.paused){AU.want=true;el.play().catch(()=>{});}return;}
   let r=null;while(AU.hist.length&&!r){const k=AU.hist.pop();const x=byKey(k);if(x&&hasStream(x)&&k!==AU.key)r=x;}
   if(!r){if(el){el.currentTime=0;}return;}
+  {const k=AU.key||(cur&&cur.key);if(k&&k!==r.key){AU.fwd=(AU.fwd||[]).filter(x=>x.k!==k);AU.fwd.push({k,t:AU.key===k&&el?el.currentTime:0});}}
   const back=AU.hist.slice();cur=r;AU.want=true;
   if(tab==='d')render();else{auLoad(r);npUi();}
   AU.hist=back;}                    // auLoad zette het huidige nummer bovenaan; terug blijft terug
@@ -1733,11 +1737,14 @@ function remember(r){
   ['l','a','t'].forEach(k=>{if(RECENT[k].length>40)RECENT[k].splice(0,RECENT[k].length-40);});
 }
 function markSeen(k){if(!SEEN.has(k)){SEEN.add(k);ST.seen.push(k);save();}}
+// vooruit na terug: eerst de nummers waar je al was (zelfde volgorde, verder op de plek waar je stopte)
+function fwdPop(){const F=AU.fwd||[];while(F.length){const x=F.pop(),r=byKey(x.k);if(r&&hasStream(r)&&r.key!==AU.key){if(x.t>3)AU.resumeAt={k:r.key,t:x.t};return r;}}return null;}
 function next(markCur,mustPlay){   // markCur: huidige kaart als "gezien" opslaan (skip of bewaard)
   AU.want=true;                     // een nieuw nummer start altijd vanzelf
   if(cur&&markCur!==false){recSkip(cur);markSeen(cur.key);}
   if(cur&&AU.key===cur.key&&AU.el)digHeard(cur,AU.el.currentTime);
-  const p=pool();cur=digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
+  const f=markCur!==false?fwdPop():null;if(markCur===false)AU.fwd=[];
+  const p=f?null:pool();cur=f||digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
 }
 function setFilter(f){
   filter=f;showSeen=false;tab='d';
