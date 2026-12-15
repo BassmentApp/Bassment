@@ -47,6 +47,13 @@ input{flex:1;width:100%}
 .vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .8s}
 .vwrap.fill.calm .vftl,.vwrap.fill.calm .vfx{opacity:.35}
 .vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
+.th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
+.tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
+.alb{font-family:var(--mono);font-size:.64rem;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-1px 0 2px}
+.trl{display:flex;flex-direction:column;max-height:52vh;overflow:auto;border-top:2px solid var(--ink);margin:8px 0}
+.trl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--ink);background:none;color:var(--ink);padding:10px 6px;font-family:var(--mono);font-size:.78rem;border-radius:0}
+.trl button .n{width:22px;flex:none;opacity:.6}.trl button .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;font-size:.85rem}.trl button .du{flex:none;opacity:.6}
+.trl button.on{background:var(--acc);font-weight:700}.trl button:disabled{opacity:.4}
 .vs{flex:1;display:flex;gap:8px;align-items:center;min-width:0}.vs input{flex:1}
 .info{padding:10px 12px}.info h2{margin:0;font-family:var(--disp);font-weight:900;font-size:1.75rem;letter-spacing:-.05em;line-height:1}
 .info p{margin:5px 0 8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;color:var(--ink)}
@@ -383,6 +390,9 @@ const TR={
 'Meerdere tags…':['Several tags…','Plusieurs tags…','Mehrere Tags…','Varias etiquetas…','多个标签…'],
 'Beeld op volledig scherm':['Visuals full screen','Visuels en plein écran','Visuals im Vollbild','Visuales a pantalla completa','视觉效果全屏'],
 'Volledig scherm sluiten':['Close full screen','Quitter le plein écran','Vollbild schließen','Cerrar pantalla completa','退出全屏'],
+'Nummers van deze release':['Tracks on this release','Titres de cette sortie','Tracks dieser Veröffentlichung','Pistas de este lanzamiento','此发行的曲目'],
+'uit':['from','extrait de','aus','de','出自'],
+'Grijze nummers kan de app (nog) niet afspelen; die hoor je op {0}.':['Grey tracks can\'t be played in the app (yet); listen to them on {0}.','Les titres grisés ne sont pas (encore) lisibles dans l\'app ; écoute-les sur {0}.','Graue Tracks kann die App (noch) nicht abspielen; hör sie auf {0}.','Las pistas grises aún no se pueden reproducir en la app; escúchalas en {0}.','灰色曲目暂时无法在应用内播放，请在 {0} 收听。'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -1126,6 +1136,12 @@ AU.a.crossOrigin='anonymous';AU.a.preload='auto';AU.b.preload='auto';
 const streamOk=r=>{if(!r||!r.stream||r.source==='mixcloud')return false;if(r.source==='audius'||r.source==='archive')return true;
   const m=/[?&]token=(\d{9,})_/.exec(r.stream)||/[?&]ts=(\d{9,})/.exec(r.stream);
   const exp=m?+m[1]:(r.stream_t||0)+20*3600;return exp*1000>Date.now()+90000;};
+// nummers van de release (album/EP): [titel, lengte, link, artiest]; ~ = vast Bandcamp-begin
+const BCS='https://t4.bcbits.com/stream/';
+const trks=r=>(r&&Array.isArray(r.tracks)?r.tracks:[]).map(x=>({t:x[0],d:+x[1]||0,u:x[2]?(x[2][0]==='~'?BCS+x[2].slice(1):x[2]):'',a:x[3]||''}));
+const urlOk=u=>{if(!u)return false;const m=/[?&]token=(\d{9,})_/.exec(u)||/[?&]ts=(\d{9,})/.exec(u);return !m||+m[1]*1000>Date.now()+90000;};
+const tname=r=>r?(r.track||r.title||''):'';
+const isAlb=r=>!!(r&&r.track&&r.kind==='album'&&lc(r.track)!==lc(r.title));
 const hasStream=r=>streamOk(r)&&!AU.fail[r.key];
 const fmtT=t=>!isFinite(t)?'0:00':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function auUnlock(){            // binnen een tik: iPhone laat daarna ook automatisch afspelen toe
@@ -1153,6 +1169,7 @@ function auLoad(r){               // laadt het nummer van deze kaart (eerst met 
   if(AU.key&&AU.hist[AU.hist.length-1]!==AU.key){AU.hist.push(AU.key);if(AU.hist.length>50)AU.hist.shift();}   // voor de terugknop
   AU.tp=performance.now();AU.sys=false;
   [AU.a,AU.b].forEach(el=>{el.pause();});
+  if(AU.r&&AU.r!==r&&AU.r._o){Object.assign(AU.r,AU.r._o);delete AU.r._o;}
   AU.key=r.key;AU.r=r;AU.real=false;mediaSession(r);
   const tryPlain=()=>{if(AU.key!==r.key)return;AU.el=AU.b;AU.real=false;AU.b.src=r.stream;AU.b.load();
     AU.b.onerror=()=>{if(AU.key!==r.key)return;AU.key=null;AU.el=null;   // link werkt niet (meer): het volgende, maar nooit eindeloos
@@ -1186,7 +1203,7 @@ function auUi(){const el=AU.el,pp=$('pp');if(!pp)return npUi();
 function listUi(){document.querySelectorAll('[data-play]').forEach(b=>{const on=AU.key===b.dataset.play&&AU.el&&!AU.el.paused,i=b.querySelector('i');if(i)i.innerHTML=ico(on,20);});}
 function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;   // speelt verder op andere tabbladen
   const show=!!(el&&r&&(tab!=='d'||!cur||cur.key!==AU.key)&&(!el.paused||el.currentTime>0));
-  np.hidden=!show;if(!show)return;np.innerHTML=ico(!el.paused,13)+' '+esc(r.title+' · '+r.artist);
+  np.hidden=!show;if(!show)return;np.innerHTML=ico(!el.paused,13)+' '+esc(tname(r)+' · '+r.artist);
   np.setAttribute('aria-label',tx(el.paused?'Muziek verder spelen':'Muziek pauzeren'));}
 [AU.a,AU.b].forEach(el=>['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)auUi();})));
 // nummer gedaan: meteen het volgende (ook met vergrendelde gsm), altijd eentje dat zelf kan spelen
@@ -1279,7 +1296,7 @@ window.addEventListener('pageshow',()=>back('pagina terug'));
 // (afspelen/pauze, vorige, volgende). Bewust niets meer: in de auto mag niets afleiden.
 const ICON_ART=()=>[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'},{src:new URL('icon-192.png',location.href).href,sizes:'192x192',type:'image/png'}];
 function mediaSession(r){if(!('mediaSession' in navigator)||!r)return;
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:r.title||'',artist:r.artist||'',album:r.label||'Bassment',
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:tname(r),artist:r.artist||'',album:isAlb(r)?r.title:(r.label||'Bassment'),
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
   const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   // afspelen vanuit de auto werkt ook als de app gestopt was (na laadfouten of zonder nummer)
@@ -1303,7 +1320,7 @@ function seekTo(d){const el=AU.el;if(!el||el.src===SILENT||!d||!isFinite(d.seekT
 // In de auto: ⏮ bewaart het nummer dat speelt (komt in Bewaard, daar later aan te passen); het blijft gewoon spelen.
 let CARSAVE=localStorage.getItem('carsave')!=='0';
 function carSave(){const r=AU.r;if(!r)return;if(!isLiked(r.key)){commit(r);digStart(r);}dlog('bewaard vanuit auto: '+r.title);
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:tx('★ Bewaard: {0}',r.title||''),artist:r.artist||'',album:r.label||'Bassment',
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:tx('★ Bewaard: {0}',tname(r)),artist:r.artist||'',album:r.label||'Bassment',
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
   setTimeout(()=>{if(AU.r===r)mediaSession(r);},4000);if(tab==='s')render();}
 // speelt of gepauzeerd, en hoe ver: zodat de knop en de balk in de auto kloppen
@@ -1739,17 +1756,17 @@ function discover(v){
     $('rs').onclick=()=>{if(!filter){ST.seen=[];SEEN.clear();save();}filter=null;showSeen=false;next(false);};
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
-  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(cur.title)} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
+  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
   <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
-  <div class="info"><h2>${esc(cur.title)}</h2>
+  <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}</div>`;
   wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
-  $('bB').onclick=()=>prevTrack(true);
+  $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
   const c=$('card');let x0=null,dx=0;
   const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
   c.onpointerdown=e=>{if(e.target.closest('iframe,a,button,input,.vwrap,.pl,.tags'))return;x0=e.clientX;c.setPointerCapture(e.pointerId);};
@@ -1773,6 +1790,24 @@ async function loadInfo(name,tries){
 
 /* like-venster: pas bij een expliciete keuze wordt iets bewaard */
 let pend=null;
+// venster met de nummers van de release: tik = meteen dat nummer, het venster blijft open om snel verder te gaan
+function trackSheet(r){if(!r)return;const L=trks(r);
+  const fm=d=>d?Math.floor(d/60)+':'+String(Math.round(d%60)).padStart(2,'0'):'';
+  const draw=()=>{const now=r.stream;
+    $('sb').innerHTML=`<h3 style="margin:0 0 2px">${esc(r.title)}</h3><p class="note" style="text-align:left;margin:0">${esc(r.artist)}${r.label?' · '+esc(r.label):''}</p>
+    <div class="trl">${L.map((x,i)=>`<button data-ti="${i}" class="${x.u&&x.u===now?'on':''}" ${urlOk(x.u)?'':'disabled'}><span class="n">${x.u&&x.u===now?'▶':i+1}</span><span class="tt">${esc(x.t)}${x.a&&lc(x.a)!==lc(r.artist)?' · '+esc(x.a):''}</span><span class="du">${fm(x.d)}</span></button>`).join('')}</div>
+    ${L.some(x=>!urlOk(x.u))?`<p class="note" style="text-align:left">${tx('Grijze nummers kan de app (nog) niet afspelen; die hoor je op {0}.',srcName(r))}</p>`:''}
+    <button class="opt" id="tO"><b>${tx('Open op {0}',srcName(r))}</b></button><button class="opt" id="tC"><b>${tx('Sluiten')}</b></button>`;
+    $('sb').querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{playTrack(r,+b.dataset.ti);draw();});
+    $('tO').onclick=()=>openPage(r.url);$('tC').onclick=closeSheet;};
+  draw();$('sheet').classList.add('open');}
+function playTrack(r,i){const x=trks(r)[i];if(!x||!urlOk(x.u))return;
+  if(!r._o)r._o={stream:r.stream,track:r.track,bpm:r.bpm,beat0:r.beat0,stream_t:r.stream_t};
+  const orig=x.u===r._o.stream;r.stream=x.u;r.track=x.t;r.bpm=orig?r._o.bpm:0;r.beat0=orig?r._o.beat0:0;
+  if(orig){Object.assign(r,r._o);delete r._o;}
+  auUnlock();AU.want=true;AU.key=null;auLoad(r);
+  if(cur&&cur.key===r.key){if($('ttl'))$('ttl').textContent=tname(r);const a=$('alb');if(a)a.textContent=tx('uit')+' '+r.title;else if(isAlb(r)&&$('ttl'))$('ttl').parentElement.insertAdjacentHTML('afterend',`<div class="alb" id="alb">${tx('uit')} ${esc(r.title)}</div>`);playerArea();}
+  npUi();}
 function closeSheet(){$('sheet').classList.remove('open');pend=null;}
 function commit(r){if(!isLiked(r.key)){ST.liked.push(r.key);setTimeout(spSync,400);}heardDel(r.key);markSeen(r.key);save();}
 function openSheet(r){
@@ -2009,14 +2044,14 @@ async function spApi(path,opt={}){let t=spTok();if(!t)throw new Error(tx('niet g
 // zelfde nummer? namen vergelijken zonder hoofdletters, leestekens en "(Original Mix)"
 const spN=s=>lc(s).replace(/\(.*?\)|\[.*?\]/g,'').replace(/\b(feat|ft)\b.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
 const spSame=(a,b)=>{a=spN(a);b=spN(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a));};
-async function spFind(r){const as=artistsOf(r),a=as[0]||r.artist,t=r.title.replace(/^.*? - /,'');
+async function spFind(r){const as=artistsOf(r),a=as[0]||r.artist,t=(r.track||r.title).replace(/^.*? - /,''),at=r.title.replace(/^.*? - /,'');
   const okA=x=>(x.artists||[]).some(y=>as.some(z=>spSame(y.name,z)));
   const j=await spApi('/search?'+new URLSearchParams({q:`track:${t} artist:${a}`,type:'track',limit:'5'}));
   let h=(j.tracks&&j.tracks.items||[]).find(x=>okA(x)&&spSame(x.name,t));if(h)return h.uri;
   // een album/EP: neem het eerste nummer (dat speelt de app ook af)
-  const k=await spApi('/search?'+new URLSearchParams({q:`album:${t} artist:${a}`,type:'album',limit:'5'}));
-  const al=(k.albums&&k.albums.items||[]).find(x=>okA(x)&&spSame(x.name,t));
-  if(al){const tr=await spApi(`/albums/${al.id}/tracks?limit=1`);if(tr.items&&tr.items[0])return tr.items[0].uri;}
+  const k=await spApi('/search?'+new URLSearchParams({q:`album:${at} artist:${a}`,type:'album',limit:'5'}));
+  const al=(k.albums&&k.albums.items||[]).find(x=>okA(x)&&spSame(x.name,at));
+  if(al){const tr=await spApi(`/albums/${al.id}/tracks?limit=50`);const it=tr.items||[];const m=it.find(x=>spSame(x.name,t))||it[0];if(m)return m.uri;}
   return '-';}
 const spPl=()=>{try{return JSON.parse(localStorage.getItem('spl')||'null');}catch(e){return null;}};
 async function spPlaylist(){const o=spPl();if(o&&o.id)return o.id;let j;

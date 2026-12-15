@@ -230,7 +230,8 @@ def init_db():
                      ('currency', "TEXT DEFAULT ''"), ('priced', 'INTEGER DEFAULT 0'),
                      ('source', "TEXT DEFAULT 'bandcamp'"), ('embed', "TEXT DEFAULT ''"),
                      ('stream', "TEXT DEFAULT ''"), ('stream_t', 'INTEGER DEFAULT 0'),
-                     ('bpm', 'REAL DEFAULT 0'), ('beat0', 'REAL DEFAULT 0'), ('feat', "TEXT DEFAULT ''")]:
+                     ('bpm', 'REAL DEFAULT 0'), ('beat0', 'REAL DEFAULT 0'), ('feat', "TEXT DEFAULT ''"),
+                     ('track', "TEXT DEFAULT ''"), ('tracks', "TEXT DEFAULT ''")]:
         if col not in have:
             c.execute(f'ALTER TABLE releases ADD COLUMN {col} {ddl}')
     c.commit()
@@ -495,6 +496,21 @@ def bandcamp_stream(t):
     return mm.group(1).replace('\\/', '/') if mm else ''
 
 
+def bandcamp_tracks(t):
+    """Alle nummers van de release: [titel, lengte (s), mp3-link of '', artiest of ''] (hoogstens 20).
+    Zo toont de app de echte naam van het nummer dat speelt en kan je snel door de andere nummers gaan."""
+    mm = re.search(r'data-tralbum="([^"]*)"', t)
+    out = []
+    try:
+        for tr in (json.loads(html.unescape(mm.group(1))).get('trackinfo') or [])[:20] if mm else []:
+            f = str((tr.get('file') or {}).get('mp3-128') or '')
+            out.append([str(tr.get('title') or '').strip()[:90], round(float(tr.get('duration') or 0)),
+                        f if f.startswith('https://') else '', str(tr.get('artist') or '').strip()[:60]])
+    except Exception:
+        pass
+    return [x for x in out if x[0]]
+
+
 def about_text(t):
     """Beschrijving en credits van de releasepagina (daarin staat bij een mix meestal de tracklijst)."""
     out = []
@@ -564,11 +580,14 @@ def parse_release(t, url):
     host = urlparse(url).netloc
     pk, pa, pc = parse_price(t)
     stream = bandcamp_stream(t)
+    tracks = bandcamp_tracks(t)
+    track = next((x[0] for x in tracks if x[2] and x[2] == stream), '') or next((x[0] for x in tracks if x[2]), '')
     return {'key': kind[0] + str(rid), 'id': rid, 'kind': kind, 'url': url, 'title': title.strip(),
             'artist': artist.strip(), 'label': label.strip(), 'label_url': f'https://{host}',
             'cover': m.get('og:image', ''), 'tags': tags[:10], 'date': date, 'fans': fans, 'related': related,
             'price_kind': pk, 'price': pa, 'currency': pc, 'priced': int(time.time()),
-            'stream': stream, 'stream_t': int(time.time()) if stream else 0, 'dur': stream_dur(t), 'tl': has_tracklist(about_text(t))}
+            'stream': stream, 'stream_t': int(time.time()) if stream else 0, 'dur': stream_dur(t), 'tl': has_tracklist(about_text(t)),
+            'track': track, 'tracks': tracks}
 
 
 def label_items(t, base):
@@ -671,16 +690,21 @@ def save_light(it, tags):
 
 
 def save_release(r, added=None):
-    run('''INSERT OR REPLACE INTO releases(key,id,kind,url,title,artist,label,label_url,cover,tags,date,fans,price_kind,price,currency,priced,source,embed,stream,stream_t,bpm,beat0,feat,added)
+    tks = r.get('tracks')
+    if isinstance(tks, list):
+        tks = json.dumps(tks, ensure_ascii=False) if tks else ''
+    run('''INSERT OR REPLACE INTO releases(key,id,kind,url,title,artist,label,label_url,cover,tags,date,fans,price_kind,price,currency,priced,source,embed,stream,stream_t,bpm,beat0,feat,track,tracks,added)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
                   COALESCE(?, (SELECT bpm FROM releases WHERE key=?), 0), COALESCE(?, (SELECT beat0 FROM releases WHERE key=?), 0),
                   COALESCE(?, (SELECT feat FROM releases WHERE key=?), ''),
+                  COALESCE(?, (SELECT track FROM releases WHERE key=?), ''), COALESCE(?, (SELECT tracks FROM releases WHERE key=?), ''),
                   COALESCE(?, (SELECT added FROM releases WHERE key=?), ?))''',
         (r['key'], r['id'], r['kind'], r['url'], r['title'], r['artist'], r['label'], r['label_url'],
          r['cover'], json.dumps(r['tags']), r['date'], r['fans'], r.get('price_kind', 'unknown'),
          r.get('price', 0) or 0, r.get('currency', ''), r.get('priced', 0) or 0,
          r.get('source', 'bandcamp'), r.get('embed', ''), r.get('stream', '') or '', r.get('stream_t', 0) or 0,
-         r.get('bpm'), r['key'], r.get('beat0'), r['key'], r.get('feat'), r['key'], added, r['key'], int(time.time())))
+         r.get('bpm'), r['key'], r.get('beat0'), r['key'], r.get('feat'), r['key'],
+         r.get('track'), r['key'], tks, r['key'], added, r['key'], int(time.time())))
 
 
 # ---------------------------------------------------------------- andere bronnen: taken in de wachtrij
@@ -1181,6 +1205,10 @@ def releases_list():
     out = []
     for r in q('SELECT * FROM releases ORDER BY added DESC'):
         r['tags'] = json.loads(r['tags'] or '[]')
+        try:
+            r['tracks'] = json.loads(r.get('tracks') or '[]')
+        except Exception:
+            r['tracks'] = []
         out.append(r)
     return out
 
@@ -1210,10 +1238,27 @@ def rates():
     return old
 
 
+BC_STREAM = 'https://t4.bcbits.com/stream/'
+
+
 def export_json(path):
     # ook de foutieve links bewaren, anders worden dode pagina's bij elke GitHub-run opnieuw geprobeerd
     queue = q("SELECT url,kind,status,via,added,tries,last FROM queue")
-    Path(path).write_text(json.dumps({'generated': int(time.time()), 'releases': releases_list(), 'queue': queue,
+    rel, now = releases_list(), int(time.time())
+    for r in rel:                         # kleiner bestand: verlopen links weg, vaste Bandcamp-begin afgekort tot ~
+        tk = []
+        for x in r.get('tracks') or []:
+            u = x[2] if len(x) > 2 else ''
+            m = re.search(r'token=(\d+)', u)
+            u = u if u and (not m or int(m.group(1)) > now) else ''
+            u = '~' + u[len(BC_STREAM):] if u.startswith(BC_STREAM) else u
+            tk.append([x[0], x[1], u] + ([x[3]] if len(x) > 3 and x[3] else []))
+        r['tracks'] = tk
+        if not tk:
+            r.pop('tracks', None)
+        if not r.get('track'):
+            r.pop('track', None)
+    Path(path).write_text(json.dumps({'generated': int(time.time()), 'releases': rel, 'queue': queue,
                                       'artists': q('SELECT * FROM artist_info'), 'rates': rates(),
                                       'bad_labels': q('SELECT * FROM bad_labels')},
                                      ensure_ascii=False), encoding='utf-8')
@@ -1223,6 +1268,8 @@ def import_json(path):
     j = json.loads(Path(path).read_text(encoding='utf-8'))
     for r in j.get('releases', []):
         r.setdefault('related', [])
+        if r.get('tracks'):
+            r['tracks'] = [[x[0], x[1], (BC_STREAM + x[2][1:]) if str(x[2]).startswith('~') else x[2]] + x[3:] for x in r['tracks']]
         save_release(r, r.get('added'))
     for a in j.get('artists', []):
         run('INSERT OR REPLACE INTO artist_info(k,name,mbid,labels,collabs,links,updated) VALUES(?,?,?,?,?,?,?)',
