@@ -5,6 +5,7 @@ Alleen de standaardbibliotheek van Python (3.9 of nieuwer). Niets te installeren
 
   python3 onderlaag.py            start de app in iPhone-formaat
   python3 onderlaag.py ipad       start de app in iPad-formaat
+  python3 onderlaag.py pc         start de app in pc-formaat (breed venster)
   python3 onderlaag.py --crawl 150 --export data.json
                                   alleen zoeken (zonder venster), voor automatisch gebruik
 
@@ -173,7 +174,7 @@ def purge_off_genre():
     return n
 
 
-SIZES = {'iphone': (390, 844), 'ipad': (820, 1180)}
+SIZES = {'iphone': (390, 844), 'ipad': (820, 1180), 'pc': (1440, 900)}
 STATIC = {'index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png',
           'apple-touch-icon.png', 'data.json'}
 SKIP_HOSTS = {'www', 'daily', 'get', 'blog', 'help', 'bandcamp'}

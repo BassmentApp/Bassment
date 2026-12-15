@@ -17,6 +17,24 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 main{width:100%;max-width:440px;height:100vh;height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 14px calc(70px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 @media (min-width:700px){main{max-width:560px}}
+/* pc (breed scherm met muis): beeld links groot, titel/speler/knoppen rechts; de gsm blijft zoals hij was */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+body:not(.tv) main{max-width:880px;padding:18px 28px 76px}
+body:not(.tv) main:has(#card){max-width:1500px}
+body:not(.tv) .tabs div{max-width:880px}
+body:not(.tv) h1{font-size:1.9rem}
+body:not(.tv) main:has(#card) .card{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+body:not(.tv) main:has(#card) .vwrap{grid-column:1;grid-row:1/4;border-bottom:0;border-right:2px solid var(--ink);min-height:0}
+body:not(.tv) main:has(#card) .vctl{grid-column:2;grid-row:1}
+body:not(.tv) main:has(#card) .info{grid-column:2;grid-row:2;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;justify-content:flex-start;padding:16px 18px}
+body:not(.tv) main:has(#card) .info h2{font-size:2.3rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+body:not(.tv) main:has(#card) .info p{font-size:.85rem}
+body:not(.tv) main:has(#card) .tags{flex-wrap:wrap;overflow:visible;-webkit-mask:none;mask:none;padding-right:0;cursor:auto}
+body:not(.tv) main:has(#card) .why .wt{white-space:normal}
+body:not(.tv) #plbox{grid-column:2;grid-row:3}
+body:not(.tv) main:has(#card) .btns{margin-left:calc((100% - 4px)*1.75/2.75 + 2px)}
+body:not(.tv) .sheet>div{max-width:640px}
+}
 header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px}
 h1{margin:0;font-family:var(--disp);font-weight:900;font-size:1.55rem;letter-spacing:-.055em;text-transform:uppercase}
 .count,.mono{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
@@ -925,9 +943,10 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 function startViz(cv,key){
-  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
+  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
   if(!gl){cv.style.display='none';return null;}
+  vizWatch(cv);
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.style.display='none';return null;}
@@ -1220,7 +1239,15 @@ function vizControls(){      // knoppen onder het beeld
 // groot scherm zo scherp als de gsm aankan: start hoog (tot de echte schermpixels), schokt het, dan zakt het vanzelf
 const FQ_MAX=3600000,FQ_MIN=500000;
 const fillPx=()=>Math.max(FQ_MIN,Math.min(FQ_MAX,+localStorage.getItem('fq')||2600000));
-function fillPerf(inst,dt){if(!VZ.fill||VZ.paused||inst.fqDone)return;const f=inst.fq||(inst.fq={n:0,s:0,t0:performance.now()});
+// pc: brede indeling (beeld links, info rechts); gsm blijft zoals hij is
+const DESKQ=window.matchMedia?matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)'):null;
+const DESK=()=>!window.TV&&!!(DESKQ&&DESKQ.matches);
+// beeld nooit uitgerekt: verandert de vorm van het vak (venster groter, tempo open...), dan opnieuw tekenen met de juiste verhouding
+function vizWatch(cv){if(!window.ResizeObserver)return;let t=0;const ro=new ResizeObserver(()=>{if(!cv.isConnected){ro.disconnect();return;}
+  const r=cv.getBoundingClientRect();if(r.width<20||r.height<20)return;const a=r.width/r.height,b=cv.width/cv.height;
+  const big=(VZ.fill||DESK())&&Math.abs(r.width*Math.min(2,devicePixelRatio||1)/cv.width-1)>.35;
+  if(Math.abs(a/b-1)>.03||big){clearTimeout(t);t=setTimeout(()=>{if(cv.isConnected&&cv===$('viz')){ro.disconnect();vRestart();}},250);}});ro.observe(cv);}
+function fillPerf(inst,dt){if(!(VZ.fill||DESK())||VZ.paused||inst.fqDone)return;const f=inst.fq||(inst.fq={n:0,s:0,t0:performance.now()});
   if(performance.now()-f.t0<1500)return;if(dt>.6||dt<=0)return;f.n++;f.s+=dt;if(f.n<90&&f.s<3)return;inst.fqDone=true;const avg=f.s/f.n;
   if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
   else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
