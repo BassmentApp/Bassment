@@ -56,7 +56,7 @@ iframe{border:0;border-top:2px solid var(--ink);width:100%;height:120px;display:
 .stamp.l{left:14px;color:var(--ink);background:var(--acc)}.stamp.s{right:14px;color:var(--skip)}
 .btns{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;margin-top:6px}
 .round{height:50px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:.82rem;font-weight:800;text-transform:uppercase}
-.round.l{background:var(--acc)}.round.c.on{background:var(--ink);color:var(--bg)}.round:active{transform:translate(1px,1px)}
+.round.l{background:var(--acc)}.round:disabled{opacity:.35}.round.c.on{background:var(--ink);color:var(--bg)}.round:active{transform:translate(1px,1px)}
 /* Ontdek: alles past op het scherm, zonder scrollbalk; het beeld bovenaan krimpt mee */
 main:has(#card) #view{overflow:hidden;gap:10px}
 main:has(#card) .card{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -145,6 +145,7 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Terug':['Back','Retour','Zurück','Atrás','返回'],
 'Waarom?':['Why?','Pourquoi ?','Warum?','¿Por qué?','为什么？'],
 'Afstellen':['Tune','Régler','Anpassen','Ajustar','调整'],
 'Waarom je dit hoort':['Why you hear this','Pourquoi tu entends ça','Warum du das hörst','Por qué escuchas esto','为什么推荐这首'],
@@ -980,8 +981,8 @@ function msState(){if(!('mediaSession' in navigator))return;const ms=navigator.m
 [AU.a,AU.b].forEach(el=>{['play','pause','loadedmetadata','ended','seeked'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)msState();}));
   el.addEventListener('timeupdate',()=>{const n=Date.now();if(el===AU.el&&n-msT>5000){msT=n;msState();}});});
 // terug: na 5 seconden eerst naar het begin van dit nummer, anders het vorige nummer
-function prevTrack(){const el=AU.el;if(el&&el.currentTime>5){if(AU.key)fbTrack(AU.key,REC_W.seed.replay);el.currentTime=0;if(el.paused){AU.want=true;el.play().catch(()=>{});}return;}
-  let r=null;while(AU.hist.length&&!r){const k=AU.hist.pop();const x=byKey(k);if(x&&hasStream(x))r=x;}
+function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(AU.key)fbTrack(AU.key,REC_W.seed.replay);el.currentTime=0;if(el.paused){AU.want=true;el.play().catch(()=>{});}return;}
+  let r=null;while(AU.hist.length&&!r){const k=AU.hist.pop();const x=byKey(k);if(x&&hasStream(x)&&k!==AU.key)r=x;}
   if(!r){if(el){el.currentTime=0;}return;}
   const back=AU.hist.slice();cur=r;AU.want=true;
   if(tab==='d')render();else{auLoad(r);npUi();}
@@ -1284,12 +1285,13 @@ function recSheet(r,sel,dirs,md){const why=REC.why[r.key];
   <h4 class="sh">3 · ${tx('Hoe avontuurlijk?')}</h4>
   <div class="seg">${Object.keys(REC_W.modes).map(m=>`<button class="${md===m?'on':''}" data-md="${m}" aria-pressed="${md===m}">${tx(REC_W.modes[m].name)}</button>`).join('')}</div>
   <p class="sub">${tx(MODE_D[md])}</p>
+  <button class="opt" id="rfC"><b>${tx(inCart(r.key)?'Uit mand halen':'In mand zetten')}</b><small>${esc(priceTxt(r))}</small></button>
   <button class="opt" id="rfO"><b>${tx('Open op {0}',srcName(r))}</b></button>
   <div class="sfoot"><button class="opt main" id="rfOk" ${dirs.size?'':'disabled'}><b>${!dirs.size?tx('Kies minstens één weg bij 2'):ch?tx('Toepassen ({0})',ch):tx('Toepassen')}</b></button>
   <button class="opt" id="rfX"><b>${tx('Sluiten zonder wijzigen')}</b></button></div>`;
   $('sheet').classList.add('open');const sc=$('sb').scrollTop;
   const again=()=>{const y=$('sb').scrollTop;recSheet(r,sel,dirs,md);$('sb').scrollTop=y;};
-  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);
+  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);$('rfC').onclick=()=>{toggleCart(r.key);again();};
   $('sb').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{md=b.dataset.md;again();});
   $('sb').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;dirs.has(k)?dirs.delete(k):dirs.add(k);again();});
   $('sb').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf;
@@ -1409,9 +1411,9 @@ function discover(v){
   <div class="tags">${badge(cur)}${yearOf(cur)?`<span class="yr">${yearOf(cur)}</span>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${cur.tags.slice(0,10).map(t=>`<button class="tg" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
   <div id="plbox"></div></div>
-  <div class="btns"><button class="round s" id="bS" aria-label="${tx('Skip')}">✕ ${tx('Skip')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round c ${inCart(cur.key)?'on':''}" id="bC">${(inCart(cur.key)?'✓ ':'+ ')+tx('Mand')}</button></div>`;
+  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div>`;
   wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
-  $('bC').onclick=()=>{toggleCart(cur.key);$('bC').textContent=(inCart(cur.key)?'✓ ':'+ ')+tx('Mand');$('bC').classList.toggle('on',inCart(cur.key));};
+  $('bB').onclick=()=>prevTrack(true);
   const c=$('card');let x0=null,dx=0;
   const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
   c.onpointerdown=e=>{if(e.target.closest('iframe,a,button,input,.vwrap,.pl,.tags'))return;x0=e.clientX;c.setPointerCapture(e.pointerId);};
