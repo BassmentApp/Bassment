@@ -42,6 +42,11 @@ input{flex:1;width:100%}
 .vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
+.vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
+.vfx,.vftl{display:none}.vwrap.fill .vfx{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:44px;height:44px;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;font-size:1.1rem;padding:0}
+.vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .8s}
+.vwrap.fill.calm .vftl,.vwrap.fill.calm .vfx{opacity:.35}
+.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .vs{flex:1;display:flex;gap:8px;align-items:center;min-width:0}.vs input{flex:1}
 .info{padding:10px 12px}.info h2{margin:0;font-family:var(--disp);font-weight:900;font-size:1.75rem;letter-spacing:-.05em;line-height:1}
 .info p{margin:5px 0 8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;color:var(--ink)}
@@ -376,6 +381,8 @@ const TR={
 'Eén jaar? Vul twee keer hetzelfde in, bv. 1997 en 1997.':['One year? Enter the same twice, e.g. 1997 and 1997.','Une seule année ? Saisis deux fois la même, p. ex. 1997 et 1997.','Ein Jahr? Gib zweimal dasselbe ein, z. B. 1997 und 1997.','¿Un solo año? Escribe el mismo dos veces, p. ej. 1997 y 1997.','只要一年？两边填同一个，例如 1997 和 1997。'],
 'Jaarfilter wissen':['Clear year filter','Effacer le filtre année','Jahresfilter löschen','Quitar filtro de año','清除年份筛选'],
 'Meerdere tags…':['Several tags…','Plusieurs tags…','Mehrere Tags…','Varias etiquetas…','多个标签…'],
+'Beeld op volledig scherm':['Visuals full screen','Visuels en plein écran','Visuals im Vollbild','Visuales a pantalla completa','视觉效果全屏'],
+'Volledig scherm sluiten':['Close full screen','Quitter le plein écran','Vollbild schließen','Cerrar pantalla completa','退出全屏'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -860,7 +867,7 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 function startViz(cv,key){
-  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
+  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.min(560,Math.round(rc.width*Math.min(2,devicePixelRatio||1)*.55)):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
   if(!gl){cv.style.display='none';return null;}
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
@@ -1087,7 +1094,21 @@ function vizControls(){      // knoppen onder het beeld
   $('vA').oninput=e=>set(+e.target.value);
   $('v0').onclick=()=>set(VZ.amt>0?0:50);
   $('v1').onclick=()=>set(VZ.amt<100?100:50);
+  if($('vF'))$('vF').onclick=()=>vFill(true);if($('vX'))$('vX').onclick=()=>vFill(false);
+  if(VZ.fill)vCalm();
 }
+// beeld op volledig scherm: vult het hele scherm (ook op iPhone, waar echte fullscreen niet kan voor een pagina);
+// waar het kan (Android, computer) ook echte fullscreen. Blijft aan voor volgende nummers tot ✕.
+function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
+  w.classList.toggle('fill',on);
+  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+      if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
+  const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}
+  if(on)vCalm();}
+let vCalmT=0;function vCalm(){const w=$('vw');if(!w)return;w.classList.remove('calm');clearTimeout(vCalmT);vCalmT=setTimeout(()=>{const x=$('vw');if(x)x.classList.add('calm');},3000);}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&VZ.fill)vFill(false);});
+document.addEventListener('pointerdown',e=>{if(VZ.fill&&e.target.closest&&e.target.closest('#vw'))vCalm();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VZ.fill&&!window.TV)vFill(false);});
 /* eigen speler: de app speelt de mp3 zelf af. Als de server het toelaat (CORS) luistert het beeld mee naar de
    echte beat (WebAudio). Mag dat niet, dan speelt hij gewoon af en is de beat nagebootst. Lukt afspelen helemaal
    niet (link verlopen), dan valt hij terug op de speler van Bandcamp zelf. Nooit een toestemmingsvraag. */
@@ -1711,8 +1732,8 @@ function discover(v){
     $('rs').onclick=()=>{if(!filter){ST.seen=[];SEEN.clear();save();}filter=null;showSeen=false;next(false);};
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
-  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
-  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button></div></div>
+  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(cur.title)} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
+  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><h2>${esc(cur.title)}</h2>
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
