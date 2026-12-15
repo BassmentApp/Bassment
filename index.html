@@ -68,7 +68,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),li
 input{flex:1;width:100%}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
-.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap canvas{cursor:grab;touch-action:none}
+.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform;z-index:1;transition:opacity .25s,scale .25s}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
@@ -843,10 +843,11 @@ vec3 frame(vec2 p){
  if(LY.y>.5){vec3 o=sc(int(LY.x+.5),rot(-T*.04+1.3)*p*1.35+vec2(.21,-.17));   // tweede laag eroverheen
   vec3 bl=LY.y<1.5?1.-(1.-c)*(1.-o):LY.y<2.5?abs(c-o):LY.y<3.5?c*o*1.8:c+o*o*.9;
   c=mix(c,bl,LY.z);}
- if(CM.x>.5&&CM.y<3.5){vec3 k=cov(p);
+ if(CM.x>.01&&CM.y<3.5){vec3 k=cov(p),c0=c;
   if(CM.y<1.5)c=mix(c,k,.72);                // hoes vervormd, scène schemert erdoor
   else if(CM.y<2.5)c=k*(.3+1.2*c);           // hoes ingekleurd door de scène
-  else c=mix(k,abs(k-c)*1.4,.55);}           // verschil: hoes en scène door elkaar
+  else c=mix(k,abs(k-c)*1.4,.55);            // verschil: hoes en scène door elkaar
+  c=mix(c0,c,CM.x);}                         // vloeiend weg richting helemaal trippy
  return c;}
 /* uit de hoes: de hoes in het midden, en ringen van de hoes die naar buiten stromen en steeds meer vervormen */
 vec3 emit(vec2 u,vec3 c){float s=.27*(1.+.05*B);vec2 a=abs(u);float m=max(a.x,a.y);
@@ -921,7 +922,7 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y,su=uv;
  float z=fract(ZT);
  vec3 c=mix(frame(p*exp2(-z)),frame(p*exp2(1.-z)),smoothstep(0.,1.,z))+hl;
  c*=.6+.7*E+.15*B;
- if(CM.x>.5&&CM.y>3.5)c=emit(uv,c);
+ if(CM.x>.01&&CM.y>3.5)c=mix(c,emit(uv,c),CM.x);
  {vec4 o=obj(uv);c=mix(c,o.rgb*(1.+.4*B),o.a);}
  if(VP0.w+VP1.w+VP2.w>.01)c=visit(su,c);
  if(FX.y!=0.)c=hue(c,T*FX.y+B*.25*sign(FX.y));               // kleuren draaien mee
@@ -929,7 +930,7 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y,su=uv;
  if(GL.x>.5)c=c.brg;if(GL.x>.85)c=1.-c;                      // glitch: kleuren omwisselen, flits
  gl_FragColor=vec4(c,1.);}`;
 const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: gloed'];
-const VZ={hyp:false,layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
+const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
@@ -945,6 +946,18 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
     D.requestPermission().then(st=>{TILT.lis=false;if(st==='granted')go();else dlog('kantelen: geen toestemming');}).catch(()=>{TILT.lis=false;});if(pm)pm.catch(()=>{});}
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
+// cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
+function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.querySelector('.vwrap img.cvbg');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const R0=Math.random,sg=()=>R0()<.5?-1:1;
+  if(f&&f.animate){const x=(.4+R0()*.6)*sg(),y=(.3+R0()*.5)*sg(),r=(.2+R0()*.4)*sg(),s=1.012+R0()*.018;
+    f.animate([{transform:'translate(0,0) scale(1) rotate(0deg)'},{transform:`translate(${x}%,${y}%) scale(${s}) rotate(${r}deg)`}],{duration:(12+R0()*10)*1000,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}
+  if(g&&g.animate){const k=Math.floor(R0()*5),d=(16+R0()*24)*1000,a=sg();let K;
+    if(k===0)K=[{transform:'translate(-5%,-3%) scale(1.05)'},{transform:`translate(${5*a}%,${4*sg()}%) scale(1.12)`}];                          // zweven
+    else if(k===1)K=[{transform:'rotate(0deg) scale(1.15)'},{transform:`rotate(${(10+R0()*14)*a}deg) scale(1.22)`}];                             // traag draaien
+    else if(k===2)K=[{transform:'scale(1.02)',filter:'blur(24px) saturate(1.35) brightness(.7)'},{transform:'scale(1.25)',filter:'blur(30px) saturate(1.6) brightness(.85)'}];   // ademen
+    else if(k===3)K=[{transform:`translate(${-6*a}%,0) skewX(${-3*a}deg) scale(1.1)`},{transform:`translate(${6*a}%,0) skewX(${3*a}deg) scale(1.1)`}];   // wiegen
+    else K=[{transform:'scale(1.1) rotate(0deg)',filter:'blur(24px) saturate(1.35) brightness(.7) hue-rotate(0deg)'},{transform:`scale(1.16) rotate(${4*a}deg)`,filter:`blur(26px) saturate(1.5) brightness(.75) hue-rotate(${(25+R0()*35)*a}deg)`}];   // kleur schuift
+    g.animate(K,{duration:d,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}}
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
@@ -1142,7 +1155,7 @@ function startViz(cv,key){
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
-    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm&&VZ.amt<95?1:0,inst.cm,inst.cz);
+    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?Math.max(0,Math.min(1,(98-VZ.amt)/28)):0,inst.cm,inst.cz);
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     {const f=inst.fv;f[0]*=Math.exp(-dt*(inst.drag?2.2:.55));f[1]*=Math.exp(-dt*(inst.drag?2.2:.55));   // stroom dooft traag uit na loslaten
       if(Math.hypot(f[0],f[1])>.02){inst.ox-=f[0]*(cv.width/cv.height)*dt*.3/inst.zm;inst.oy-=f[1]*dt*.3/inst.zm;inst.until=Math.max(inst.until,performance.now()+500);}}
@@ -1220,7 +1233,8 @@ function startViz(cv,key){
 }
 function vizControls(){      // knoppen onder het beeld
   const vz=VZ.inst,card=$('card');if(!card)return;
-  const op=()=>{const c=$('viz');if(c)c.style.opacity=VZ.amt/100;};op();
+  const op=()=>{const c=$('viz'),a=VZ.amt/100,f=document.querySelector('.vwrap img.cvf');   // vloeiend: trippy komt op, de hoes krimpt en vervaagt erin
+    if(c)c.style.opacity=Math.min(1,a/.55);if(f){f.style.opacity=a>=.97?0:Math.pow(1-a,1.25).toFixed(3);f.style.scale=(1-.32*a).toFixed(3);}};op();
   const set=v=>{VZ.amt=v;$('vA').value=v;localStorage.setItem('va',VZ.amt);op();if(vz)vz.kick();};
   $('vA').oninput=e=>set(+e.target.value);
   $('v0').onclick=()=>set(VZ.amt>0?0:50);
@@ -1912,7 +1926,7 @@ function discover(v){
     $('rs').onclick=()=>{if(!filter){ST.seen=[];SEEN.clear();save();}filter=null;showSeen=false;next(false);};
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
-  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
+  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
   <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
@@ -1931,7 +1945,7 @@ function discover(v){
   c.onpointerup=()=>{if(x0===null)return;x0=null;const d=dx,T=thr();dx=0;
     c.style.transform='';$('stL').style.opacity=0;$('stS').style.opacity=0;
     if(d>T)saveDig(cur);else if(d<-T)next();};
-  playerArea();startViz($('viz'),cur.key);vizControls();
+  playerArea();startViz($('viz'),cur.key);vizControls();cvMove();
   if(ai)loadInfo(filter.v,0);
 }
 /* artiestinfo uit MusicBrainz: andere labels en medewerkers */
