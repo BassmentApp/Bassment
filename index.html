@@ -46,7 +46,7 @@ input{flex:1;width:100%}
 .vfx,.vftl{display:none}.vwrap.fill .vfx{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:44px;height:44px;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;font-size:1.1rem;padding:0}
 .vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .8s}
 .vwrap.fill.calm .vftl,.vwrap.fill.calm .vfx{opacity:.35}
-.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
+.vctl #vH{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}.vctl #vH.on{background:var(--acc)}.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
 .tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
 .alb{font-family:var(--mono);font-size:.64rem;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-1px 0 2px}
@@ -127,7 +127,7 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 /* knoppen op het beeld */
 /* eigen speler */
 #plbox{flex:none}
-.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:70;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{background:var(--acc);color:#000;border:0;border-radius:0;padding:5px 8px;font:inherit}
 .why{display:flex;align-items:stretch;width:100%;margin-top:6px;padding:0;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;text-align:left;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;min-height:34px}.why .wt{flex:1;min-width:0;padding:4px 7px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}.why .lbl,.whybox .lbl{background:var(--ink);color:var(--bg);padding:0 4px;margin-right:5px;font-weight:700}.why .wa{flex:none;display:flex;align-items:center;padding:0 9px;background:var(--acc);border-left:2px solid var(--ink);font-weight:700;white-space:nowrap}
 .whybox{border:2px solid var(--ink);padding:8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;line-height:1.35}
@@ -396,6 +396,8 @@ const TR={
 '{0} BPM vast':['{0} BPM locked','{0} BPM verrouillé','{0} BPM gesperrt','{0} BPM fijado','已锁定 {0} BPM'],
 'BPM vastzetten':['Lock BPM','Verrouiller le BPM','BPM sperren','Fijar BPM','锁定 BPM'],
 'Tempo van dit nummer onbekend: speelt normaal':['Tempo of this track unknown: plays normally','Tempo inconnu : lecture normale','Tempo dieses Tracks unbekannt: läuft normal','Tempo desconocido: suena normal','此曲速度未知：按原速播放'],
+'Hypnose':['Hypnosis','Hypnose','Hypnose','Hipnosis','催眠'],
+'Hypnose: kijk naar het puntje in het midden en blijf kijken. Stop als je je niet goed voelt.':['Hypnosis: look at the dot in the middle and keep looking. Stop if you feel unwell.','Hypnose : fixe le point au centre. Arrête si tu ne te sens pas bien.','Hypnose: Schau auf den Punkt in der Mitte und bleib dabei. Hör auf, wenn du dich unwohl fühlst.','Hipnosis: mira el punto del centro y no apartes la vista. Para si te sientes mal.','催眠：盯住中间的小点。如感不适请停止。'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -658,7 +660,7 @@ const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /* tweede stap (nabewerking) bovenop het beeld: videofeedback-sporen, kleuren uit elkaar, bol/vloeibaar glas,
    rimpels waar je tikt, en per loop een stijl: neon-randen, warmtecamera, rasterpuntjes, VHS, spiegeltegels, regenboogvlekken */
 const FS2=`precision mediump float;
-uniform sampler2D SCN,PRV;uniform vec2 R;uniform float T,B,PZ;uniform vec4 PX,PY;uniform vec3 RP,FL;
+uniform sampler2D SCN,PRV;uniform vec2 R;uniform float T,B,PZ;uniform vec4 PX,PY;uniform vec3 RP,FL;uniform vec4 HY;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 vec2 C(vec2 u){return clamp(u,.001,.999);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -694,6 +696,16 @@ void main(){vec2 u=gl_FragCoord.xy/R,c=u-.5;float a=R.x/R.y,m=PY.x;vec2 ca=c*vec
    vec3 pv=texture2D(PRV,C(uu-f)).rgb;pv=mix(pv,pv.gbr,.04);col=mix(col,pv*.985,clamp(FL.z*(.8+.4*st),0.,.9));}
  if(PX.x>.01){vec2 q=rot(PX.z)*(gl_FragCoord.xy/R-.5)/PX.y+.5;vec3 pv=texture2D(PRV,C(q)).rgb;col=max(col,pv*PX.x);}
  col+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*PY.w;                    // filmkorrel
+ // hypnose (HY = sterkte, spiraalfase, ritmische helderheid, ademen):
+ // draaiende logaritmische spiraal (spiraal-nawerking), fixatiepunt in het midden, zachte vervagende rand
+ // (Troxler-vervaging bij vast kijken) en een zwakke ritmische helderheidsgolf in de alfaband (<10%: geen flits volgens WCAG)
+ if(HY.x>.01){float rr=length(ca)+1e-4,an=atan(ca.y,ca.x);
+   float sp=sin(an*3.+log(rr)*9.-HY.y),sp2=smoothstep(-.35,.35,sp);
+   vec3 bl=(tx(u+vec2(.012,0.))+tx(u-vec2(.012,0.))+tx(u+vec2(0.,.012))+tx(u-vec2(0.,.012)))*.25;   // zacht
+   col=mix(col,mix(col,bl,smoothstep(.15,.6,rr)*.8),HY.x);                                       // rand vervaagt
+   col=mix(col,col*(.45+1.05*sp2),HY.x*.55*smoothstep(.02,.12,rr));                               // spiraal in de kleuren van het beeld
+   col*=1.+HY.z*HY.x;
+   float d=length(gl_FragCoord.xy-.5*R)/R.y;col=mix(col,vec3(1.),HY.x*smoothstep(.009,.005,d));col=mix(col,vec3(0.),HY.x*smoothstep(.003,.0,abs(d-.011))*.8);}   // fixatiepunt
  col*=1.-.55*r2;                                                    // donkere randen
  gl_FragColor=vec4(col,1.);}`;
 const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -878,7 +890,7 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y,su=uv;
  if(GL.x>.5)c=c.brg;if(GL.x>.85)c=1.-c;                      // glitch: kleuren omwisselen, flits
  gl_FragColor=vec4(c,1.);}`;
 const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: gloed'];
-const VZ={layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
+const VZ={hyp:localStorage.getItem('hyp')==='1',layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
@@ -915,7 +927,7 @@ function startViz(cv,key){
       const scn=mk(2),prv=mk(3);gl.activeTexture(gl.TEXTURE0);
       const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scn,0);
       const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)return null;
-      gl.useProgram(p2);const PU={};['R','T','B','PX','PY','RP','PZ','FL'].forEach(n=>PU[n]=gl.getUniformLocation(p2,n));
+      gl.useProgram(p2);const PU={};['R','T','B','PX','PY','RP','PZ','FL','HY'].forEach(n=>PU[n]=gl.getUniformLocation(p2,n));
       gl.uniform1i(gl.getUniformLocation(p2,'SCN'),2);gl.uniform1i(gl.getUniformLocation(p2,'PRV'),3);gl.useProgram(pr);
       return {pr:p2,fb,scn,prv,U:PU};}catch(e){return null;}})();
   gl.uniform2f(U('R'),cv.width,cv.height);
@@ -974,22 +986,23 @@ function startViz(cv,key){
       gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);inst.mo=[0,1];inst.kick();}catch(e){}};
     im.src=prevC;}                     // elk nummer begint 'uit de hoes'
   // af en toe iets geks: een absurd voorwerp, een glitch of meteen een heel nieuwe loop
-  const OBJS=['🦆','🍌','👁️','🫖','🦷','🧠','🍄','🐙','🗿','🛸','🪼','🦩','🍕','🧀','🪐','🎺','🦑','🐌','🌵','🍋','🥚','🪩','🦒','🐸','🍒','🧿','🫠','🦞','🥨','🧦','🪿','🦔','🌶️','🍩','🐊','🎈','🪲','🦄'];
+  const OBJS=['🗿','👁️','🫦','👅','🦷','🧠','👽','👾','🤖','💀','👺','👹','🤡','🥸','🫥','🫠','😵‍💫','🌝','🌚','🌞','🧌','🧞','🧜','🧟','🧛','🦹','🙈','🐙','🦑','🪼','🦠','🐌','🦎','🦂','🕷️','🐛','🦚','🦩','🐸','🐲','🦄','🦥','🐡','🦞','🧿','🍄','🪲','🦗'];
   inst.ev=8+Math.random()*14;inst.oj=null;inst.gl=0;
   const nextLoop=()=>{inst.sT=Math.max(inst.sT,H0);};
   // voorwerpen die bij de muziek passen (70%), anders iets totaal absurds
-  const OBJG=[[/dub|reggae|sound ?system/,['🛸','💨','🔊','🌀','🌿','🦁','🌋']],[/acid/,['😀','🧪','🟡','🌈','🫧','🐸']],
-    [/jungle|drum.?(and|n|&).?bass|dnb|footwork|juke/,['🐆','🦜','🐍','🌴','🦍','🐊','👟']],[/techno|industrial|ebm/,['🤖','⚙️','🔩','📡','🛰️','🦾','🏭']],
-    [/house|disco|funk|garage/,['🪩','🕺','💃','🏠','🍒','💿','🌴']],[/electro|break|bass|grime/,['🤖','📼','🛹','📟','👾','🚀','🦾']],
-    [/ambient|downtempo|dream|chill/,['🌙','🪐','🫧','🐚','🪼','🌊','☁️']],[/trip.?hop|lo.?fi|jazz/,['🌧️','🕶️','🎷','☕','🚬','🐈‍⬛','🎞️']],
-    [/idm|glitch|experimental/,['🧠','🧬','🔮','🪲','🧿','🦠','🎛️']],[/minimal|micro/,['⚫','🔲','📐','🪨','🧊','🥢','🖤']],[/trance|rave|hardcore/,['🌀','👽','⚡','🎆','🔥','🌞','🦄']]];
+  const OBJG=[[/dub|reggae|sound ?system/,['🗿','👁️','🦁','🐍','🌚','🧞','👽']],[/acid/,['🫠','😵‍💫','👾','🐸','🦠','🌞','🤡']],
+    [/jungle|drum.?(and|n|&).?bass|dnb|footwork|juke/,['🦍','🐊','🐍','🦎','👹','🦜','🐆']],[/techno|industrial|ebm/,['🤖','💀','👁️','🦾','🧟','🕷️','👾']],
+    [/house|disco|funk|garage/,['🪩','🫦','🥸','🦚','🦩','🌝','🧜']],[/electro|break|bass|grime/,['👾','🤖','👽','💀','👺','🦂','🧌']],
+    [/ambient|downtempo|dream|chill/,['🌙','🪼','🐌','🧞','🦥','🌚','🐡']],[/trip.?hop|lo.?fi|jazz/,['🗿','🫥','🐈‍⬛','🧛','🌧️','👁️','🦉']],
+    [/idm|glitch|experimental/,['🧠','🦠','🪲','🧿','🤖','🫥','🦗']],[/minimal|micro/,['🗿','👁️','🌑','🐌','🪨','🫥','🦴']],[/trance|rave|hardcore/,['👽','🌀','👹','🐲','🌞','🦄','💀']]];
   const objFor=()=>{const r=byKey(key),t=r?r.tags.join(' ').toLowerCase():'',g=OBJG.filter(x=>x[0].test(t));
     const L=g.length&&Math.random()<.7?g[Math.floor(Math.random()*g.length)][1]:OBJS;return L[Math.floor(Math.random()*L.length)];};
   const event=()=>{const x=Math.random();
-    if(x<.55){setObj(objFor());inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
-    else if(x<.78)inst.gl=1;
+    if(VZ.hyp&&x>.12){inst.ev=30+Math.random()*40;return;}
+    if(x<.3){setObj(objFor());inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
+    else if(x<.6)inst.gl=1;
     else{nextLoop();inst.fx=pickFx(Math.random);}
-    inst.ev=14+Math.random()*30;};
+    inst.ev=24+Math.random()*45;};
   const H0=8;
   /* heel af en toe (gemiddeld ~3 min, volledig willekeurig) een rare bezoeker: zweeft, piept binnen, snijdt door het beeld,
      draait naar het midden, komt in een stoet of smelt weg. Alles met zachte overgangen. */
@@ -1035,7 +1048,8 @@ function startViz(cv,key){
     const x=r();inst.py=[x<.38?0:1+Math.floor(r()*8),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
   inst.rp=[.5,.5,9];inst.fv=[0,0];inst.av=0;inst.trail=[];pickPost(rnd);
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
-  const drop=()=>{inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
+  const drop=()=>{if(VZ.hyp){nextLoop();return;}   // hypnose: geen flits of glitch, gewoon zacht verder
+    inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
     inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);inst.px[0]=Math.max(inst.px[0],.82);inst.px[1]=1.035;inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
     if(inst.oj)inst.oj.t=Math.max(inst.oj.t,.72);inst.ev=Math.max(inst.ev,8);};
   inst.drop=drop;
@@ -1062,7 +1076,7 @@ function startViz(cv,key){
       VZ.B*=Math.exp(-dt*4);VZ.E+=(.55-VZ.E)*.05;speed=.35;
     }
     VZ.Bs=VZ.Bs||0;VZ.Bs+=(VZ.B-VZ.Bs)*(1-Math.exp(-dt*(VZ.B>VZ.Bs?7:3)));   // afgevlakt: ademt mee, botst niet
-    if(!VZ.paused){inst.t+=dt*speed*.9;inst.sT+=dt*speed;inst.zt+=dt*speed*(.07+.05*VZ.E);}
+    if(!VZ.paused){inst.t+=dt*speed*.9;inst.sT+=dt*speed*(VZ.hyp?.45:1);inst.zt+=dt*speed*(.07+.05*VZ.E);}
     if(!VZ.paused&&speed>.5&&!calm){inst.ev-=dt;if(inst.ev<=0&&!inst.oj)event();
       if(VZ.amt>0){inst.vt-=dt;if(inst.vt<=0&&!inst.vis&&!inst.oj){visit();inst.vt=nextVis();}}}
     visFrame(VZ.paused?0:dt);
@@ -1101,7 +1115,15 @@ function startViz(cv,key){
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
+      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);
+      {const h=inst.hy||(inst.hy={a:0,ph:0,dir:1,seg:0,segL:32});h.a+=((VZ.hyp?1:0)-h.a)*Math.min(1,dt*.6);
+        // spiraal draait ~30 s één kant op, staat 3 s stil (dan zie je de nawerking), en draait daarna andersom
+        h.seg+=dt;if(h.seg>h.segL+3){h.seg=0;h.dir*=-1;h.segL=26+Math.random()*12;}const mv=h.seg<h.segL?1:0;
+        h.ph+=dt*h.dir*mv*(1.6+.6*VZ.Bs)*(VZ.paused?0:1);
+        // ritmisch (niet willekeurig) in de alfaband: veelvoud van het tempo tussen 8 en 12 Hz, of 10 Hz
+        const bp=(AU.r&&AU.r.bpm>0?AU.r.bpm*AU.rate:0)/60;let fq=10;if(bp>0){let k=Math.max(1,Math.round(10/bp));fq=bp*k;if(fq<8||fq>12)fq=10;}
+        const fl=calm?0:.045*Math.sin(2*Math.PI*fq*inst.t/.9);
+        gl.uniform4f(P.HY,h.a,h.ph,fl,0);}{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
       gl.useProgram(pr);}
@@ -1171,6 +1193,7 @@ function vizControls(){      // knoppen onder het beeld
   $('vA').oninput=e=>set(+e.target.value);
   $('v0').onclick=()=>set(VZ.amt>0?0:50);
   $('v1').onclick=()=>set(VZ.amt<100?100:50);
+  if($('vH'))$('vH').onclick=()=>{VZ.hyp=!VZ.hyp;localStorage.setItem('hyp',VZ.hyp?'1':'0');const b=$('vH');b.classList.toggle('on',VZ.hyp);b.setAttribute('aria-pressed',VZ.hyp);if(VZ.hyp)hypHint();if(vz)vz.kick();};
   if($('vF'))$('vF').onclick=()=>vFill(true);if($('vX'))$('vX').onclick=()=>vFill(false);
   if(VZ.fill)vCalm();
 }
@@ -1184,6 +1207,7 @@ function fillPerf(inst,dt){if(!VZ.fill||VZ.paused||inst.fqDone)return;const f=in
   if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
   else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
 function vRestart(){const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}}
+function hypHint(){const t=$('toast');if(!t)return;t.innerHTML=esc(tx('Hypnose: kijk naar het puntje in het midden en blijf kijken. Stop als je je niet goed voelt.'));t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),6000);}
 function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
   w.classList.toggle('fill',on);
   try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
@@ -1839,7 +1863,7 @@ function discover(v){
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
   v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
-  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
+  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk${VZ.hyp?' on':''}" id="vH" aria-pressed="${!!VZ.hyp}" aria-label="${tx('Hypnose')}" title="${tx('Hypnose')}">◎</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
