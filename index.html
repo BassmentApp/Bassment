@@ -90,6 +90,8 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 /* knoppen op het beeld */
 /* eigen speler */
 #plbox{flex:none}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{background:var(--acc);color:#000;border:0;border-radius:0;padding:5px 8px;font:inherit}
 .why{display:block;width:100%;margin-top:6px;padding:0;border:0;background:none;color:var(--muted);font-family:var(--mono);font-size:.62rem;text-transform:uppercase;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.why b{color:var(--ink)}
 .why2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;color:var(--muted);font-family:var(--mono);font-size:.6rem;text-transform:uppercase;line-height:1.3;margin-top:2px}
 .nopl{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;justify-content:space-between;min-height:58px}.nopl .lnk{white-space:nowrap}
@@ -124,6 +126,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--acc)
 <button id="tD" aria-pressed="true"><b>♥</b>Ontdek</button><button id="tG" aria-pressed="false"><b>☰</b>Bladeren</button><button id="tS" aria-pressed="false"><b>★</b>Bewaard</button><button id="tM" aria-pressed="false"><b>▣</b>Mand</button><button id="tB" aria-pressed="false"><b>⚙</b>Bronnen</button>
 </div></nav>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Wat wil je doen met dit nummer?"><div id="sb"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -137,6 +140,24 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Samenwerkingen':['Collabs','Collaborations','Kollaborationen','Colaboraciones','合作'],
+'Scène':['Scene','Scène','Szene','Escena','圈子'],
+'Verrassing':['Surprise','Surprise','Überraschung','Sorpresa','惊喜'],
+'Toepassen':['Apply','Appliquer','Anwenden','Aplicar','应用'],
+'Ongedaan':['Undo','Annuler','Rückgängig','Deshacer','撤销'],
+'Kies minstens één weg':['Pick at least one','Choisis-en au moins un','Wähle mindestens einen','Elige al menos uno','至少选一个'],
+'Na bewaren verder zoeken via:':['After saving, dig deeper via:','Après avoir gardé, creuser via :','Nach dem Merken weitersuchen über:','Tras guardar, seguir buscando por:','收藏后继续挖掘：'],
+'Dit nummer:':['This track:','Ce morceau :','Dieser Track:','Esta pista:','这首曲目：'],
+'Bewaard. We graven verder.':['Saved. Digging deeper.','Gardé. On creuse plus loin.','Gemerkt. Wir graben weiter.','Guardado. Seguimos buscando.','已收藏，继续深挖。'],
+'Verrassing: iets heel anders':['Surprise: something completely different','Surprise : quelque chose de tout autre','Überraschung: etwas ganz anderes','Sorpresa: algo totalmente distinto','惊喜：完全不同的东西'],
+'Dieper vanaf “{0}”: {1}':['Deeper from “{0}”: {1}','Plus loin depuis « {0} » : {1}','Tiefer ab „{0}“: {1}','Más a fondo desde «{0}»: {1}','从“{0}”深入：{1}'],
+'Verder vanaf “{0}”: {1}':['From “{0}”: {1}','Depuis « {0} » : {1}','Ab „{0}“: {1}','Desde «{0}»: {1}','从“{0}”出发：{1}'],
+'zelfde genre ({0})':['same genre ({0})','même genre ({0})','gleiches Genre ({0})','mismo género ({0})','同风格（{0}）'],
+'zelfde label ({0})':['same label ({0})','même label ({0})','gleiches Label ({0})','mismo sello ({0})','同厂牌（{0}）'],
+'meer van {0}':['more from {0}','plus de {0}','mehr von {0}','más de {0}','更多 {0}'],
+'samenwerking met {0}':['collab with {0}','collaboration avec {0}','Zusammenarbeit mit {0}','colaboración con {0}','与 {0} 合作'],
+'uit de kring van {0}':['from the circle of {0}','du cercle de {0}','aus dem Umfeld von {0}','del círculo de {0}','{0} 的圈子'],
+'label uit dezelfde scène als {0}':['label from the same scene as {0}','label de la même scène que {0}','Label aus derselben Szene wie {0}','sello de la misma escena que {0}','与 {0} 同一圈子的厂牌'],
 'Ontdek':['Discover','Découvrir','Entdecken','Descubrir','发现'],
 'Bladeren':['Browse','Parcourir','Stöbern','Explorar','浏览'],
 'Bewaard':['Saved','Favoris','Gespeichert','Guardados','已收藏'],
@@ -811,7 +832,8 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
 // nummer gedaan: meteen het volgende (ook met vergrendelde gsm), altijd eentje dat zelf kan spelen
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
-  const ap=pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
+  if(prev&&listened&&AU.el)digHeard(prev,full?999:AU.el.currentTime);
+  const ap=pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
   if(tab==='d')render();else{auLoad(x);npUi();}}
 [AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
@@ -920,7 +942,7 @@ function seekTo(d){const el=AU.el;if(!el||el.src===SILENT||!d||!isFinite(d.seekT
   msState();}
 // In de auto: ⏮ bewaart het nummer dat speelt (komt in Bewaard, daar later aan te passen); het blijft gewoon spelen.
 let CARSAVE=localStorage.getItem('carsave')!=='0';
-function carSave(){const r=AU.r;if(!r)return;if(!isLiked(r.key))commit(r);dlog('bewaard vanuit auto: '+r.title);
+function carSave(){const r=AU.r;if(!r)return;if(!isLiked(r.key)){commit(r);digStart(r);}dlog('bewaard vanuit auto: '+r.title);
   try{navigator.mediaSession.metadata=new MediaMetadata({title:tx('★ Bewaard: {0}',r.title||''),artist:r.artist||'',album:r.label||'Bassment',
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
   setTimeout(()=>{if(AU.r===r)mediaSession(r);},4000);if(tab==='s')render();}
@@ -1052,7 +1074,7 @@ function recIndex(){const V=R.filter(visible);
     artistsOf(r).forEach(a=>{(a2l[lc(a)]=a2l[lc(a)]||new Set()).add(l);});});
   const N=V.length||1,idf={};let mx=0;for(const t in df){idf[t]=Math.log((N+1)/(df[t]+1))+.1;if(idf[t]>mx)mx=idf[t];}
   const nb={};for(const a in a2l){const ls=[...a2l[a]].filter(l=>!recGenL(l));if(ls.length>1&&ls.length<12)ls.forEach(l=>{nb[l]=nb[l]||new Set();ls.forEach(m=>{if(m!==l)nb[l].add(m);});});}
-  REC.ix={R,n:V.length,el:ELONLY,idf,mx:mx||1,lab,nb,gen:(REC.ix?REC.ix.gen:0)+1};REC.q=[];return REC.ix;}
+  REC.ix={R,n:V.length,el:ELONLY,idf,mx:mx||1,lab,nb,a2l,gen:(REC.ix?REC.ix.gen:0)+1};REC.q=[];return REC.ix;}
 function tagVec(r,ix){if(r._tg===ix.gen)return r._tv;const v={};let n=0;
   recToks(r).forEach(([t,w])=>{v[t]=(v[t]||0)+w*(ix.idf[t]||ix.mx);});for(const t in v)n+=v[t]*v[t];n=Math.sqrt(n)||1;for(const t in v)v[t]/=n;
   r._tg=ix.gen;r._tv=v;return v;}
@@ -1153,26 +1175,98 @@ function fbArtist(r,kind){const A=fbA();artistsOf(r).slice(0,1).forEach(a=>{a=lc
 function laterToggle(k){ST.later=ST.later||[];ST.later=ST.later.includes(k)?ST.later.filter(x=>x!==k):[k,...ST.later];REC.q=[];save();}
 // snelle skip (< 15 s) = zacht nee
 function recSkip(r){if(!r||isLiked(r.key)||AU.key!==r.key||!AU.el)return;if(AU.el.currentTime<15)fbTrack(r.key,REC_W.seed.skip);}
+/* ===== dieper graven na bewaren =====
+   Bewaar = meteen bewaard. De volgende kaarten graven verder vanaf wat je bewaarde: telkens via een andere weg
+   (genre, label, artiest, samenwerkingen, scène, verrassing), nooit twee keer na elkaar dezelfde artiest of hetzelfde label.
+   Luister je zo'n kaart goed (≥30 s), dan graaft de volgende kaart van daaruit verder: steeds een stap verder weg. */
+const DIGW={cards:8,chance:.8,hop:30,anchors:6,deeper:.55};
+const DIRS=[['genre','Genre'],['label','Label'],['artist','Artiest'],['collab','Samenwerkingen'],['scene','Scène'],['free','Verrassing']];
+let DIGON=(()=>{try{const v=JSON.parse(localStorage.getItem('digdirs')||'null');if(Array.isArray(v)){const ok=v.filter(d=>DIRS.some(x=>x[0]===d));if(ok.length)return ok;}}catch(e){}return DIRS.map(x=>x[0]).filter(k=>k!=='free');})();   // 'Verrassing' staat standaard uit
+const DIG={left:0,i:0,order:[],hops:[],trail:[],curKey:null};
+function digStart(r){DIG.left=DIGW.cards;DIG.hops=[];DIG.trail=[];DIG.order=[];
+  expand({artist:artistsOf(r)[0]||'',label:recGenL(lc(r.label))?'':r.label});}      // met de computer-app: de zoeker zoekt ook online verder
+// goed beluisterd: van daaruit verder graven
+function digHeard(r,sec){if(!r||r.key!==DIG.curKey||sec<DIGW.hop)return;DIG.hops=[r,...DIG.hops.filter(x=>x.key!==r.key)].slice(0,4);DIG.left=Math.max(DIG.left,4);}
+function digAnchor(){const L=ST.liked.slice(-DIGW.anchors).reverse().map(byKey).filter(Boolean);
+  if(DIG.hops.length&&Math.random()<DIGW.deeper)return {r:DIG.hops[0],deep:1};
+  if(!L.length)return null;const i=Math.random()<.45?0:Math.floor(Math.random()*L.length);return {r:L[i],deep:0};}
+const nameIn=(n,txt)=>n.length>2&&new RegExp('(^|[^a-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test(txt);
+function digCands(d,a,p,ix){const aa=artistsOf(a).map(lc),al=lc(a.label),gen=recGenL(al);
+  const other=r=>r.key!==a.key&&!artistsOf(r).some(x=>aa.includes(lc(x)));
+  if(d==='genre'){const at=a.tags.map(lc).filter(t=>!GENERIC.has(t)&&isGenreTag(t));if(!at.length)return [];
+    return p.filter(r=>other(r)&&lc(r.label)!==al).map(r=>{const sh=r.tags.map(lc).filter(t=>at.includes(t));
+      return {r,s:sh.reduce((n,t)=>n+(ix.idf[t]||0),0),why:tx('zelfde genre ({0})',sh.slice(0,2).join(' & '))};}).filter(x=>x.s>0);}
+  if(d==='label'){if(gen||!al)return [];return p.filter(r=>other(r)&&lc(r.label)===al).map(r=>({r,s:1,why:tx('zelfde label ({0})',a.label)}));}
+  if(d==='artist')return p.filter(r=>r.key!==a.key&&artistsOf(r).some(x=>aa.includes(lc(x)))).map(r=>({r,s:lc(r.label)!==al?1.5:1,why:tx('meer van {0}',artistsOf(a)[0])}));
+  if(d==='collab'){const out=[];
+    // samen op één release: "A & B", "A feat. B", remix door of van de artiest
+    p.forEach(r=>{if(r.key===a.key)return;const t=lc(r.artist+' '+r.title),mine=artistsOf(r).some(x=>aa.includes(lc(x)));
+      const hit=aa.find(n=>nameIn(n,t));
+      if(hit&&!(mine&&lc(r.artist)===hit))out.push({r,s:2,why:tx('samenwerking met {0}',artistsOf(a)[0])});});
+    // artiesten die op dezelfde labels uitbrengen als deze artiest (de kring rond de artiest)
+    const ls=new Set();aa.forEach(n=>(ix.a2l[n]||new Set()).forEach(l=>{if(!recGenL(l))ls.add(l);}));
+    if(ls.size>1)p.forEach(r=>{const l=lc(r.label);if(other(r)&&l!==al&&ls.has(l))out.push({r,s:1,why:tx('uit de kring van {0}',artistsOf(a)[0])});});
+    return out;}
+  if(d==='scene'){const nb=ix.nb[al];if(!nb)return [];return p.filter(r=>other(r)&&nb.has(lc(r.label))).map(r=>({r,s:1,why:tx('label uit dezelfde scène als {0}',a.label)}));}
+  return [];}
+function digNext(p){if(DIG.left<=0||!DIGON.length||Math.random()>DIGW.chance)return null;
+  const pl=p.filter(streamOk);if(!pl.length)return null;const ix=recIndex();
+  const ta=new Set(DIG.trail.flatMap(r=>artistsOf(r).map(lc))),ra=new Set(RECENT.a.slice(-12)),lastL=RECENT.l.slice(-2);
+  if(!DIG.order.length)DIG.order=DIGON.slice().sort(()=>Math.random()-.5);
+  for(let k=0;k<DIG.order.length;k++){const d=DIG.order[DIG.i++%DIG.order.length];
+    const A=digAnchor();if(!A)return null;const a=A.r;
+    if(d==='free'){const r=choose(pl.filter(x=>!recBlocked(x)),true);if(!r)continue;REC.why[r.key]=tx('Verrassing: iets heel anders');return digTake(r);}
+    // niet steeds hetzelfde: artiesten uit dit spoor en net gehoorde artiesten en labels liever niet opnieuw
+    let C=digCands(d,a,pl,ix).filter(x=>!recBlocked(x.r)&&(d==='artist'||!artistsOf(x.r).some(n=>ta.has(lc(n))||ra.has(lc(n))))&&(d==='label'||!lastL.includes(lc(x.r.label))));
+    if(d==='artist')C=C.filter(x=>!DIG.trail.some(t=>artKey(t)===artKey(x.r)));
+    if(!C.length)continue;
+    C.forEach(x=>x.f=x.s*(1+Math.random())+((x.r.fans>=0&&x.r.fans<20)?.4:0));C.sort((x,y)=>y.f-x.f);
+    const x=pick(C.slice(0,5));
+    REC.why[x.r.key]=tx(A.deep?'Dieper vanaf “{0}”: {1}':'Verder vanaf “{0}”: {1}',a.title,x.why);
+    return digTake(x.r);}
+  return null;}
+function digTake(r){DIG.left--;DIG.curKey=r.key;DIG.trail.push(r);if(DIG.trail.length>12)DIG.trail.shift();WAIT=0;return r;}
+// bewaren in één tik: meteen bewaard, de app graaft verder, en je kan het nog ongedaan maken
+let undoT=0;
+function saveDig(r){if(!r)return;const was=isLiked(r.key);commit(r);digStart(r);REC.q=[];
+  const t=$('toast');t.innerHTML=`<span>★ ${tx('Bewaard. We graven verder.')}</span>${was?'':`<button id="undo">${tx('Ongedaan')}</button>`}`;t.classList.add('on');
+  clearTimeout(undoT);undoT=setTimeout(()=>t.classList.remove('on'),5000);
+  if(!was)$('undo').onclick=()=>{ST.liked=ST.liked.filter(k=>k!==r.key);DIG.left=0;save();t.classList.remove('on');if(tab!=='d')render();};
+  if(tab==='d'&&cur&&cur.key===r.key)next(false);else render();}
+
 const RFB=[['more','Meer zoals dit','zoekt meer in deze richting'],['later','Bewaar voor later','komt in Bewaard onder Later'],
   ['less','Minder zoals dit nummer',''],['taste','Niet mijn smaak','dit nummer en gelijkaardige zakken weg'],
   ['aless','Minder van deze artiest','een paar weken minder vaak'],['never','Nooit deze artiest','tot je het terugzet in Bewaard']];
-function recSheet(r){const why=REC.why[r.key];
+// het vakje onder de kaart ("Vrije ontdekking" / "Waarom: …"): zoals een filter, je vinkt meerdere dingen aan en past ze samen toe
+const RFX=[['more','less','taste'],['aless','never']];     // binnen één groep kan er maar één aan
+function recSheet(r,sel,dirs){const why=REC.why[r.key];sel=sel||new Set((ST.later||[]).includes(r.key)?['later']:[]);dirs=dirs||new Set(DIGON);
+  const on=k=>sel.has(k);
   $('sb').innerHTML=`<h3 style="margin:0 0 2px">${esc(r.title)}</h3><p class="note" style="text-align:left;margin:0 0 6px">${esc(why||(recReady()?tx('Vrije ontdekking: gekozen voor variatie.'):tx('Vrije ontdekking. Bewaar minstens {0} nummers, dan komen er aanbevelingen op jouw smaak.',REC_W.minSeeds)))}</p>
-  ${RFB.map(([k,t,s])=>`<button class="opt${k==='later'&&(ST.later||[]).includes(r.key)?' main':''}" data-rf="${k}"><b>${tx(k==='later'&&(ST.later||[]).includes(r.key)?'Uit Later halen':t)}</b>${s?`<small>${tx(s)}</small>`:''}</button>`).join('')}
+  <div class="note" style="text-align:left;margin-top:8px"><b>${tx('Na bewaren verder zoeken via:')}</b></div>
+  <div class="tagbox">${DIRS.map(([k,t])=>`<button class="chip ${dirs.has(k)?'on':''}" data-dd="${k}" aria-pressed="${dirs.has(k)}">${dirs.has(k)?'✓ ':''}${tx(t)}</button>`).join('')}</div>
+  <div class="note" style="text-align:left;margin-top:10px"><b>${tx('Dit nummer:')}</b></div>
+  <div class="tagbox">${RFB.map(([k,t])=>`<button class="chip ${on(k)?'on':''}" data-rf="${k}" aria-pressed="${on(k)}">${on(k)?'✓ ':''}${tx(t)}</button>`).join('')}</div>
   <div class="bar" style="margin-top:10px"><span class="note">${tx('Aanbevelingen:')}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${modeChips()}</span></div>
+  <button class="opt main" id="rfOk" ${dirs.size?'':'disabled'}><b>${dirs.size?tx('Toepassen'):tx('Kies minstens één weg')}</b></button>
+  <button class="opt" id="rfO"><b>${tx('Open op {0}',srcName(r))}</b></button>
   <button class="opt" id="rfX"><b>${tx('Sluiten')}</b></button>`;
   $('sheet').classList.add('open');
-  $('rfX').onclick=closeSheet;wireModes($('sb'),()=>recSheet(r));
-  $('sb').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf,W=REC_W.seed,isCur=cur&&cur.key===r.key&&tab==='d';
-    if(k==='later'){laterToggle(r.key);return recSheet(r);}
-    if(k==='more')fbTrack(r.key,W.more);
-    if(k==='less')fbTrack(r.key,W.less);
-    if(k==='taste'){fbTrack(r.key,W.notTaste);heardDel(r.key);}
-    if(k==='aless')fbArtist(r,'less');
-    if(k==='never'){fbArtist(r,'never');heardDel(r.key);}
+  $('rfX').onclick=closeSheet;$('rfO').onclick=()=>openPage(r.url);wireModes($('sb'),()=>recSheet(r,sel,dirs));
+  $('sb').querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;dirs.has(k)?dirs.delete(k):dirs.add(k);recSheet(r,sel,dirs);});
+  $('sb').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const k=b.dataset.rf;
+    if(sel.has(k))sel.delete(k);else{RFX.forEach(g=>{if(g.includes(k))g.forEach(x=>sel.delete(x));});sel.add(k);}recSheet(r,sel,dirs);});
+  $('rfOk').onclick=()=>{if(!dirs.size)return;
+    DIGON=DIRS.map(x=>x[0]).filter(k=>dirs.has(k));localStorage.setItem('digdirs',JSON.stringify(DIGON));DIG.order=[];
+    const W=REC_W.seed,isCur=cur&&cur.key===r.key&&tab==='d',wasLater=(ST.later||[]).includes(r.key);
+    if(sel.has('later')!==wasLater)laterToggle(r.key);
+    if(sel.has('more'))fbTrack(r.key,W.more);
+    if(sel.has('less'))fbTrack(r.key,W.less);
+    if(sel.has('taste')){fbTrack(r.key,W.notTaste);heardDel(r.key);}
+    if(sel.has('aless'))fbArtist(r,'less');
+    if(sel.has('never')){fbArtist(r,'never');heardDel(r.key);}
     closeSheet();
-    if(k==='more'){if(!isCur)render();return;}
-    if(isCur)next();else render();});}
+    const away=['less','taste','aless','never'].some(k=>sel.has(k));
+    if(away&&isCur)next();else render();};}
 const modeChips=()=>Object.keys(REC_W.modes).map(m=>`<button class="chip ${REC.mode===m?'on':''}" data-rm="${m}" aria-pressed="${REC.mode===m}">${tx(REC_W.modes[m].name)}</button>`).join('');
 function wireModes(el,after){el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{REC.mode=b.dataset.rm;localStorage.setItem('rm',REC.mode);REC.q=[];after();});}
 // Bewaard: bovenaan een gevarieerde reeks aanbevelingen, met uitleg en feedback per nummer
@@ -1190,7 +1284,8 @@ function markSeen(k){if(!SEEN.has(k)){SEEN.add(k);ST.seen.push(k);save();}}
 function next(markCur,mustPlay){   // markCur: huidige kaart als "gezien" opslaan (skip of bewaard)
   AU.want=true;                     // een nieuw nummer start altijd vanzelf
   if(cur&&markCur!==false){recSkip(cur);markSeen(cur.key);}
-  const p=pool();cur=recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
+  if(cur&&AU.key===cur.key&&AU.el)digHeard(cur,AU.el.currentTime);
+  const p=pool();cur=digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
 }
 function setFilter(f){
   filter=f;showSeen=false;tab='d';
@@ -1275,7 +1370,7 @@ function discover(v){
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}">${esc(REC.why[cur.key]?tx('Waarom: {0}',REC.why[cur.key]):tx('Vrije ontdekking'))} <b>⋯</b></button></div>
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bS" aria-label="${tx('Skip')}">✕ ${tx('Skip')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round c ${inCart(cur.key)?'on':''}" id="bC">${(inCart(cur.key)?'✓ ':'+ ')+tx('Mand')}</button></div>`;
-  wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>openSheet(cur);
+  wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
   $('bC').onclick=()=>{toggleCart(cur.key);$('bC').textContent=(inCart(cur.key)?'✓ ':'+ ')+tx('Mand');$('bC').classList.toggle('on',inCart(cur.key));};
   const c=$('card');let x0=null,dx=0;
   const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
@@ -1283,7 +1378,7 @@ function discover(v){
   c.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;$('stL').style.opacity=Math.max(0,dx/thr());$('stS').style.opacity=Math.max(0,-dx/thr());};
   c.onpointerup=()=>{if(x0===null)return;x0=null;const d=dx,T=thr();dx=0;
     c.style.transform='';$('stL').style.opacity=0;$('stS').style.opacity=0;
-    if(d>T)openSheet(cur);else if(d<-T)next();};
+    if(d>T)saveDig(cur);else if(d<-T)next();};
   playerArea();startViz($('viz'),cur.key);vizControls();
   if(ai)loadInfo(filter.v,0);
 }
