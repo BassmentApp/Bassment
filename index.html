@@ -32,8 +32,18 @@ body:not(.tv) main:has(#card) .info p{font-size:.85rem}
 body:not(.tv) main:has(#card) .tags{flex-wrap:wrap;overflow:visible;-webkit-mask:none;mask:none;padding-right:0;cursor:auto}
 body:not(.tv) main:has(#card) .why .wt{white-space:normal}
 body:not(.tv) #plbox{grid-column:2;grid-row:3}
+body:not(.tv) main:has(#card) .info{gap:10px}body:not(.tv) main:has(#card) .info p{font-size:1rem;margin:2px 0}
+body:not(.tv) main:has(#card) .why{font-size:.8rem;min-height:52px}body:not(.tv) main:has(#card) .tlb,body:not(.tv) main:has(#card) .alb{display:none}
+body:not(.tv) .dx{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:8px;margin-top:4px}
+.dxt{display:flex;gap:14px;align-items:flex-start}.dxt img{width:42%;max-width:200px;aspect-ratio:1;object-fit:cover;border:2px solid var(--ink);flex:none}
+.dxm{display:flex;flex-direction:column;gap:5px;min-width:0;font-family:var(--mono);font-size:.74rem;text-transform:uppercase}.dxm b{font-family:var(--disp);font-size:1.15rem;text-transform:none;letter-spacing:-.02em;line-height:1.15}.dxm .chip{align-self:flex-start;margin-top:4px}
+.dxh{font-family:var(--mono);font-size:.7rem;font-weight:700;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-top:6px}
+.dxl{max-height:none;flex:1 1 auto;min-height:120px;margin:0;border-top:0}
 body:not(.tv) main:has(#card) .btns{margin-left:calc((100% - 4px)*1.75/2.75 + 2px)}
-body:not(.tv) .sheet>div{max-width:640px}
+body:not(.tv) .sheet>div{max-width:640px;max-height:calc(88vh / var(--z,1))}
+body:not(.tv) main{height:calc(100dvh / var(--z,1))}
+body:not(.tv) .vwrap.fill{width:calc(100vw / var(--z,1));height:calc(100dvh / var(--z,1))}
+body:not(.tv) .trl{max-height:calc(52vh / var(--z,1))}
 }
 header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px}
 h1{margin:0;font-family:var(--disp);font-weight:900;font-size:1.55rem;letter-spacing:-.055em;text-transform:uppercase}
@@ -67,6 +77,7 @@ input{flex:1;width:100%}
 .vctl #vH{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}.vctl #vH.on{background:var(--acc)}.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
 .tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
+.dx{display:none}
 .alb{font-family:var(--mono);font-size:.64rem;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-1px 0 2px}
 .trl{display:flex;flex-direction:column;max-height:52vh;overflow:auto;border-top:2px solid var(--ink);margin:8px 0}
 .trl button{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--ink);background:none;color:var(--ink);padding:10px 6px;font-family:var(--mono);font-size:.78rem;border-radius:0}
@@ -204,6 +215,10 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Nummers':['Tracks','Morceaux','Tracks','Pistas','曲目'],
+'{0} supporters':['{0} supporters','{0} soutiens','{0} Unterstützer','{0} seguidores','{0} 位支持者'],
+'Wezens in het beeld (AI-beelden)':['Creatures in the visuals (AI images)','Créatures dans les visuels (images IA)','Wesen in den Visuals (KI-Bilder)','Criaturas en los visuales (imágenes IA)','画面中的生物（AI 图像）'],
+'Rare wezens duiken op uit de patronen en muteren bij een drop. Beelden van Pollinations (gratis).':['Strange beings emerge from the patterns and mutate on a drop. Images from Pollinations (free).','Des êtres étranges surgissent des motifs et mutent au drop. Images de Pollinations (gratuit).','Seltsame Wesen tauchen aus den Mustern auf und mutieren beim Drop. Bilder von Pollinations (kostenlos).','Seres extraños surgen de los patrones y mutan en el drop. Imágenes de Pollinations (gratis).','奇异生物从图案中浮现，并在 drop 时变异。图像来自 Pollinations（免费）。'],
 'Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop':['Visuals move when you tilt your phone; shake = new loop','Les visuels bougent quand tu inclines ton téléphone ; secouer = nouvelle boucle','Die Visuals bewegen sich, wenn du dein Handy neigst; Schütteln = neuer Loop','Los visuales se mueven al inclinar el móvil; agitar = nuevo bucle','倾斜手机时画面随之移动；摇一摇 = 新循环'],
 'Tik op het beeld om het te starten (de iPhone vraagt toestemming).':['Tap the visuals to start it (the iPhone asks for permission).','Touche l’image pour l’activer (l’iPhone demande l’autorisation).','Tippe auf das Bild, um es zu starten (das iPhone fragt um Erlaubnis).','Toca la imagen para activarlo (el iPhone pide permiso).','点击画面开启（iPhone 会请求权限）。'],
 'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
@@ -731,7 +746,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB,CP,VT;uniform vec2 MO;uniform vec4 VP0,VP1,VP2,VR;uniform vec2 VF,SD;uniform vec4 FV;
+uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB,CP,VT;uniform vec2 MO;uniform vec4 VP0,VP1,VP2,VR;uniform vec2 VF,SD;uniform vec4 FV;uniform sampler2D CA,CB;uniform vec4 CR,CE;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
@@ -900,6 +915,26 @@ vec3 visit(vec2 u,vec3 c){vec4 P[3];P[0]=VP0;P[1]=VP1;P[2]=VP2;
    float au=max(0.,g.a-v.a)*VF.y;c+=au*(.5+.5*cos(6.2832*(vec3(0.,.33,.67)+T*.12+float(i)*.2)))*.9;   // gloed rond de bezoeker
    c=mix(c,v.rgb*(1.05+.3*B),v.a);}
  return c;}
+// wezens-laag: AI-beelden die uit de fractals opduiken, in elkaar muteren en weer oplossen (nooit als plat plaatje)
+vec4 ctex(vec2 q){vec2 e=CE.xy;q-=e*.07*exp(-dot(q,q)*9.);                   // ogen/midden kijken traag naar je vinger
+ if(abs(q.x)>.5||abs(q.y)>.5)return vec4(0.);vec2 t=vec2(q.x+.5,.5-q.y);
+ vec3 a=texture2D(CA,t).rgb;if(CR.y>.001){vec3 b=texture2D(CB,t).rgb;float n=vn(q*7.+T*.3)*.6+vn(q*19.)*.4;
+   a=mix(a,b,smoothstep(n-.18,n+.18,CR.y*1.4-.2));}
+ float l=dot(a,vec3(.3,.59,.11)),ed=smoothstep(.5,.36,max(abs(q.x),abs(q.y)));
+ return vec4(a,smoothstep(.05,.32,l)*ed);}
+vec3 creL(vec2 u,vec3 c){float lc=dot(c,vec3(.3,.59,.11));
+ vec2 w=vec2(vn(u*3.5+T*.17),vn(u*3.5+vec2(7.3,2.1)-T*.14))-.5;
+ if(CR.x>.004){float mi=sin(3.1416*CR.y);
+   vec2 q=u*.95+w*(.1+.3*(1.-CR.x)+.25*mi)+(c.rg-.5)*.07*(1.+mi);               // het patroon zelf vervormt het wezen
+   vec4 k=ctex(q);float th=vn(q*6.+T*.21)*.62+lc*.38;
+   k.a*=smoothstep(th-.12,th+.12,CR.x*1.25-.12);                                  // duikt op waar het patroon het toelaat
+   c=mix(c,k.rgb*(1.08+.4*B)+c*.22,k.a*.92);}
+ if(CR.z>.004){vec2 q=(u-vec2(0.,mix(-1.15,0.,CE.w)))/1.7+w*.06;vec4 k=ctex(q);  // reuzenwezen rijst op uit het midden
+   float th=vn(q*5.-T*.15);k.a*=smoothstep(th-.1,th+.1,CR.z*1.2-.1);
+   c=mix(c*(1.-.3*CR.z),k.rgb*(1.15+.3*B),k.a);}
+ if(CR.w>.004){vec2 q=vec2(abs(u.x),u.y)*.5+vec2(0.,.03)+w*.04;vec4 k=ctex(q);   // gezicht in het patroon, even
+   c=mix(c,k.rgb*1.25,k.a*CR.w*smoothstep(.25,.7,lc));}
+ return c;}
 void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y,su=uv;
  if(TP.z>.001){vec2 d=uv-TP.xy;float k=TP.z*2.4*exp(-dot(d,d)*9.);uv=TP.xy+rot(k)*d;}   // draaikolk onder je vinger
  uv=rot(ROT)*uv;                                           // draaien met twee vingers
@@ -920,6 +955,7 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y,su=uv;
  c*=.6+.7*E+.15*B;
  if(CM.x>.5&&CM.y>3.5)c=emit(uv,c);
  {vec4 o=obj(uv);c=mix(c,o.rgb*(1.+.4*B),o.a);}
+ if(CR.x+CR.z+CR.w>.01)c=creL(uv,c);
  if(VP0.w+VP1.w+VP2.w>.01)c=visit(su,c);
  if(FX.y!=0.)c=hue(c,T*FX.y+B*.25*sign(FX.y));               // kleuren draaien mee
  if(FX.z>0.)c=floor(c*FX.z+.5)/FX.z;                         // posterkleuren
@@ -942,6 +978,42 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
     D.requestPermission().then(st=>{TILT.lis=false;if(st==='granted')go();else dlog('kantelen: geen toestemming');}).catch(()=>{TILT.lis=false;});if(pm)pm.catch(()=>{});}
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
+/* Wezens-laag: AI-beelden (Pollinations, gratis, zonder sleutel) uit willekeurige combinaties; nooit twee keer dezelfde combinatie per sessie.
+   Ze gaan het beeld in via de domain warping en de videofeedback: duiken op uit het patroon, muteren bij een drop, lossen weer op. */
+const CRE={on:localStorage.getItem('cre')!=='0',L:[
+ ['horned goat-headed deity','many-eyed seraph','jester-like machine elves','serpent with human hands','insect priest','octopus cathedral','skull-faced moth','three-faced idol','fungal stag','deep-sea demon','living mask totem'],
+ ['made of liquid chrome','growing smaller copies of itself','covered in blinking eyes','turned inside out into sacred geometry','made of stained glass','melting wax wings','circuit-board skin'],
+ ['infinite inverted temple','black sun ritual','hyperdimensional throne room','bone and neon forest','occult sigil vortex','breathing tunnel of faces'],
+ ['DMT visionary art','occult engraving','fluorescent blacklight','hyperdetailed','ornate symmetry','deep black background']],
+ used:new Set(),pool:[],a:null,b:null,busy:false,fail:0,id:0,tick:3,
+ st:{pres:0,tgt:0,tm:20+Math.random()*25,mo:0,ent:0,entR:0,entT:150+Math.random()*150,fc:0,fcT:30+Math.random()*40}};
+function creCombo(){const L=CRE.L;for(let n=0;n<200;n++){const i=L.map(x=>Math.floor(Math.random()*x.length)),k=i.join('.');
+  if(CRE.used.has(k))continue;CRE.used.add(k);
+  const st=L[3][i[3]]==='deep black background'?'DMT visionary art':L[3][i[3]];
+  return {k,p:`${L[0][i[0]]} ${L[1][i[1]]}, in a ${L[2][i[2]]}, ${st}, centered, ornate, glowing, isolated on a deep black background, no text`};}return null;}
+function creFetch(){if(!CRE.on||CRE.busy||CRE.fail>=5||CRE.pool.length+(CRE.a?1:0)+(CRE.b?1:0)>=4||navigator.onLine===false)return;
+  const c=creCombo();if(!c)return;CRE.busy=true;const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+  const done=ok=>{clearTimeout(to);CRE.busy=false;if(!ok){CRE.fail++;CRE.tick=-30*CRE.fail;if(CRE.fail===1||CRE.fail===5)dlog('wezen: beeld laden mislukt ('+CRE.fail+')');}};
+  const to=setTimeout(()=>{im.src='';done(false);},90000);
+  im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');x.drawImage(im,0,0,512,512);x.getImageData(0,0,1,1);
+      CRE.pool.push({c:cv,id:++CRE.id,p:c.p});CRE.fail=0;done(true);}catch(e){CRE.fail=5;dlog('wezen: geen CORS, uit');done(true);}};
+  im.onerror=()=>done(false);
+  im.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(c.p)+'?width=512&height=512&nologo=true&private=true&referrer=bassment&seed='+Math.floor(Math.random()*1e9);}
+function creDrop(){const s=CRE.st;if(CRE.on&&CRE.a&&CRE.b&&!s.mo){s.mo=.001;s.tgt=1;s.tm=Math.max(s.tm,9);}}   // bij een drop muteert het ene wezen in het volgende
+function creFrame(dt,on,rdt){const s=CRE.st,R0=Math.random,hy=VZ.hyp?.5:1;
+  if(on){if((CRE.tick+=dt)>3){CRE.tick=0;creFetch();}
+    if(!CRE.a&&CRE.pool.length)CRE.a=CRE.pool.shift();if(!CRE.b&&CRE.pool.length)CRE.b=CRE.pool.shift();
+    if((s.tm-=dt)<=0){if(s.tgt){s.tgt=0;s.tm=(18+R0()*30)/hy;}else if(CRE.a){if(CRE.b&&R0()<.6){CRE.a=CRE.b;CRE.b=null;}s.tgt=1;s.tm=13+R0()*11;
+        if(CRE.b&&R0()<.35)setTimeout(creDrop,(4+R0()*6)*1000);}}            // soms muteert het ook zonder drop
+    if(s.mo){s.mo+=dt/2.8;if(s.mo>=1){CRE.a=CRE.b;CRE.b=null;s.mo=0;}}
+    if(CRE.a&&!VZ.hyp&&!s.ent&&(s.entT-=dt)<=0){s.ent=.001;s.entT=240+R0()*300;}      // zeldzaam: een reus rijst op uit het midden
+    if(s.ent){s.ent+=dt/18;if(s.ent>=1)s.ent=0;}
+    if(CRE.a&&!s.ent&&(s.fcT-=dt)<=0){s.fc=.001;s.fcL=3+R0()*2.5;s.fcT=(25+R0()*45)/hy;}
+    if(s.fc){s.fc+=dt/s.fcL;if(s.fc>=1)s.fc=0;}}
+  const tg=on&&CRE.a?s.tgt*hy:0;s.pres+=(tg-s.pres)*Math.min(1,rdt*(tg>s.pres?.32:.22));
+  const e=s.ent,ev=e?Math.min(1,e/.15,(1-e)/.2):0,rise=e?1-Math.pow(1-Math.min(1,e/.62),3):0,f=s.fc?Math.sin(Math.PI*s.fc):0;
+  return [CRE.a?s.pres:0,s.mo,CRE.a?ev:0,CRE.a?f:0,rise];}
+const creBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cr2" style="width:auto;flex:none" ${CRE.on?'checked':''}> <span>${tx('Wezens in het beeld (AI-beelden)')}<br><small>${tx('Rare wezens duiken op uit de patronen en muteren bij een drop. Beelden van Pollinations (gratis).')}</small></span></label>`;
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
@@ -988,6 +1060,10 @@ function startViz(cv,key){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,0]));
   [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
   gl.uniform1i(U('VT'),5);gl.activeTexture(gl.TEXTURE0);
+  const cmk=u=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);return t;};
+  const ctA=cmk(6),ctB=cmk(7);gl.uniform1i(U('CA'),6);gl.uniform1i(U('CB'),7);let cIdA=0,cIdB=0;
+  const cUp=(u,t,o)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o.c);}catch(e){}gl.activeTexture(gl.TEXTURE0);};
   const setVis=e=>{const c2=document.createElement('canvas');c2.width=c2.height=512;const x=c2.getContext('2d');
     x.font='400px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,256,280);
     gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,vtex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);};
@@ -1085,7 +1161,7 @@ function startViz(cv,key){
     const x=r();inst.py=[x<.38?0:1+Math.floor(r()*8),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
   inst.rp=[.5,.5,9];inst.fv=[0,0];inst.av=0;inst.trail=[];pickPost(rnd);
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
-  const drop=()=>{if(VZ.hyp){nextLoop();return;}   // hypnose: geen flits of glitch, gewoon zacht verder
+  const drop=()=>{creDrop();if(VZ.hyp){nextLoop();return;}   // hypnose: geen flits of glitch, gewoon zacht verder
     inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
     inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);inst.px[0]=Math.max(inst.px[0],.82);inst.px[1]=1.035;inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
     if(inst.oj)inst.oj.t=Math.max(inst.oj.t,.72);inst.ev=Math.max(inst.ev,8);};
@@ -1117,6 +1193,11 @@ function startViz(cv,key){
     if(!VZ.paused&&speed>.5&&!calm){inst.ev-=dt;if(inst.ev<=0&&!inst.oj)event();
       if(VZ.amt>0){inst.vt-=dt;if(inst.vt<=0&&!inst.vis&&!inst.oj){visit();inst.vt=nextVis();}}}
     visFrame(VZ.paused?0:dt);
+    {const on=CRE.on&&VZ.amt>0&&!VZ.paused&&speed>.5&&!calm,u=creFrame(on?dt:0,on,dt);
+      if(CRE.a&&CRE.a.id!==cIdA){cIdA=CRE.a.id;cUp(6,ctA,CRE.a);}if(CRE.b&&CRE.b.id!==cIdB){cIdB=CRE.b.id;cUp(7,ctB,CRE.b);}
+      const ht=performance.now()-(inst.hovT||-1e9)<2500||inst.drag,et=ht?[inst.tp[0],inst.tp[1]]:[.15*Math.sin(inst.t*.21),.1*Math.sin(inst.t*.17)];
+      if(!inst.eye)inst.eye=[0,0];inst.eye[0]+=(Math.max(-.6,Math.min(.6,et[0]))-inst.eye[0])*Math.min(1,dt*1.1);inst.eye[1]+=(Math.max(-.5,Math.min(.5,et[1]))-inst.eye[1])*Math.min(1,dt*1.1);
+      gl.uniform4f(U('CR'),u[0],u[1],u[2],u[3]);gl.uniform4f(U('CE'),inst.eye[0],inst.eye[1],0,u[4]);}
     // drop: met echt meeluisteren = energie springt omhoog na een rustiger stuk; anders op de tel elke 32 maten (een frase)
     if(!VZ.paused&&!calm){const now2=performance.now();
       if(live){inst.eS=(inst.eS==null?VZ.E:inst.eS+(VZ.E-inst.eS)*Math.min(1,dt*.25));
@@ -1182,6 +1263,7 @@ function startViz(cv,key){
   const box=()=>cv.getBoundingClientRect();
   const toUv=(x,y)=>{const r=box();return [(x-r.left-r.width/2)/r.height,(r.top+r.height/2-y)/r.height];};
   const two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),c:[(a.x+b.x)/2,(a.y+b.y)/2]};};
+  cv.addEventListener('pointermove',e=>{if(!inst.drag&&e.pointerType==='mouse'){const u=toUv(e.clientX,e.clientY);inst.tp[0]=u[0];inst.tp[1]=u[1];inst.hovT=performance.now();}});
   cv.addEventListener('pointerdown',e=>{tiltOn();inst.trail=[];ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
     {const r=box();inst.rp=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height,0];}
     if(ptr.size===1){inst.tp[0]=toUv(e.clientX,e.clientY)[0];inst.tp[1]=toUv(e.clientX,e.clientY)[1];inst.tpT=1;}else inst.tpT=0;
@@ -1242,6 +1324,10 @@ const fillPx=()=>Math.max(FQ_MIN,Math.min(FQ_MAX,+localStorage.getItem('fq')||26
 // pc: brede indeling (beeld links, info rechts); gsm blijft zoals hij is
 const DESKQ=window.matchMedia?matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)'):null;
 const DESK=()=>!window.TV&&!!(DESKQ&&DESKQ.matches);
+// pc: standaard alles groter (zoals Chrome op 150%), zolang er genoeg plaats is; de gsm blijft 1
+function deskZoom(){const z=DESK()?Math.max(1,Math.min(1.5,innerWidth/1100,innerHeight/660)):1,h=document.documentElement;
+  if(+h.style.getPropertyValue('--z')===z)return;h.style.zoom=z===1?'':String(z);h.style.setProperty('--z',z);}
+deskZoom();addEventListener('resize',()=>{clearTimeout(deskZoom.t);deskZoom.t=setTimeout(deskZoom,150);});
 // beeld nooit uitgerekt: verandert de vorm van het vak (venster groter, tempo open...), dan opnieuw tekenen met de juiste verhouding
 function vizWatch(cv){if(!window.ResizeObserver)return;let t=0;const ro=new ResizeObserver(()=>{if(!cv.isConnected){ro.disconnect();return;}
   const r=cv.getBoundingClientRect();if(r.width<20||r.height<20)return;const a=r.width/r.height,b=cv.width/cv.height;
@@ -1921,10 +2007,10 @@ function discover(v){
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
-  <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button></div>
+  <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button>${dxHtml(cur)}</div>
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}</div>`;
-  wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);$('bL').onclick=()=>saveDig(cur);
+  wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
   const c=$('card');let x0=null,dx=0;
   const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
@@ -1950,11 +2036,18 @@ async function loadInfo(name,tries){
 /* like-venster: pas bij een expliciete keuze wordt iets bewaard */
 let pend=null;
 // venster met de nummers van de release: tik = meteen dat nummer, het venster blijft open om snel verder te gaan
+const fmD=d=>d?Math.floor(d/60)+':'+String(Math.round(d%60)).padStart(2,'0'):'';
+const trlHtml=(r,at)=>{const now=r.stream;return trks(r).map((x,i)=>`<button ${at}="${i}" class="${x.u&&x.u===now?'on':''}" ${urlOk(x.u)?'':'disabled'}><span class="n">${x.u&&x.u===now?'▶':i+1}</span><span class="tt">${esc(x.t)}${x.a&&lc(x.a)!==lc(r.artist)?' · '+esc(x.a):''}</span><span class="du">${fmD(x.d)}</span></button>`).join('');};
+// pc: rechterkolom gevuld met hoes, gegevens en de nummers van de release (op de gsm verborgen)
+function dxHtml(r){const L=trks(r),y=yearOf(r);
+  return `<div class="dx"><div class="dxt">${r.cover?`<img src="${esc(r.cover)}" alt="" onerror="this.remove()">`:''}<div class="dxm"><b>${esc(r.title)}</b>${r.label?`<span>${esc(r.label)}</span>`:''}${y?`<span>${y}</span>`:''}<span>${esc(priceTxt(r))}</span>${r.fans>0?`<span>${tx('{0} supporters',r.fans)}</span>`:''}<button class="chip" id="dxO">${tx('Open op {0}',srcName(r))}</button></div></div>
+  ${L.length>1?`<div class="dxh">${tx('Nummers')} · ${L.length}</div><div class="trl dxl" id="dxl">${trlHtml(r,'data-dti')}</div>`:''}</div>`;}
+function dxWire(r){if($('dxO'))$('dxO').onclick=()=>openPage(r.url);const l=$('dxl');if(l)l.querySelectorAll('[data-dti]').forEach(b=>b.onclick=()=>{playTrack(r,+b.dataset.dti);l.innerHTML=trlHtml(r,'data-dti');dxWire(r);});}
 function trackSheet(r){if(!r)return;const L=trks(r);
   const fm=d=>d?Math.floor(d/60)+':'+String(Math.round(d%60)).padStart(2,'0'):'';
   const draw=()=>{const now=r.stream;
     $('sb').innerHTML=`<h3 style="margin:0 0 2px">${esc(r.title)}</h3><p class="note" style="text-align:left;margin:0">${esc(r.artist)}${r.label?' · '+esc(r.label):''}</p>
-    <div class="trl">${L.map((x,i)=>`<button data-ti="${i}" class="${x.u&&x.u===now?'on':''}" ${urlOk(x.u)?'':'disabled'}><span class="n">${x.u&&x.u===now?'▶':i+1}</span><span class="tt">${esc(x.t)}${x.a&&lc(x.a)!==lc(r.artist)?' · '+esc(x.a):''}</span><span class="du">${fm(x.d)}</span></button>`).join('')}</div>
+    <div class="trl">${trlHtml(r,'data-ti')}</div>
     ${L.some(x=>!urlOk(x.u))?`<p class="note" style="text-align:left">${tx('Grijze nummers kan de app (nog) niet afspelen; die hoor je op {0}.',srcName(r))}</p>`:''}
     <button class="opt" id="tO"><b>${tx('Open op {0}',srcName(r))}</b></button><button class="opt" id="tC"><b>${tx('Sluiten')}</b></button>`;
     $('sb').querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{playTrack(r,+b.dataset.ti);draw();});
@@ -1965,7 +2058,7 @@ function playTrack(r,i){const x=trks(r)[i];if(!x||!urlOk(x.u))return;
   const orig=x.u===r._o.stream;r.stream=x.u;r.track=x.t;r.bpm=orig?r._o.bpm:0;r.beat0=orig?r._o.beat0:0;
   if(orig){Object.assign(r,r._o);delete r._o;}
   auUnlock();AU.want=true;AU.key=null;auLoad(r);
-  if(cur&&cur.key===r.key){if($('ttl'))$('ttl').textContent=tname(r);const a=$('alb');if(a)a.textContent=tx('uit')+' '+r.title;else if(isAlb(r)&&$('ttl'))$('ttl').parentElement.insertAdjacentHTML('afterend',`<div class="alb" id="alb">${tx('uit')} ${esc(r.title)}</div>`);playerArea();}
+  if(cur&&cur.key===r.key){if($('ttl'))$('ttl').textContent=tname(r);const a=$('alb');if(a)a.textContent=tx('uit')+' '+r.title;else if(isAlb(r)&&$('ttl'))$('ttl').parentElement.insertAdjacentHTML('afterend',`<div class="alb" id="alb">${tx('uit')} ${esc(r.title)}</div>`);playerArea();if($('dxl')){$('dxl').innerHTML=trlHtml(r,'data-dti');dxWire(r);}}
   npUi();}
 function closeSheet(){$('sheet').classList.remove('open');pend=null;}
 function commit(r){if(!isLiked(r.key)){ST.liked.push(r.key);setTimeout(spSync,400);}heardDel(r.key);markSeen(r.key);save();}
@@ -2119,8 +2212,8 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>tiltBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
-function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
+const carBox=()=>tiltBox()+creBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
+function wireCar(){if($('cr2'))$('cr2').onchange=e=>{CRE.on=e.target.checked;localStorage.setItem('cre',CRE.on?'1':'0');if(CRE.on)CRE.fail=0;};if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
@@ -2366,7 +2459,7 @@ function accUi(soft){if(soft&&$('accs')){$('accs').textContent=ACC.msg||ACC.ok;r
 const TV_UA=/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|Viera|AFT[A-Z]|Android TV|GoogleTV|CrKey|AppleTV/i;
 var TV=/[?&#]tv\b/.test(location.search+location.hash)||localStorage.getItem('tv')==='1'||(localStorage.getItem('tv')!=='0'&&TV_UA.test(navigator.userAgent));
 document.body.classList.toggle('tv',TV);
-function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);document.body.classList.remove('idle');
+function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);deskZoom();document.body.classList.remove('idle');
   if(!on&&/[?&#]tv\b/.test(location.search+location.hash))history.replaceState(null,'',location.pathname);
   if(on)tab='d';render();}
 const tvBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tv2" style="width:auto;flex:none" ${TV?'checked':''}> <span>${tx('Tv-modus: groot scherm, bediening met de afstandsbediening')}<br><small>${tx('Op je tv: open de browser en ga naar {0}',location.host+location.pathname+'?tv')}</small></span></label>`;
