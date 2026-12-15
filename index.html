@@ -773,12 +773,25 @@ function startViz(cv,key){
   const OBJS=['🦆','🍌','👁️','🫖','🦷','🧠','🍄','🐙','🗿','🛸','🪼','🦩','🍕','🧀','🪐','🎺','🦑','🐌','🌵','🍋','🥚','🪩','🦒','🐸','🍒','🧿','🫠','🦞','🥨','🧦','🪿','🦔','🌶️','🍩','🐊','🎈','🪲','🦄'];
   inst.ev=8+Math.random()*14;inst.oj=null;inst.gl=0;
   const nextLoop=()=>{inst.sT=Math.max(inst.sT,H0);};
+  // voorwerpen die bij de muziek passen (70%), anders iets totaal absurds
+  const OBJG=[[/dub|reggae|sound ?system/,['🛸','💨','🔊','🌀','🌿','🦁','🌋']],[/acid/,['😀','🧪','🟡','🌈','🫧','🐸']],
+    [/jungle|drum.?(and|n|&).?bass|dnb|footwork|juke/,['🐆','🦜','🐍','🌴','🦍','🐊','👟']],[/techno|industrial|ebm/,['🤖','⚙️','🔩','📡','🛰️','🦾','🏭']],
+    [/house|disco|funk|garage/,['🪩','🕺','💃','🏠','🍒','💿','🌴']],[/electro|break|bass|grime/,['🤖','📼','🛹','📟','👾','🚀','🦾']],
+    [/ambient|downtempo|dream|chill/,['🌙','🪐','🫧','🐚','🪼','🌊','☁️']],[/trip.?hop|lo.?fi|jazz/,['🌧️','🕶️','🎷','☕','🚬','🐈‍⬛','🎞️']],
+    [/idm|glitch|experimental/,['🧠','🧬','🔮','🪲','🧿','🦠','🎛️']],[/minimal|micro/,['⚫','🔲','📐','🪨','🧊','🥢','🖤']],[/trance|rave|hardcore/,['🌀','👽','⚡','🎆','🔥','🌞','🦄']]];
+  const objFor=()=>{const r=byKey(key),t=r?r.tags.join(' ').toLowerCase():'',g=OBJG.filter(x=>x[0].test(t));
+    const L=g.length&&Math.random()<.7?g[Math.floor(Math.random()*g.length)][1]:OBJS;return L[Math.floor(Math.random()*L.length)];};
   const event=()=>{const x=Math.random();
-    if(x<.55){setObj(OBJS[Math.floor(Math.random()*OBJS.length)]);inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
+    if(x<.55){setObj(objFor());inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
     else if(x<.78)inst.gl=1;
     else{nextLoop();inst.fx=pickFx(Math.random);}
     inst.ev=14+Math.random()*30;};
   const H0=8;
+  // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
+  const drop=()=>{inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
+    inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);inst.gl=.95;inst.zt+=.5;VZ.B=1;VZ.Bs=1;
+    if(inst.oj)inst.oj.t=Math.max(inst.oj.t,.72);inst.ev=Math.max(inst.ev,8);};
+  inst.drop=drop;
   const draw=now=>{
     const dt=Math.min(.05,(now-inst.last)/1000||0.016);inst.last=now;
     let speed=1;
@@ -804,6 +817,13 @@ function startViz(cv,key){
     VZ.Bs=VZ.Bs||0;VZ.Bs+=(VZ.B-VZ.Bs)*(1-Math.exp(-dt*(VZ.B>VZ.Bs?7:3)));   // afgevlakt: ademt mee, botst niet
     if(!VZ.paused){inst.t+=dt*speed*.9;inst.sT+=dt*speed;inst.zt+=dt*speed*(.07+.05*VZ.E);}
     if(!VZ.paused&&speed>.5&&!calm){inst.ev-=dt;if(inst.ev<=0&&!inst.oj)event();}
+    // drop: met echt meeluisteren = energie springt omhoog na een rustiger stuk; anders op de tel elke 32 maten (een frase)
+    if(!VZ.paused&&!calm){const now2=performance.now();
+      if(live){inst.eS=(inst.eS==null?VZ.E:inst.eS+(VZ.E-inst.eS)*Math.min(1,dt*.25));
+        if(VZ.E>.62&&inst.eS<.42&&VZ.B>.6&&now2-(inst.dropT||-1e9)>20000){inst.dropT=now2;drop();}}
+      if(AU.el&&!AU.el.paused&&AU.key===key){const r=AU.r||{},bpm=r.bpm>0?r.bpm:0;
+        if(bpm){const bar=Math.floor((AU.el.currentTime-(r.beat0||0))*bpm/240);
+          if(bar>0&&bar%32===0&&bar!==inst.dropBar&&now2-(inst.dropT||-1e9)>20000){inst.dropBar=bar;inst.dropT=now2;drop();}}}}
     if(inst.oj){inst.oj.t+=dt*Math.max(.4,speed)/inst.oj.life;if(inst.oj.t>=1){inst.oj=null;nextLoop();inst.fx=pickFx(Math.random);}}
     inst.gl*=Math.exp(-dt*2.2);
     if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk);   // ongeveer elke 10 s een verdubbeling
@@ -1802,11 +1822,11 @@ function spWire(){
   if($('spR'))$('spR').onclick=()=>{const m=spMap();for(const k in m)if(m[k]==='-')delete m[k];localStorage.setItem('spm',JSON.stringify(m));SP.msg='';spSync();render();};
   if($('spX'))$('spX').onclick=()=>{['spt','spm'].forEach(k=>localStorage.removeItem(k));SP.msg=tx('Ontkoppeld. Je playlist op Spotify blijft bestaan.');render();};}
 /* tempo: het vakje BPM in de speler klapt een schuif uit; sneller of trager afspelen (-16% tot +16%).
-   De toonhoogte blijft (preservesPitch). Blijft ook voor de volgende nummers, tot je op 'normaal' tikt. */
+   De toonhoogte gaat altijd mee (zoals een draaitafel). Blijft ook voor de volgende nummers, tot je op 'normaal' tikt. */
 AU.rate=Math.min(1.16,Math.max(.84,+localStorage.getItem('rate')||1));let TEMPO_OPEN=false;
 const tempoLbl=r=>{const pc=Math.round((AU.rate-1)*100),ps=pc?(pc>0?' +':' ')+pc+'%':'';
   return r&&r.bpm>0?Math.round(r.bpm*AU.rate)+' BPM'+ps+' ▾':tx('Tempo')+(ps||' 100%')+' ▾';};
-function rateApply(){[AU.a,AU.b].forEach(el=>{try{el.preservesPitch=el.mozPreservesPitch=el.webkitPreservesPitch=true;el.defaultPlaybackRate=AU.rate;el.playbackRate=AU.rate;}catch(e){}});
+function rateApply(){[AU.a,AU.b].forEach(el=>{try{el.preservesPitch=el.mozPreservesPitch=el.webkitPreservesPitch=false;el.defaultPlaybackRate=AU.rate;el.playbackRate=AU.rate;}catch(e){}});
   localStorage.setItem('rate',AU.rate);msState();}
 [AU.a,AU.b].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{if(Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
 function setRate(v){AU.rate=Math.round(Math.min(1.16,Math.max(.84,v))*100)/100;rateApply();auUi();tempoUi(true);}
