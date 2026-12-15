@@ -894,7 +894,7 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 function startViz(cv,key){
-  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(850000*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
+  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
   if(!gl){cv.style.display='none';return null;}
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
@@ -1106,7 +1106,7 @@ function startViz(cv,key){
       gl.useProgram(pr);}
     else gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   };
-  const loop=now=>{
+  const loop=now=>{fillPerf(inst,(now-(inst.lastL||now))/1000);inst.lastL=now;
     if(VZ.inst!==inst||!cv.isConnected){inst.run=false;return;}
     draw(now);
     const idle=(VZ.paused||VZ.amt<=0)&&now>inst.until;
@@ -1175,6 +1175,14 @@ function vizControls(){      // knoppen onder het beeld
 }
 // beeld op volledig scherm: vult het hele scherm (ook op iPhone, waar echte fullscreen niet kan voor een pagina);
 // waar het kan (Android, computer) ook echte fullscreen. Blijft aan voor volgende nummers tot ✕.
+// groot scherm zo scherp als de gsm aankan: start hoog (tot de echte schermpixels), schokt het, dan zakt het vanzelf
+const FQ_MAX=3600000,FQ_MIN=500000;
+const fillPx=()=>Math.max(FQ_MIN,Math.min(FQ_MAX,+localStorage.getItem('fq')||2600000));
+function fillPerf(inst,dt){if(!VZ.fill||VZ.paused||inst.fqDone)return;const f=inst.fq||(inst.fq={n:0,s:0,t0:performance.now()});
+  if(performance.now()-f.t0<1500)return;if(dt>.6||dt<=0)return;f.n++;f.s+=dt;if(f.n<90&&f.s<3)return;inst.fqDone=true;const avg=f.s/f.n;
+  if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
+  else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
+function vRestart(){const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}}
 function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
   w.classList.toggle('fill',on);
   try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
