@@ -73,7 +73,7 @@ input{flex:1;width:100%}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
 .vfx,.vftl{display:none}.vwrap.fill .vfx{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:44px;height:44px;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;font-size:1.1rem;padding:0}
 .vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:1.12rem;font-weight:700;text-transform:uppercase;text-shadow:0 1px 6px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity 2.5s}
-.vwrap.fill.calm .vfx{opacity:.35}.vwrap.fill.calm .vftl{opacity:.35}
+.vwrap.fill .vfh{right:62px;font-size:1.3rem}.vwrap.fill .vfh.on{background:var(--acc);color:var(--ink);border-color:var(--acc)}.vwrap.fill.calm .vfx{opacity:.35}.vwrap.fill.calm .vftl{opacity:.35}
 .vctl #vH{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}.vctl #vH.on{background:var(--acc)}.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
 .tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
@@ -156,7 +156,7 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 /* knoppen op het beeld */
 /* eigen speler */
 #plbox{flex:none}
-.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:70;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:70;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border:2px solid var(--ink);padding:9px 12px;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;transition:.2s;white-space:nowrap;max-width:calc(100vw - 20px)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{background:var(--acc);color:#000;border:0;border-radius:0;padding:5px 8px;font:inherit}
 .why{display:flex;align-items:stretch;width:100%;margin-top:6px;padding:0;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;text-align:left;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;min-height:34px}.why .wt{flex:1;min-width:0;padding:4px 7px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}.why .lbl,.whybox .lbl{background:var(--ink);color:var(--bg);padding:0 4px;margin-right:5px;font-weight:700}.why .wa{flex:none;display:flex;align-items:center;padding:0 9px;background:var(--acc);border-left:2px solid var(--ink);font-weight:700;white-space:nowrap}
 .whybox{border:2px solid var(--ink);padding:8px;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;line-height:1.35}
@@ -1312,7 +1312,8 @@ function vizControls(){      // knoppen onder het beeld
   $('vA').oninput=e=>set(+e.target.value);
   $('v0').onclick=()=>set(VZ.amt>0?0:50);
   $('v1').onclick=()=>set(VZ.amt<100?100:50);
-  if($('vH'))$('vH').onclick=()=>{VZ.hyp=!VZ.hyp;localStorage.setItem('hyp',VZ.hyp?'1':'0');const b=$('vH');b.classList.toggle('on',VZ.hyp);b.setAttribute('aria-pressed',VZ.hyp);if(VZ.hyp)hypHint();if(vz)vz.kick();};
+  const hyT=()=>{VZ.hyp=!VZ.hyp;localStorage.setItem('hyp',VZ.hyp?'1':'0');['vH','vH2'].forEach(i=>{const b=$(i);if(b){b.classList.toggle('on',VZ.hyp);b.setAttribute('aria-pressed',VZ.hyp);}});if(VZ.hyp)hypHint();if(vz)vz.kick();};
+  if($('vH'))$('vH').onclick=hyT;if($('vH2'))$('vH2').onclick=hyT;
   if($('vF'))$('vF').onclick=()=>vFill(true);if($('vX'))$('vX').onclick=()=>vFill(false);
   if(VZ.fill)vCalm();
 }
@@ -1338,7 +1339,7 @@ function fillPerf(inst,dt){if(!(VZ.fill||DESK())||VZ.paused||inst.fqDone)return;
   if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
   else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
 function vRestart(){const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}}
-function hypHint(){const t=$('toast');if(!t)return;t.innerHTML=esc(tx('Hypnose: kijk naar het puntje in het midden en blijf kijken. Stop als je je niet goed voelt.'));t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),6000);}
+function hypHint(){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(tx('Hypnose: kijk naar het puntje in het midden en blijf kijken. Stop als je je niet goed voelt.'))+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),6000);}
 function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
   w.classList.toggle('fill',on);
   try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
@@ -2001,7 +2002,7 @@ function discover(v){
     $('rs').onclick=()=>{if(!filter){ST.seen=[];SEEN.clear();save();}filter=null;showSeen=false;next(false);};
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
-  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
+  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><button class="vfx vfh${VZ.hyp?' on':''}" id="vH2" aria-pressed="${!!VZ.hyp}" aria-label="${tx('Hypnose')}" title="${tx('Hypnose')}">◎</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
   <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk${VZ.hyp?' on':''}" id="vH" aria-pressed="${!!VZ.hyp}" aria-label="${tx('Hypnose')}" title="${tx('Hypnose')}">◎</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
