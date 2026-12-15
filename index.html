@@ -143,7 +143,7 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 .pinfo{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;white-space:nowrap}
 .bpmb{border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;padding:1px 6px;font:inherit;font-weight:700;cursor:pointer}.bpmb.on{background:var(--acc)}.bpmb:disabled{border-color:transparent;cursor:default}.bpmb:empty{display:none}
 .tempo{display:flex;gap:8px;align-items:center;padding:6px 12px 8px;border-top:2px solid var(--ink)}.tempo[hidden]{display:none}
-.tempo .tmid{flex:1;min-width:0}.tempo input{width:100%}.tsc{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;color:var(--muted)}.tsc #tvl{color:var(--ink);font-weight:700}
+.tempo{flex-wrap:wrap}.tempo .tlk{flex-basis:100%;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;padding:7px}.tempo .tlk.on{background:var(--acc);font-weight:700}.tln{flex-basis:100%;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;color:var(--muted)}.tempo .tmid{flex:1;min-width:0}.tempo input{width:100%}.tsc{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;color:var(--muted)}.tsc #tvl{color:var(--ink);font-weight:700}
 .tb{flex:none;min-width:36px;height:36px;border:2px solid var(--ink);background:var(--bg);border-radius:0;font-family:var(--mono);font-weight:800;font-size:1rem}.tb.t0{font-size:.62rem;text-transform:uppercase;padding:0 6px}
 .pinfo .lnk{text-decoration:underline;text-underline-offset:2px}
 /* schuifbalken: groot genoeg om met je duim te pakken */
@@ -393,6 +393,8 @@ const TR={
 'Nummers van deze release':['Tracks on this release','Titres de cette sortie','Tracks dieser Veröffentlichung','Pistas de este lanzamiento','此发行的曲目'],
 'uit':['from','extrait de','aus','de','出自'],
 'Grijze nummers kan de app (nog) niet afspelen; die hoor je op {0}.':['Grey tracks can\'t be played in the app (yet); listen to them on {0}.','Les titres grisés ne sont pas (encore) lisibles dans l\'app ; écoute-les sur {0}.','Graue Tracks kann die App (noch) nicht abspielen; hör sie auf {0}.','Las pistas grises aún no se pueden reproducir en la app; escúchalas en {0}.','灰色曲目暂时无法在应用内播放，请在 {0} 收听。'],
+'BPM vastzetten':['Lock BPM','Verrouiller le BPM','BPM sperren','Fijar BPM','锁定 BPM'],
+'Tempo van dit nummer onbekend: speelt normaal':['Tempo of this track unknown: plays normally','Tempo inconnu : lecture normale','Tempo dieses Tracks unbekannt: läuft normal','Tempo desconocido: suena normal','此曲速度未知：按原速播放'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -574,7 +576,10 @@ const bk=v=>!v?'':v==='eigen'?'eigen':v[0]+'-'+v[1];
 function bpmOpts(){const k=bk(BF),o=BPMS.map(x=>[bk(x[0]),x[1]]);if(BF&&!o.some(x=>x[0]===k))o.splice(1,0,[k,'']);
   return opt(o.map(x=>[x[0],x[0]&&x[0]===k?bpmLabel():tx(x[1])]),k);}
 const bpmLabel=()=>!BF?'BPM':BF[0]===BF[1]?`${BF[0]} bpm`:`${BF[0]}–${BF[1]}`;
-function setBpm(v){BF=v;localStorage.setItem('bf',JSON.stringify(BF));next(false);}
+// filter aan/uit terwijl er muziek speelt: de plaat blijft spelen, het filter geldt vanaf de volgende
+const playingCur=()=>tab==='d'&&cur&&AU.key===cur.key&&AU.el&&(!AU.el.paused||AU.want);
+function refilter(ui){if(playingCur()){AU.fwd=[];REC.q=[];if(ui)tagSync();else render();}else next(false);}
+function setBpm(v){BF=v;localStorage.setItem('bf',JSON.stringify(BF));refilter(true);}
 function openBpmSheet(){
   const a=BF?BF[0]:125,b=BF?BF[1]:130;
   $('sb').innerHTML=`<h3 style="margin:0 0 8px">${tx('Tempo kiezen (BPM)')}</h3>
@@ -603,7 +608,7 @@ function tagSync(){if(!cur)return;REC.q=[];
   document.querySelectorAll('[data-pk]').forEach(b=>on(b,priceF===1));
   const g=$('gf');if(g){if(GF&&![...g.options].some(o=>o.value===GF)){const o=document.createElement('option');o.value=GF;o.textContent=GF;g.insertBefore(o,g.options[1]);}g.value=GF;}
   if($('yf'))$('yf').innerHTML=yrOpts();if($('bf'))$('bf').innerHTML=bpmOpts();if($('pf'))$('pf').value=priceF;}
-function setYr(v){YF=v;localStorage.setItem('yf',JSON.stringify(YF));next(false);}
+function setYr(v){YF=v;localStorage.setItem('yf',JSON.stringify(YF));refilter(true);}
 const decade=y=>{const d=Math.floor(y/10)*10;return d>=2020?[2020,CY]:d<1990?[1950,1989]:[d,d+9];};
 function openYearSheet(a,b){
   a=a||(YF?YF[0]:2015);b=b||(YF?YF[1]:CY);
@@ -1231,7 +1236,7 @@ function auLoad(r){               // laadt het nummer van deze kaart (eerst met 
   AU.tp=performance.now();AU.sys=false;
   [AU.a,AU.b].forEach(el=>{el.pause();});
   if(AU.r&&AU.r!==r&&AU.r._o){Object.assign(AU.r,AU.r._o);delete AU.r._o;}
-  AU.key=r.key;AU.r=r;AU.real=false;mediaSession(r);
+  AU.key=r.key;AU.r=r;AU.real=false;AU.rate=lockRate(r);rateApply();setTimeout(()=>{if(TEMPO_OPEN)tempoUi();},0);mediaSession(r);
   const tryPlain=()=>{if(AU.key!==r.key)return;AU.el=AU.b;AU.real=false;AU.b.src=r.stream;AU.b.load();
     AU.b.onerror=()=>{if(AU.key!==r.key)return;AU.key=null;AU.el=null;   // link werkt niet (meer): het volgende, maar nooit eindeloos
       if(!auGuard('link werkt niet: '+r.title,r))return;
@@ -1445,7 +1450,9 @@ function match(r){
   if(filter.k==='t'){const ts=filter.tags||[filter.v];return filter.all?ts.every(t=>r.tags.includes(t)):ts.some(t=>r.tags.includes(t));}
   return r._h.includes(v);
 }
-const pool=()=>R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r));
+const lockOk=r=>r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(AU.lock/c-1)<=.16);   // haalbaar met het BPM-slot
+const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r));
+  if(AU.lock){const q=P.filter(lockOk);if(q.length)return q;}return P;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let WAIT=0;                       // aantal nummers dat bij deze filters nog op een afspeellink wacht
 const GENERIC=new Set(['electronic','electronica','experimental','dance','instrumental','alternative','beats','underground','club','music']);
@@ -1805,10 +1812,10 @@ function discover(v){
   const gtop=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,40);if(GF&&!gtop.includes(GF))gtop.push(GF);
   const bar=`${f?`<div class="bar">${f}</div>`:''}<div class="bar sel"><select id="gf" aria-label="${tx('Genre')}">${opt([['',tx('Genre')],...gtop.map(t=>[t,`${t} (${cnt[t]||0})`]),['*multi',tx('Meerdere tags…')]],GF)}</select><select id="bf" aria-label="${tx('Tempo')}">${bpmOpts()}</select><select id="yf" aria-label="${tx('Jaar')}">${yrOpts()}</select><select id="pf" aria-label="${tx('Prijs')}">${opt(prices(),priceF)}</select></div>`;
   const wire=()=>{$('bf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(BF);openBpmSheet();}else setBpm(v?v.split('-').map(Number):null);};
-    $('pf').onchange=e=>{priceF=+e.target.value;localStorage.setItem('pf',priceF);next(false);};
+    $('pf').onchange=e=>{priceF=+e.target.value;localStorage.setItem('pf',priceF);refilter(true);};
     $('yf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(YF);openYearSheet();}else setYr(v?v.split('-').map(Number):null);};
-    $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}GF=e.target.value;localStorage.setItem('gf',GF);next(false);};
-    if($('clr'))$('clr').onclick=()=>{if(filter&&filter.k==='t')return openTagSheet();filter=null;showSeen=false;next(false);};};
+    $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}GF=e.target.value;localStorage.setItem('gf',GF);refilter(true);};
+    if($('clr'))$('clr').onclick=()=>{if(filter&&filter.k==='t')return openTagSheet();filter=null;showSeen=false;refilter();};};
   const ai=filter&&filter.k==='a'&&MODE==='api'?'<div class="ai" id="ai"></div>':'';
   if(!cur&&WAIT){const fl=!!(filter||GF||priceF||BF||YF);
     v.innerHTML=`${bar}${ai}<div class="empty">${tx(fl?'{0} nummers met deze keuze wachten nog op hun muziek.':'{0} nummers wachten nog op hun muziek.',WAIT)}<br>${tx('De zoeker haalt die op de achtergrond op; elke paar uur komen er honderden bij.')}<br><br>${fl?`<button class="chip" id="allf">${tx('Filters wissen')}</button>`:''}</div>`;
@@ -1919,7 +1926,7 @@ function openTagSheet(first){
     $('sb').querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{const t=b.dataset.ts;sel=sel.includes(t)?sel.filter(x=>x!==t):[...sel,t];draw();});
     $('tmAny').onclick=()=>{all=false;draw();};$('tmAll').onclick=()=>{all=true;draw();};
     $('tGo').onclick=()=>{if(!sel.length)return;closeSheet();setFilter({k:'t',v:sel.join(' + '),tags:sel,all});};
-    $('tX').onclick=()=>{closeSheet();if(filter&&filter.k==='t'){filter=null;next(false);}};
+    $('tX').onclick=()=>{closeSheet();if(filter&&filter.k==='t'){filter=null;refilter();}};
   };
   draw();$('sheet').classList.add('open');
 }
@@ -2153,23 +2160,32 @@ function spWire(){
   if($('spX'))$('spX').onclick=()=>{['spt','spm'].forEach(k=>localStorage.removeItem(k));SP.msg=tx('Ontkoppeld. Je playlist op Spotify blijft bestaan.');render();};}
 /* tempo: het vakje BPM in de speler klapt een schuif uit; sneller of trager afspelen (-16% tot +16%).
    De toonhoogte gaat altijd mee (zoals een draaitafel). Blijft ook voor de volgende nummers, tot je op 'normaal' tikt. */
-AU.rate=Math.min(1.16,Math.max(.84,+localStorage.getItem('rate')||1));let TEMPO_OPEN=false;
-const tempoLbl=r=>{const pc=Math.round((AU.rate-1)*100),ps=pc?(pc>0?' +':' ')+pc+'%':'';
-  return r&&r.bpm>0?Math.round(r.bpm*AU.rate)+' BPM'+ps+' ▾':tx('Tempo')+(ps||' 100%')+' ▾';};
+// tempo geldt per nummer: een nieuw nummer start op normaal, behalve met BPM-slot: dan staat elk nummer meteen op dat tempo
+AU.lock=+localStorage.getItem('bpmlock')||0;AU.rate=1;let TEMPO_OPEN=false;
+const lockRate=r=>{if(!AU.lock||!r||!(r.bpm>0))return 1;let best=1,d=9;[r.bpm,r.bpm*2,r.bpm/2].forEach(c=>{const q=AU.lock/c;if(Math.abs(q-1)<d){d=Math.abs(q-1);best=q;}});return Math.min(1.16,Math.max(.84,best));};
+function setLock(v){AU.lock=v>0?Math.round(v*10)/10:0;localStorage.setItem('bpmlock',AU.lock||'');if(AU.lock){AU.rate=lockRate(AU.r||cur);rateApply();}auUi();tempoUi();}
+const tempoLbl=r=>{const pc=Math.round((AU.rate-1)*100),ps=pc?(pc>0?' +':' ')+pc+'%':'',lk=AU.lock?'🔒 ':'';
+  return lk+(r&&r.bpm>0?Math.round(r.bpm*AU.rate)+' BPM'+ps+' ▾':tx('Tempo')+(ps||' 100%')+' ▾');};
 function rateApply(){[AU.a,AU.b].forEach(el=>{try{el.preservesPitch=el.mozPreservesPitch=el.webkitPreservesPitch=false;el.defaultPlaybackRate=AU.rate;el.playbackRate=AU.rate;}catch(e){}});
   localStorage.setItem('rate',AU.rate);msState();}
 [AU.a,AU.b].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{if(Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
-function setRate(v){AU.rate=Math.round(Math.min(1.16,Math.max(.84,v))*100)/100;rateApply();auUi();tempoUi(true);}
+function setRate(v){AU.rate=Math.round(Math.min(1.16,Math.max(.84,v))*100)/100;rateApply();
+  const r=AU.r||cur;if(AU.lock&&r&&r.bpm>0){AU.lock=Math.round(r.bpm*AU.rate*10)/10;localStorage.setItem('bpmlock',AU.lock);}   // slot volgt je schuif
+  auUi();tempoUi(true);}
 function tempoUi(keep){const t=$('tempo'),b=$('pb');if(!t||!b)return;
   b.setAttribute('aria-expanded',TEMPO_OPEN);b.onclick=()=>{TEMPO_OPEN=!TEMPO_OPEN;t.hidden=!TEMPO_OPEN;tempoUi();};
   if(!TEMPO_OPEN){t.innerHTML='';return;}
   const r=AU.r||cur||{},pc=Math.round((AU.rate-1)*100);
-  if(keep&&$('tr')){$('tr').value=pc;$('tvl').textContent=r.bpm>0?tx('{0} · orig. {1}',Math.round(r.bpm*AU.rate),Math.round(r.bpm)):(pc>0?'+':'')+pc+'%';return;}
+  const lkTxt=()=>AU.lock?'🔒 '+Math.round(AU.lock)+' BPM':'🔓 '+tx('BPM vastzetten');
+  if(keep&&$('tr')){$('tr').value=pc;$('tvl').textContent=r.bpm>0?tx('{0} · orig. {1}',Math.round(r.bpm*AU.rate),Math.round(r.bpm)):(pc>0?'+':'')+pc+'%';if($('tlk')){$('tlk').textContent=lkTxt();$('tlk').classList.toggle('on',!!AU.lock);}return;}
   t.innerHTML=`<button class="tb" id="tmi" aria-label="${tx('Trager')}">−</button>
     <div class="tmid"><input type="range" id="tr" min="-16" max="16" step="1" value="${pc}" aria-label="${tx('Tempo')}"><div class="tsc"><span>${tx('trager')}</span><span id="tvl"></span><span>${tx('sneller')}</span></div></div>
-    <button class="tb" id="tpl" aria-label="${tx('Sneller')}">+</button><button class="tb t0" id="t0">${tx('normaal')}</button>`;
+    <button class="tb" id="tpl" aria-label="${tx('Sneller')}">+</button><button class="tb t0" id="t0">${tx('normaal')}</button>
+    <button class="tb tlk${AU.lock?' on':''}" id="tlk" aria-pressed="${!!AU.lock}" ${!AU.lock&&!(r.bpm>0)?'disabled':''}>${lkTxt()}</button>
+    ${AU.lock&&!(r.bpm>0)?`<span class="tln">${tx('Tempo van dit nummer onbekend: speelt normaal')}</span>`:''}`;
   $('tr').oninput=e=>setRate(1+e.target.value/100);
-  $('tmi').onclick=()=>setRate(AU.rate-.01);$('tpl').onclick=()=>setRate(AU.rate+.01);$('t0').onclick=()=>setRate(1);
+  $('tmi').onclick=()=>setRate(AU.rate-.01);$('tpl').onclick=()=>setRate(AU.rate+.01);$('t0').onclick=()=>{if(AU.lock)setLock(0);setRate(1);};
+  $('tlk').onclick=()=>setLock(AU.lock?0:(r.bpm>0?r.bpm*AU.rate:0));
   tempoUi(true);}
 rateApply();
 /* ===== account (Firebase): inloggen met Google of e-mail; bewaard, mand, later en smaak op al je toestellen =====
