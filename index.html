@@ -74,7 +74,7 @@ input{flex:1;width:100%}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
 .vfx,.vftl{display:none}.vwrap.fill .vfx{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:44px;height:44px;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;font-size:1.1rem;padding:0}
 .vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:1.12rem;font-weight:700;text-transform:uppercase;text-shadow:0 1px 6px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity 2.5s}
-.vwrap.fill.calm .vfx{opacity:.35}.vwrap.fill.calm .vftl{opacity:.35}
+.vwrap.fill.calm .vfx{opacity:.35}@media (max-width:699px){.vwrap.fill .vftl{font-size:.8rem;letter-spacing:.01em;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;right:14px}}.vwrap.fill.calm .vftl{opacity:.35}
 .vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
 .tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
@@ -959,7 +959,7 @@ function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.qu
     else K=[{transform:'scale(1.1) rotate(0deg)',filter:'blur(24px) saturate(1.35) brightness(.7) hue-rotate(0deg)'},{transform:`scale(1.16) rotate(${4*a}deg)`,filter:`blur(26px) saturate(1.5) brightness(.75) hue-rotate(${(25+R0()*35)*a}deg)`}];   // kleur schuift
     g.animate(K,{duration:d,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}}
 function startViz(cv,key){
-  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(3,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
+  const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(DESK()?3:2,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
   if(!gl){cv.style.display='none';return null;}
   vizWatch(cv);
@@ -1251,8 +1251,8 @@ function vizControls(){      // knoppen onder het beeld
 // beeld op volledig scherm: vult het hele scherm (ook op iPhone, waar echte fullscreen niet kan voor een pagina);
 // waar het kan (Android, computer) ook echte fullscreen. Blijft aan voor volgende nummers tot ✕.
 // groot scherm zo scherp als de gsm aankan: start hoog (tot de echte schermpixels), schokt het, dan zakt het vanzelf
-const FQ_MAX=3600000,FQ_MIN=500000;
-const fillPx=()=>Math.max(FQ_MIN,Math.min(FQ_MAX,+localStorage.getItem('fq')||2600000));
+const FQ_MAX=3600000,FQ_MIN=1100000;   // nooit onder ~1,1M pixels: groot scherm blijft duidelijk (nieuwe sleutel fq2: oude te lage waarden vervallen)
+const fillPx=()=>Math.max(FQ_MIN,Math.min(FQ_MAX,+localStorage.getItem('fq2')||2600000));
 // pc: brede indeling (beeld links, info rechts); gsm blijft zoals hij is
 const DESKQ=window.matchMedia?matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)'):null;
 const DESK=()=>!window.TV&&!!(DESKQ&&DESKQ.matches);
@@ -1267,8 +1267,8 @@ function vizWatch(cv){if(!window.ResizeObserver)return;let t=0;const ro=new Resi
   if(Math.abs(a/b-1)>.03||big){clearTimeout(t);t=setTimeout(()=>{if(cv.isConnected&&cv===$('viz')){ro.disconnect();vRestart();}},250);}});ro.observe(cv);}
 function fillPerf(inst,dt){if(!(VZ.fill||DESK())||VZ.paused||inst.fqDone)return;const f=inst.fq||(inst.fq={n:0,s:0,t0:performance.now()});
   if(performance.now()-f.t0<1500)return;if(dt>.6||dt<=0)return;f.n++;f.s+=dt;if(f.n<90&&f.s<3)return;inst.fqDone=true;const avg=f.s/f.n;
-  if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
-  else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
+  if(avg>.036&&fillPx()>FQ_MIN){localStorage.setItem('fq2',Math.round(fillPx()*.6));dlog('groot scherm te zwaar ('+Math.round(1/avg)+' fps): minder pixels');vRestart();}
+  else if(avg<.02&&fillPx()<FQ_MAX)localStorage.setItem('fq2',Math.round(fillPx()*1.2));}   // vlot: volgende keer iets scherper
 function vRestart(){const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}}
 function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
   w.classList.toggle('fill',on);
