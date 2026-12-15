@@ -219,6 +219,10 @@ let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessL
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
 const TR={
+'Kantelen en schudden staan aan':['Tilt and shake are on','Inclinaison et secousse activées','Neigen und Schütteln sind an','Inclinar y agitar activados','倾斜和摇晃已开启'],
+'Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.':['No motion permission. Close the app completely, open it again and tap Allow.','Pas d’autorisation de mouvement. Ferme complètement l’app, rouvre-la et touche Autoriser.','Keine Bewegungsfreigabe. App ganz schließen, neu öffnen und auf Erlauben tippen.','Sin permiso de movimiento. Cierra la app del todo, ábrela otra vez y toca Permitir.','没有运动权限。请完全关闭应用，重新打开并点“允许”。'],
+'In de auto (CarPlay) en op het vergrendelscherm: ⏮ twee keer snel = bewaren (★)':['In the car (CarPlay) and on the lock screen: press ⏮ twice quickly = save (★)','En voiture (CarPlay) et sur l’écran verrouillé : ⏮ deux fois vite = enregistrer (★)','Im Auto (CarPlay) und auf dem Sperrbildschirm: ⏮ zweimal schnell = speichern (★)','En el coche (CarPlay) y en la pantalla de bloqueo: ⏮ dos veces rápido = guardar (★)','车内（CarPlay）和锁屏：快速按两次 ⏮ = 收藏 (★)'],
+'Eén keer ⏮ = vorig nummer, ⏭ = volgend nummer. Een iPhone toont daar maar 3 knoppen; een aparte sterknop kan een web-app niet toevoegen.':['Once ⏮ = previous track, ⏭ = next track. An iPhone only shows 3 buttons there; a web app cannot add a separate star button.','Une fois ⏮ = morceau précédent, ⏭ = suivant. L’iPhone n’affiche que 3 boutons ; une web-app ne peut pas ajouter de bouton étoile.','Einmal ⏮ = vorheriger Titel, ⏭ = nächster. Das iPhone zeigt dort nur 3 Tasten; eine Web-App kann keine Sterntaste hinzufügen.','Una vez ⏮ = pista anterior, ⏭ = siguiente. El iPhone solo muestra 3 botones; una web-app no puede añadir un botón de estrella.','按一次 ⏮ = 上一首，⏭ = 下一首。iPhone 那里只显示 3 个按钮，网页应用无法添加单独的星标按钮。'],
 '+ {0} meer':['+ {0} more','+ {0} de plus','+ {0} weitere','+ {0} más','另外 {0} 首'],
 'Nummers':['Tracks','Morceaux','Tracks','Pistas','曲目'],
 '{0} supporters':['{0} supporters','{0} soutiens','{0} Unterstützer','{0} seguidores','{0} 位支持者'],
@@ -937,6 +941,7 @@ const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localS
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
+function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(m)+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),5000);}
 function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
@@ -944,9 +949,11 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
       const cl=v=>Math.max(-1,Math.min(1,v));TILT.x=cl((g-TILT.bg)/35);TILT.y=cl((b-TILT.bb)/35);if(VZ.inst)VZ.inst.kick();});
     addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{};if(Math.hypot(a.x||0,a.y||0,a.z||0)>16)TILT.shake=performance.now();});};
   const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
-  if(D&&typeof D.requestPermission==='function'){TILT.lis=true;      // iPhone: alleen binnen een tik
-    const pm=M&&typeof M.requestPermission==='function'?M.requestPermission():null;
-    D.requestPermission().then(st=>{TILT.lis=false;if(st==='granted')go();else dlog('kantelen: geen toestemming');}).catch(()=>{TILT.lis=false;});if(pm)pm.catch(()=>{});}
+  if(D&&typeof D.requestPermission==='function'){if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
+    D.requestPermission().then(st=>{TILT.ask=false;
+      if(st==='granted'){go();if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});if(!TILT.ok){TILT.ok=1;toast(tx('Kantelen en schudden staan aan'));}}
+      else{dlog('kantelen: geen toestemming');toast(tx('Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.'));}})
+     .catch(e=>{TILT.ask=false;dlog('kantelen: '+(e&&e.message||e));});}
   else if(D)go();}
 const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
@@ -1193,7 +1200,8 @@ function startViz(cv,key){
   const box=()=>cv.getBoundingClientRect();
   const toUv=(x,y)=>{const r=box();return [(x-r.left-r.width/2)/r.height,(r.top+r.height/2-y)/r.height];};
   const two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),c:[(a.x+b.x)/2,(a.y+b.y)/2]};};
-  cv.addEventListener('pointerdown',e=>{tiltOn();inst.trail=[];ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
+  cv.addEventListener('touchend',()=>tiltOn(),{passive:true});cv.addEventListener('click',()=>tiltOn());
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')tiltOn();inst.trail=[];ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(_){}inst.drag=true;pd=0;pa=null;pc=null;
     {const r=box();inst.rp=[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height,0];}
     if(ptr.size===1){inst.tp[0]=toUv(e.clientX,e.clientY)[0];inst.tp[1]=toUv(e.clientX,e.clientY)[1];inst.tpT=1;}else inst.tpT=0;
     inst.until=performance.now()+3000;inst.kick();});
@@ -1476,7 +1484,9 @@ function mediaSession(r){if(!('mediaSession' in navigator)||!r)return;
   h('play',remotePlay);
   h('pause',()=>{AU.want=false;AU.sys=false;if(AU.el)AU.el.pause();msState();});
   h('nexttrack',()=>{AU.errs=[];AU.stop='';autoNext(!!(AU.el&&AU.el.currentTime>=30));});
-  h('previoustrack',()=>CARSAVE?carSave():prevTrack());     // standaard: ⏮ = bewaren (★), uit te zetten in Bronnen
+  // ⏮ één keer = vorig nummer; twee keer snel = bewaren (★) zonder te skippen. De iPhone toont maar 3 knoppen, een eigen sterknop kan niet.
+  h('previoustrack',()=>{if(!CARSAVE){prevTrack();return;}const now=Date.now();
+    if(PV.t&&now-PV.t<900){clearTimeout(PV.h);PV.t=0;carSave();return;}PV.t=now;PV.h=setTimeout(()=>{PV.t=0;prevTrack();},900);});
   h('seekto',seekTo);                                         // de balk verslepen (vergrendelscherm/CarPlay)
   ['seekbackward','seekforward','stop'].forEach(a=>h(a,null));   // geen ±10/15 s-knoppen: vorige/volgende blijven zichtbaar
   msState();}
@@ -1491,7 +1501,7 @@ function seekTo(d){const el=AU.el;if(!el||el.src===SILENT||!d||!isFinite(d.seekT
     go();el.addEventListener('seeked',go,{once:true});setTimeout(go,1500);}
   msState();}
 // In de auto: ⏮ bewaart het nummer dat speelt (komt in Bewaard, daar later aan te passen); het blijft gewoon spelen.
-let CARSAVE=localStorage.getItem('carsave')!=='0';
+let CARSAVE=localStorage.getItem('carsave')!=='0';const PV={t:0,h:0};
 function carSave(){const r=AU.r;if(!r)return;if(!isLiked(r.key)){commit(r);digStart(r);}dlog('bewaard vanuit auto: '+r.title);
   try{navigator.mediaSession.metadata=new MediaMetadata({title:tx('★ Bewaard: {0}',tname(r)),artist:r.artist||'',album:r.label||'Bassment',
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
@@ -2159,8 +2169,8 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>tiltBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: knop ⏮ = bewaren')}<br><small>${tx('Uit: knop ⏮ = vorig nummer. ⏭ = volgend nummer.')}</small></span></label>`;
-function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
+const carBox=()=>tiltBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: ⏮ twee keer snel = bewaren (★)')}<br><small>${tx('Eén keer ⏮ = vorig nummer, ⏭ = volgend nummer. Een iPhone toont daar maar 3 knoppen; een aparte sterknop kan een web-app niet toevoegen.')}</small></span></label>`;
+function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn();};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
