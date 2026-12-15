@@ -44,8 +44,8 @@ input{flex:1;width:100%}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
 .vfx,.vftl{display:none}.vwrap.fill .vfx{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;z-index:3;width:44px;height:44px;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;font-size:1.1rem;padding:0}
-.vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .8s}
-.vwrap.fill.calm .vftl,.vwrap.fill.calm .vfx{opacity:.35}
+.vwrap.fill .vftl{display:block;position:absolute;left:12px;right:64px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;color:#fff;font-family:var(--mono);font-size:.92rem;font-weight:700;text-transform:uppercase;text-shadow:0 1px 6px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity 1.6s}
+.vwrap.fill.calm .vfx{opacity:.35}.vwrap.fill.calm .vftl{opacity:0}
 .vctl #vH{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}.vctl #vH.on{background:var(--acc)}.vctl #vF{font-size:1.25rem;line-height:1;padding:2px 9px;min-width:40px;font-weight:700}
 .th{display:flex;gap:8px;align-items:center;min-width:0}.th h2{flex:1;min-width:0}
 .tlb{flex:none;border:2px solid var(--ink);background:var(--acc);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:.8rem;padding:5px 9px;border-radius:0}
@@ -713,7 +713,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB,CP,VT;uniform vec2 MO;uniform vec4 VP0,VP1,VP2,VR;uniform vec2 VF;uniform vec4 FV;
+uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB,CP,VT;uniform vec2 MO;uniform vec4 VP0,VP1,VP2,VR;uniform vec2 VF,SD;uniform vec4 FV;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
@@ -843,6 +843,24 @@ vec3 emit(vec2 u,vec3 c){float s=.27*(1.+.05*B);vec2 a=abs(u);float m=max(a.x,a.
  float f=clamp(exp(-L*.8)*1.25,0.,1.)*(.55+.45*(1.-w));
  return mix(c,k*(.5+.9*c)+k*.35,f)*(m<s+.006?.2:1.);}
 /* een absurd voorwerp (emoji): vliegt binnen, draait mee, vervormt en smelt, en blaast dan een nieuwe loop op */
+/* rare trippy vorm (geen emoji): zacht vervormde amoebe/kwal met lobben, irisatie, vage ogen of tentakels, wazige rand.
+   sd = zaadje: elk wezen is anders, en geen enkel lijkt echt op iets bekends */
+vec4 crea(vec2 q,float sd){float h1=fract(sin(sd*12.9898)*43758.5),h2=fract(sin(sd*78.233)*43758.5),h3=fract(sin(sd*39.425)*43758.5),h4=fract(sin(sd*93.17)*43758.5);
+ vec2 p=q*2.3;p+=.42*vec2(fbm(p*1.5+sd+T*.17)-.5,fbm(p*1.5-sd*1.3-T*.14)-.5);
+ float r=length(p),a=atan(p.y,p.x);
+ float rr=.5+.13*sin(a*floor(2.+h1*5.)+T*.55+sd)+.09*sin(a*floor(3.+h2*6.)-T*.85)+.05*sin(a*9.+T*1.4+h3*6.);
+ float ten=h4>.45?smoothstep(.1,1.,-p.y)*(.55+.45*sin(p.x*(9.+h1*9.)+T*2.1+sd)):0.;   // slierten naar onder
+ float d=r-rr-ten*.55;
+ float al=smoothstep(.2,-.14,d);if(al<.004)return vec4(0.);
+ float n=fbm(p*2.6+T*.22+sd*.7);
+ vec3 c=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+r*1.3+n*1.4+h2+T*.06));
+ c*=.6+.7*smoothstep(.15,.85,n);
+ c=mix(c,c.gbr,.5+.5*sin(n*9.+T*.8));                                                   // kleuren die over het lijf schuiven
+ if(h3>.5){float ne=floor(1.+fract(h3*7.)*3.);for(int i=0;i<3;i++){if(float(i)>=ne)break;float fi=float(i);
+   vec2 e=vec2((fi-(ne-1.)*.5)*.3,.1+.09*sin(fi*2.3+sd))+.04*vec2(sin(T*.6+fi*2.),cos(T*.8+fi));float de=length(p-e);
+   c=mix(c,vec3(.03,0.,.05),smoothstep(.15,.04,de)*.75);c+=smoothstep(.045,0.,length(p-e-vec2(.025)))*.5;}}   // vage ogen
+ c+=.45*smoothstep(.07,0.,abs(d+.03))*(.5+.5*cos(6.2832*(vec3(.1,.5,.8)+T*.1+h1)));        // gloeiende rand
+ return vec4(c,al*(.75+.25*n));}
 vec4 obj(vec2 u){if(OJ.x<.01)return vec4(0.);float t=OJ.y,wp=smoothstep(.3,.8,t);vec2 q=u;
  if(OJ.z>.5){q=fract(q*(2.+wp*2.)+vec2(T*.15,T*.07))-.5;q*=1.25;}
  else{vec2 c0=mix(OJ.w>0.?vec2(-1.3,.45):vec2(1.3,-.45),vec2(0.),smoothstep(0.,.3,t));q-=c0;}
@@ -851,14 +869,14 @@ vec4 obj(vec2 u){if(OJ.x<.01)return vec4(0.);float t=OJ.y,wp=smoothstep(.3,.8,t)
  q+=wp*.35*vec2(fbm(q*2.+T*.4),fbm(q*2.-T*.4+7.))-wp*.17;
  q.y+=wp*.22*sin(q.x*6.+T*3.);
  if(abs(q.x)>.5||abs(q.y)>.5)return vec4(0.);
- return texture2D(OB,vec2(q.x+.5,.5-q.y))*OJ.x*(1.-smoothstep(.85,1.,t));}
+ return crea(q,SD.x)*OJ.x*(1.-smoothstep(.85,1.,t));}
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 /* zeldzame bezoeker (alien, hoofd, zwaard, clubding): positie, grootte, draai en smelten komen uit JS */
 vec4 vis1(vec2 u,vec4 P,float sc){if(P.w<.01)return vec4(0.);vec2 q=rot(VR.x)*(u-P.xy)/(P.z*sc);q.x*=VF.x;
  q+=VR.y*.05*vec2(sin(q.y*9.+T*2.3),cos(q.x*8.-T*1.9));
  q.y+=VR.z*(.25+.5*vn(vec2(q.x*7.+3.,T*.4)))*max(0.,.25-q.y)*1.4;   // smelten: druipt naar beneden
  if(abs(q.x)>.5||abs(q.y)>.5)return vec4(0.);
- vec4 c=texture2D(VT,vec2(q.x+.5,.5-q.y));c.rgb=hue(c.rgb,VR.w);return c*P.w;}
+ vec4 c=crea(q,SD.y);c.rgb=hue(c.rgb,VR.w);return c*P.w;}
 vec3 visit(vec2 u,vec3 c){vec4 P[3];P[0]=VP0;P[1]=VP1;P[2]=VP2;
  for(int i=2;i>=0;i--){vec4 v=vis1(u,P[i],1.),g=vis1(u,P[i],1.16);
    float au=max(0.,g.a-v.a)*VF.y;c+=au*(.5+.5*cos(6.2832*(vec3(0.,.33,.67)+T*.12+float(i)*.2)))*.9;   // gloed rond de bezoeker
@@ -999,7 +1017,7 @@ function startViz(cv,key){
     const L=g.length&&Math.random()<.7?g[Math.floor(Math.random()*g.length)][1]:OBJS;return L[Math.floor(Math.random()*L.length)];};
   const event=()=>{const x=Math.random();
     if(VZ.hyp&&x>.12){inst.ev=30+Math.random()*40;return;}
-    if(x<.3){setObj(objFor());inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
+    if(x<.3){inst.sdo=Math.random()*97+1;inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
     else if(x<.6)inst.gl=1;
     else{nextLoop();inst.fx=pickFx(Math.random);}
     inst.ev=24+Math.random()*45;};
@@ -1017,7 +1035,7 @@ function startViz(cv,key){
   const nextVis=first=>first?35+Math.random()*90:Math.min(420,45+(-Math.log(1-Math.random()))*130);
   inst.vt=nextVis(true);inst.vis=null;
   const visit=()=>{const R0=Math.random,g=wpick([['alien',4],['head',3],['blade',1.3],['club',3]]),L=VIS[g];
-    let e;do{e=L[Math.floor(R0()*L.length)];}while(e===VZ.lastVis&&L.length>1);VZ.lastVis=e;setVis(e);
+    inst.sdv=R0()*97+1;VZ.lastVis=g;
     const b=wpick(BEH[g]),a=cv.width/cv.height,side=Math.floor(R0()*4),edge=(k,o)=>{const m=.7+o;return k===0?[-a/2-m,(R0()-.5)*.8]:k===1?[a/2+m,(R0()-.5)*.8]:k===2?[(R0()-.5)*a,-.5-m]:[(R0()-.5)*a,.5+m];};
     const s=b==='peek'?.75+R0()*.3:b==='slash'?.42+R0()*.12:b==='parade'?.17+R0()*.07:.22+R0()*.18;
     const A=edge(side,s*.5),B=edge(side^1,s*.5),C=[(R0()-.5)*a*.6,(R0()-.5)*.5];
@@ -1025,7 +1043,7 @@ function startViz(cv,key){
     inst.vis={b,s,A,B,C,t:0,life,r0:(R0()-.5)*.6,spin:(R0()-.5)*(b==='orbit'?7:2.2),wob:.25+R0()*.6,hue:R0()<.3?(R0()-.5)*2.5:0,
       flip:B[0]>A[0]?-1:1,ph:R0()*6.28,mx:(R0()-.5)*a*.5,my:(R0()-.5)*.4,dirA:R0()<.5?1:-1,hit:false};};
   const visPos=(v,t)=>{const k=ez(Math.min(1,Math.max(0,t))),u=1-k;return [u*u*v.A[0]+2*u*k*v.C[0]+k*k*v.B[0],u*u*v.A[1]+2*u*k*v.C[1]+k*k*v.B[1]];};
-  const visFrame=dt=>{const v=inst.vis,Z=[0,0,0,0];if(!v){gl.uniform4f(U('VP0'),0,0,1,0);gl.uniform4f(U('VP1'),0,0,1,0);gl.uniform4f(U('VP2'),0,0,1,0);return;}
+  const visFrame=dt=>{const v=inst.vis,Z=[0,0,0,0];gl.uniform2f(U('SD'),inst.sdo||1,inst.sdv||2);if(!v){gl.uniform4f(U('VP0'),0,0,1,0);gl.uniform4f(U('VP1'),0,0,1,0);gl.uniform4f(U('VP2'),0,0,1,0);return;}
     v.t+=dt/v.life;const t=Math.min(1,v.t),T2=inst.t,fade=Math.min(1,t/.12,(1-t)/.12);let P=[Z,Z,Z],rot=v.r0,wob=v.wob,melt=0,aura=.6;
     if(v.b==='drift'){const p=visPos(v,t);P[0]=[p[0],p[1]+.03*Math.sin(T2*1.7+v.ph),v.s*(1+.06*Math.sin(T2*2.1)),fade];rot=v.r0+v.spin*t+.18*Math.sin(T2*.9+v.ph);}
     else if(v.b==='parade'){for(let i=0;i<3;i++){const ti=t-i*.07,p=visPos(v,ti),f=Math.min(1,Math.max(0,ti)/.1,Math.max(0,1-ti)/.1);
@@ -1039,7 +1057,7 @@ function startViz(cv,key){
         P[0]=[r*Math.cos(an)*cv.width/cv.height*.8,r*Math.sin(an),v.s*Math.max(.05,sh)*(1+.15*Math.sin(T2*3)),Math.min(1,t/.1)];rot=v.spin*t*2;}
     else if(v.b==='melt'){const gr=ez(Math.min(1,t/.45));P[0]=[v.mx,v.my-.06*Math.max(0,t-.5),v.s*(.25+gr*1.1),fade];melt=Math.max(0,(t-.45)/.55)*1.2;wob=v.wob+melt;rot=v.r0+.1*Math.sin(T2);}
     gl.uniform4f(U('VP0'),...P[0]);gl.uniform4f(U('VP1'),...P[1]);gl.uniform4f(U('VP2'),...P[2]);
-    gl.uniform4f(U('VR'),rot,wob,melt,v.hue*t);gl.uniform2f(U('VF'),v.flip,aura);
+    gl.uniform4f(U('VR'),rot,wob,melt,v.hue*t);gl.uniform2f(U('SD'),inst.sdo||1,inst.sdv||2);gl.uniform2f(U('VF'),v.flip,aura);
     if(v.t>=1)inst.vis=null;};
   // nabewerking per loop: sporen (soms naar binnen), kleuren uit elkaar, bol glas, en één stijl
   const pickPost=r=>{const fb=r()<.5,inw=r()<.22;
@@ -1214,7 +1232,7 @@ function vFill(on){if(window.TV)return;VZ.fill=on;const w=$('vw');if(!w)return;
       if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
   const c=$('viz');if(c&&cur){const n=c.cloneNode(false);c.replaceWith(n);requestAnimationFrame(()=>{startViz(n,cur.key);vizControls();});}
   if(on)vCalm();}
-let vCalmT=0;function vCalm(){const w=$('vw');if(!w)return;w.classList.remove('calm');clearTimeout(vCalmT);vCalmT=setTimeout(()=>{const x=$('vw');if(x)x.classList.add('calm');},3000);}
+let vCalmT=0;function vCalm(){const w=$('vw');if(!w)return;w.classList.remove('calm');clearTimeout(vCalmT);vCalmT=setTimeout(()=>{const x=$('vw');if(x)x.classList.add('calm');},7000);}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&VZ.fill)vFill(false);});
 document.addEventListener('pointerdown',e=>{if(VZ.fill&&e.target.closest&&e.target.closest('#vw'))vCalm();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VZ.fill&&!window.TV)vFill(false);});
