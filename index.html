@@ -68,7 +68,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),li
 input{flex:1;width:100%}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
-.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform;z-index:1;transition:opacity .25s,scale .25s}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
+.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform;z-index:1}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
@@ -1155,7 +1155,7 @@ function startViz(cv,key){
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
-    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?Math.max(0,Math.min(1,(98-VZ.amt)/28)):0,inst.cm,inst.cz);
+    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?(t=>t*t*(3-2*t))(Math.max(0,Math.min(1,(99-VZ.amt)/45))):0,inst.cm,inst.cz);
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     {const f=inst.fv;f[0]*=Math.exp(-dt*(inst.drag?2.2:.55));f[1]*=Math.exp(-dt*(inst.drag?2.2:.55));   // stroom dooft traag uit na loslaten
       if(Math.hypot(f[0],f[1])>.02){inst.ox-=f[0]*(cv.width/cv.height)*dt*.3/inst.zm;inst.oy-=f[1]*dt*.3/inst.zm;inst.until=Math.max(inst.until,performance.now()+500);}}
@@ -1233,12 +1233,18 @@ function startViz(cv,key){
 }
 function vizControls(){      // knoppen onder het beeld
   const vz=VZ.inst,card=$('card');if(!card)return;
-  const op=()=>{const c=$('viz'),a=VZ.amt/100,f=document.querySelector('.vwrap img.cvf');   // vloeiend: trippy komt op, de hoes krimpt en vervaagt erin
-    if(c)c.style.opacity=Math.min(1,a/.55);if(f){f.style.opacity=a>=.97?0:Math.pow(1-a,1.25).toFixed(3);f.style.scale=(1-.32*a).toFixed(3);}};op();
-  const set=v=>{VZ.amt=v;$('vA').value=v;localStorage.setItem('va',VZ.amt);op();if(vz)vz.kick();};
+  // heel vloeiend: de waarde glijdt (VZ.amt volgt VZ.amtT traag), trippy komt zacht op, de hoes krimpt en vervaagt er zacht in
+  const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  const op=()=>{const c=$('viz'),a=VZ.amt/100,f=document.querySelector('.vwrap img.cvf');
+    if(c)c.style.opacity=sm(a/.9).toFixed(3);if(f){f.style.opacity=(1-sm(a)).toFixed(3);f.style.scale=(1-.2*sm(a)).toFixed(3);}};
+  if(VZ.amtT==null)VZ.amtT=VZ.amt;op();
+  const glide=now=>{const dt=Math.min(.1,(now-(VZ.glT||now))/1000);VZ.glT=now;const d=VZ.amtT-VZ.amt;   // ~2 s van cover naar trippy, zacht uitlopend
+    if(Math.abs(d)<.15){VZ.amt=VZ.amtT;op();VZ.gl=0;VZ.glT=0;if(vz)vz.kick();return;}
+    VZ.amt+=Math.sign(d)*Math.min(Math.abs(d),Math.max(7*dt,Math.abs(d)*2.6*dt),52*dt);op();if(vz)vz.kick();VZ.gl=requestAnimationFrame(glide);};
+  const set=v=>{VZ.amtT=v;$('vA').value=v;localStorage.setItem('va',v);if(!VZ.gl)VZ.gl=requestAnimationFrame(glide);};
   $('vA').oninput=e=>set(+e.target.value);
-  $('v0').onclick=()=>set(VZ.amt>0?0:50);
-  $('v1').onclick=()=>set(VZ.amt<100?100:50);
+  $('v0').onclick=()=>set(VZ.amtT>0?0:50);
+  $('v1').onclick=()=>set(VZ.amtT<100?100:50);
   if($('vF'))$('vF').onclick=()=>vFill(true);if($('vX'))$('vX').onclick=()=>vFill(false);
   if(VZ.fill)vCalm();
 }
@@ -1927,7 +1933,7 @@ function discover(v){
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
   v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
-  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
+  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amtT??VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
