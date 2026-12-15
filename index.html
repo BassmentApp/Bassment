@@ -57,6 +57,12 @@ iframe{border:0;border-top:2px solid var(--ink);width:100%;height:120px;display:
 .btns{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;margin-top:6px}
 .round{height:50px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:.82rem;font-weight:800;text-transform:uppercase}
 .round.l{background:var(--acc)}.round:disabled{opacity:.35}.round.c.on{background:var(--ink);color:var(--bg)}.round:active{transform:translate(1px,1px)}
+.emitc{position:absolute;inset:0;pointer-events:none;display:none;overflow:hidden}.vwrap.emit .emitc{display:block}
+.emitc img{position:absolute;left:50%;top:50%;height:54%;width:auto;aspect-ratio:1;object-fit:cover;transform:translate(-50%,-50%)}
+.emitc .e{mix-blend-mode:screen;opacity:0;filter:saturate(1.7) blur(1px);animation:emitR 6s linear infinite}.emitc .e:nth-child(2){animation-delay:-2s}.emitc .e:nth-child(3){animation-delay:-4s}
+.emitc .c{outline:2px solid var(--ink)}
+@keyframes emitR{0%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:.75}100%{transform:translate(-50%,-50%) scale(3.6) rotate(28deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.emitc .e{animation:none}}
 /* Tv-modus: groot scherm, bediening met de pijltjes en OK van de afstandsbediening (body.tv) */
 body.tv{font-size:20px}body.tv main{max-width:none;padding:2.5vh 3vw;gap:2vh}
 body.tv .tabs,body.tv #view>.bar,body.tv .vctl,body.tv .stamp,body.tv .cast,body.tv .tags .tg{display:none!important}
@@ -546,7 +552,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF;uniform sampler2D CV;
+uniform vec2 R;uniform float T,B,E,MIX,ZM,SW,ROT,ZT;uniform vec4 S,FX,LY;uniform vec3 TP,CM;uniform vec2 SC,OFF,GL;uniform vec4 OJ;uniform sampler2D CV,OB;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}
@@ -655,15 +661,36 @@ vec3 frame(vec2 p){
  if(LY.y>.5){vec3 o=sc(int(LY.x+.5),rot(-T*.04+1.3)*p*1.35+vec2(.21,-.17));   // tweede laag eroverheen
   vec3 bl=LY.y<1.5?1.-(1.-c)*(1.-o):LY.y<2.5?abs(c-o):LY.y<3.5?c*o*1.8:c+o*o*.9;
   c=mix(c,bl,LY.z);}
- if(CM.x>.5){vec3 k=cov(p);
+ if(CM.x>.5&&CM.y<3.5){vec3 k=cov(p);
   if(CM.y<1.5)c=mix(c,k,.72);                // hoes vervormd, scène schemert erdoor
   else if(CM.y<2.5)c=k*(.3+1.2*c);           // hoes ingekleurd door de scène
   else c=mix(k,abs(k-c)*1.4,.55);}           // verschil: hoes en scène door elkaar
  return c;}
+/* uit de hoes: de hoes in het midden, en ringen van de hoes die naar buiten stromen en steeds meer vervormen */
+vec3 emit(vec2 u,vec3 c){float s=.27*(1.+.05*B);vec2 a=abs(u);float m=max(a.x,a.y);
+ if(m<s){vec2 q=u/s*.5+.5;return texture2D(CV,vec2(q.x,1.-q.y)).rgb;}
+ float L=log(m/s),w=fract(L*1.4-T*.35);
+ vec2 d=vec2(fbm(u*2.+T*.1),fbm(u*2.-T*.1+3.))-.5;
+ vec2 q=u/m*(.5*(.3+.7*w))+.5+d*.2*CM.z*(L+.15);
+ q=rot(L*.7*(CM.z-.6)+B*.15)*(q-.5)+.5;
+ vec3 k=texture2D(CV,vec2(mr(q.x),mr(1.-q.y))).rgb;
+ float f=clamp(exp(-L*.8)*1.25,0.,1.)*(.55+.45*(1.-w));
+ return mix(c,k*(.5+.9*c)+k*.35,f)*(m<s+.006?.2:1.);}
+/* een absurd voorwerp (emoji): vliegt binnen, draait mee, vervormt en smelt, en blaast dan een nieuwe loop op */
+vec4 obj(vec2 u){if(OJ.x<.01)return vec4(0.);float t=OJ.y,wp=smoothstep(.3,.8,t);vec2 q=u;
+ if(OJ.z>.5){q=fract(q*(2.+wp*2.)+vec2(T*.15,T*.07))-.5;q*=1.25;}
+ else{vec2 c0=mix(OJ.w>0.?vec2(-1.3,.45):vec2(1.3,-.45),vec2(0.),smoothstep(0.,.3,t));q-=c0;}
+ q=rot(T*.7*sign(OJ.w+.001)+wp*3.*sin(T*.8))*q;
+ q/=.42*(1.+.12*B)*(1.+smoothstep(.72,1.,t)*4.);
+ q+=wp*.35*vec2(fbm(q*2.+T*.4),fbm(q*2.-T*.4+7.))-wp*.17;
+ q.y+=wp*.22*sin(q.x*6.+T*3.);
+ if(abs(q.x)>.5||abs(q.y)>.5)return vec4(0.);
+ return texture2D(OB,vec2(q.x+.5,.5-q.y))*OJ.x*(1.-smoothstep(.85,1.,t));}
 vec3 hue(vec3 c,float a){const vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
 void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;
  if(TP.z>.001){vec2 d=uv-TP.xy;float k=TP.z*2.4*exp(-dot(d,d)*9.);uv=TP.xy+rot(k)*d;}   // draaikolk onder je vinger
  uv=rot(ROT)*uv;                                           // draaien met twee vingers
+ if(GL.x>.01){float sl=floor(uv.y*18.+GL.y),r=fract(sin(sl*91.7+GL.y)*4375.5);if(r<.55*GL.x)uv.x+=(r-.27)*.45*GL.x;}   // glitch: verschoven stroken
  if(FX.w>0.)uv=floor(uv*FX.w)/FX.w;                       // pixels
  if(FX.x>.5&&FX.x<1.5)uv.x=abs(uv.x);                      // spiegelen
  else if(FX.x>1.5&&FX.x<2.5)uv=abs(uv);                    // vier kanten
@@ -675,8 +702,11 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;
  float z=fract(ZT);
  vec3 c=mix(frame(p*exp2(-z)),frame(p*exp2(1.-z)),smoothstep(0.,1.,z))+hl;
  c*=.6+.7*E+.15*B;
+ if(CM.x>.5&&CM.y>3.5)c=emit(uv,c);
+ {vec4 o=obj(uv);c=mix(c,o.rgb*(1.+.4*B),o.a);}
  if(FX.y!=0.)c=hue(c,T*FX.y+B*.25*sign(FX.y));               // kleuren draaien mee
  if(FX.z>0.)c=floor(c*FX.z+.5)/FX.z;                         // posterkleuren
+ if(GL.x>.5)c=c.brg;if(GL.x>.85)c=1.-c;                      // glitch: kleuren omwisselen, flits
  gl_FragColor=vec4(c,1.);}`;
 const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: gloed'];
 const VZ={layer:0,lock:false,amt:+(localStorage.getItem('va')||80),paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
@@ -700,6 +730,19 @@ function startViz(cv,key){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.uniform1i(U('CV'),0);let covOk=false;
+  // tweede textuur: een absurd voorwerp (emoji, lokaal getekend: geen internet of CORS nodig)
+  const otex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,otex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,0]));
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
+  gl.uniform1i(U('OB'),1);gl.activeTexture(gl.TEXTURE0);
+  const setObj=e=>{const c2=document.createElement('canvas');c2.width=c2.height=256;const x=c2.getContext('2d');
+    x.font='196px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,128,140);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,otex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);};
+  // zonder CORS op de hoes: dezelfde 'uit de hoes'-modus, maar met gewone afbeeldingen die naar buiten golven
+  const vw=cv.parentElement;let ec=null;
+  if(vw&&byKey(key)&&byKey(key).cover){ec=document.createElement('div');ec.className='emitc';const u=esc(byKey(key).cover);
+    ec.innerHTML=`<img class="e" src="${u}" alt=""><img class="e" src="${u}" alt=""><img class="e" src="${u}" alt=""><img class="c" src="${u}" alt="">`;
+    ec.querySelectorAll('img').forEach(i=>i.onerror=()=>{if(ec){ec.remove();ec=null;}});vw.appendChild(ec);}
   const r0=byKey(key);if(r0&&r0.cover){const im=new Image();im.crossOrigin='anonymous';
     im.onload=()=>{try{const c2=document.createElement('canvas');c2.width=c2.height=256;c2.getContext('2d').drawImage(im,0,0,256,256);
       gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);covOk=true;inst.kick();}catch(e){}};
@@ -714,8 +757,18 @@ function startViz(cv,key){
   const pickLy=r=>{VZ.layer=r()<.35?0:1+Math.floor(r()*(LAYERS.length-1));let k;do{k=Math.floor(r()*NS);}while(k===inst.sa||k===inst.sb);inst.ly=k;};
   pickLy(rnd);
   // hoe de hoes meedoet: 0 = niet, 1 = vervormde hoes, 2 = hoes ingekleurd, 3 = verschil; plus hoe ver ze uiteenvalt
-  const pickCv=r=>{inst.cm=r()<.2?0:1+Math.floor(r()*3);inst.cz=.3+r()*.9;};
-  pickCv(rnd);
+  const pickCv=r=>{const x=r();inst.cm=x<.15?0:x<.45?4:1+Math.floor(r()*3);inst.cz=.3+r()*.9;};
+  pickCv(rnd);inst.cm=4;                     // elk nummer begint 'uit de hoes'
+  // af en toe iets geks: een absurd voorwerp, een glitch of meteen een heel nieuwe loop
+  const OBJS=['🦆','🍌','👁️','🫖','🦷','🧠','🍄','🐙','🗿','🛸','🪼','🦩','🍕','🧀','🪐','🎺','🦑','🐌','🌵','🍋','🥚','🪩','🦒','🐸','🍒','🧿','🫠','🦞','🥨','🧦','🪿','🦔','🌶️','🍩','🐊','🎈','🪲','🦄'];
+  inst.ev=8+Math.random()*14;inst.oj=null;inst.gl=0;
+  const nextLoop=()=>{inst.sT=Math.max(inst.sT,H0);};
+  const event=()=>{const x=Math.random();
+    if(x<.55){setObj(OBJS[Math.floor(Math.random()*OBJS.length)]);inst.oj={t:0,life:8+Math.random()*5,kind:Math.random()<.3?1:0,dir:Math.random()<.5?1:-1};}
+    else if(x<.78)inst.gl=1;
+    else{nextLoop();inst.fx=pickFx(Math.random);}
+    inst.ev=14+Math.random()*30;};
+  const H0=8;
   const draw=now=>{
     const dt=Math.min(.05,(now-inst.last)/1000||0.016);inst.last=now;
     let speed=1;
@@ -739,7 +792,11 @@ function startViz(cv,key){
       VZ.B*=Math.exp(-dt*4);VZ.E+=(.55-VZ.E)*.05;speed=.35;
     }
     VZ.Bs=VZ.Bs||0;VZ.Bs+=(VZ.B-VZ.Bs)*(1-Math.exp(-dt*(VZ.B>VZ.Bs?7:3)));   // afgevlakt: ademt mee, botst niet
-    if(!VZ.paused){inst.t+=dt*speed*.9;inst.sT+=dt*speed;inst.zt+=dt*speed*(.07+.05*VZ.E);}   // ongeveer elke 10 s een verdubbeling
+    if(!VZ.paused){inst.t+=dt*speed*.9;inst.sT+=dt*speed;inst.zt+=dt*speed*(.07+.05*VZ.E);}
+    if(!VZ.paused&&speed>.5&&!calm){inst.ev-=dt;if(inst.ev<=0&&!inst.oj)event();}
+    if(inst.oj){inst.oj.t+=dt*Math.max(.4,speed)/inst.oj.life;if(inst.oj.t>=1){inst.oj=null;nextLoop();inst.fx=pickFx(Math.random);}}
+    inst.gl*=Math.exp(-dt*2.2);
+    if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk);   // ongeveer elke 10 s een verdubbeling
     const L=12,H=8;                          // 8 s vast, 4 s zachte overgang naar het volgende beeld
     if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);}
     if(!inst.force)inst.mix=inst.sT<H?0:(inst.sT-H)/(L-H);
@@ -748,7 +805,8 @@ function startViz(cv,key){
     inst.tp[2]+=(inst.tpT-inst.tp[2])*Math.min(1,dt*(inst.tpT>inst.tp[2]?6:1.5));   // draaikolk komt en ebt weg
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
-    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?1:0,inst.cm,inst.cz);gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
+    gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?1:0,inst.cm,inst.cz);
+    const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
     gl.uniform2f(U('OFF'),inst.ox,inst.oy);gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
