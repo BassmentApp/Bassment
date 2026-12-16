@@ -258,7 +258,7 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 '+ {0} meer':['+ {0} more','+ {0} de plus','+ {0} weitere','+ {0} más','另外 {0} 首'],
 'Nummers':['Tracks','Morceaux','Tracks','Pistas','曲目'],
 '{0} supporters':['{0} supporters','{0} soutiens','{0} Unterstützer','{0} seguidores','{0} 位支持者'],
-'Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop':['Visuals move when you tilt your phone; shake = new loop','Les visuels bougent quand tu inclines ton téléphone ; secouer = nouvelle boucle','Die Visuals bewegen sich, wenn du dein Handy neigst; Schütteln = neuer Loop','Los visuales se mueven al inclinar el móvil; agitar = nuevo bucle','倾斜手机时画面随之移动；摇一摇 = 新循环'],
+'Beeld beweegt mee als je je gsm kantelt of beweegt (gooien = het beeld vliegt weg); schudden = nieuwe loop':['Visuals follow when you tilt or move your phone (a throw sends them flying); shake = new loop','Les visuels suivent quand tu inclines ou bouges ton téléphone (un lancer les fait s’envoler) ; secouer = nouvelle boucle','Die Visuals folgen, wenn du dein Handy neigst oder bewegst (werfen = sie fliegen weg); Schütteln = neuer Loop','Los visuales siguen al inclinar o mover el móvil (un lanzamiento los hace volar); agitar = nuevo bucle','倾斜或移动手机时画面随之移动（甩一下画面会飞走）；摇一摇 = 新循环'],
 'De iPhone vraagt één keer toestemming als je ergens in de app tikt.':['The iPhone asks for permission once when you tap anywhere in the app.','L’iPhone demande l’autorisation une fois quand tu touches l’app.','Das iPhone fragt einmal um Erlaubnis, wenn du irgendwo in die App tippst.','El iPhone pide permiso una vez cuando tocas en cualquier parte de la app.','在应用里任意点一下，iPhone 会请求一次权限。'],
 'Tik op het beeld om het te starten (de iPhone vraagt toestemming).':['Tap the visuals to start it (the iPhone asks for permission).','Touche l’image pour l’activer (l’iPhone demande l’autorisation).','Tippe auf das Bild, um es zu starten (das iPhone fragt um Erlaubnis).','Toca la imagen para activarlo (el iPhone pide permiso).','点击画面开启（iPhone 会请求权限）。'],
 'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
@@ -974,14 +974,19 @@ const LAYERS=['Laag: uit','Laag: licht','Laag: verschil','Laag: donker','Laag: g
 const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localStorage.getItem('bpm')||124),an:null,ctx:null,stream:null,buf:null,E:.6,B:0,lowAvg:0,lastBeat:0,inst:null,taps:[]};
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
-const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
+const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false,th:null,thT:0,pk:[]};
 function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(m)+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),5000);}
 function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
       if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.006;TILT.bb+=(b-TILT.bb)*.006;
       const cl=v=>Math.max(-1,Math.min(1,v));TILT.x+=(cl((g-TILT.bg)/35)-TILT.x)*.18;TILT.y+=(cl((b-TILT.bb)/35)-TILT.y)*.18;if(VZ.inst)VZ.inst.kick();});
-    addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{};if(Math.hypot(a.x||0,a.y||0,a.z||0)>16)TILT.shake=performance.now();});};
+    addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{},ax=a.x||0,ay=a.y||0,az=a.z||0,m=Math.hypot(ax,ay,az),now=performance.now();
+      // schudden = minstens 2 harde stoten in tegengestelde richting binnen 0,7 s (een worp alleen is geen schudden)
+      if(m>16){const pk=TILT.pk;while(pk.length&&now-pk[0][3]>700)pk.shift();const l=pk[pk.length-1];if(l&&(l[0]*ax+l[1]*ay+l[2]*az)<0){TILT.shake=now;pk.length=0;}else if(!l||now-l[3]>120)pk.push([ax,ay,az,now]);}
+      // gooien: de eerste stoot bepaalt de richting (het afremmen erna telt niet); 0,15 s de sterkste in dezelfde richting houden
+      const th=TILT.th;if(th&&!th.used&&now-th.t<150){if(ax*th.x+ay*th.y+az*th.z>0&&m>th.m){th.x=ax;th.y=ay;th.z=az;th.m=m;}}
+      else if(m>2.2&&now-TILT.thT>450){TILT.thT=now;TILT.th={x:ax,y:ay,z:az,m,t:now,used:false};if(VZ.inst){VZ.inst.until=Math.max(VZ.inst.until||0,now+600);VZ.inst.kick();}}});};
   const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
   if(D&&typeof D.requestPermission==='function'){if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
     D.requestPermission().then(st=>{TILT.ask=false;
@@ -990,7 +995,7 @@ function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))retur
      .catch(e=>{TILT.ask=false;dlog('kantelen: '+(e&&e.message||e));});}
   else if(D)go();}
 document.addEventListener('touchend',()=>tiltOn(),{capture:true,passive:true});document.addEventListener('click',()=>tiltOn(),true);
-const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('De iPhone vraagt één keer toestemming als je ergens in de app tikt.')}</small></span></label>`;
+const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt of beweegt (gooien = het beeld vliegt weg); schudden = nieuwe loop')}<br><small>${tx('De iPhone vraagt één keer toestemming als je ergens in de app tikt.')}</small></span></label>`;
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
 /* cover als 3D-plaat: iets kleiner, kantelt zacht mee met de gsm (TILT) en zweeft heel miniem */
 const CV3={x:0,y:0,run:0,ph:0,sp:1,t:0};
@@ -1206,6 +1211,11 @@ function startViz(cv,key){
     // gsm kantelen: het beeld schuift en draait mee; schudden = drop (nieuwe loop)
     inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*1.8);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*1.8);   // trager volgen = vloeiender
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
+    // gsm gooien/bewegen: het beeld vliegt in die richting weg (stroom) en verder weg (uitzoomen), daarna zakt het terug
+    {const th=TILT.th;if(TILT.on&&th&&!th.used&&performance.now()-th.t>=150){th.used=true;const h=Math.hypot(th.x,th.y),g=Math.min(1,(th.m-2.2)/12)*.85+.15,f=inst.fv;
+      if(h>1){f[0]+=th.x/h*g*2.6;f[1]+=th.y/h*g*2.6;const q=Math.hypot(f[0],f[1]);if(q>3){f[0]*=3/q;f[1]*=3/q;}}
+      inst.zd=Math.max(-1.1,Math.min(.6,(inst.zd||0)-g*.55*(h/(th.m||1))+th.z/(th.m||1)*g*.7));inst.until=Math.max(inst.until,performance.now()+2500);}
+      if(inst.zd){inst.zd*=Math.exp(-dt*.8);if(Math.abs(inst.zd)<.002)inst.zd=0;else inst.until=Math.max(inst.until,performance.now()+300);}}
     gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.35);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
     gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?(t=>t*t*(3-2*t))(Math.max(0,Math.min(1,(99-VZ.amt)/45))):0,inst.cm,inst.cz);
@@ -1214,7 +1224,7 @@ function startViz(cv,key){
       if(Math.hypot(f[0],f[1])>.02){inst.ox-=f[0]*(cv.width/cv.height)*dt*.3/inst.zm;inst.oy-=f[1]*dt*.3/inst.zm;inst.until=Math.max(inst.until,performance.now()+500);}}
     if(Math.abs(inst.av)>.02){inst.rot-=inst.av*.6*dt;inst.until=Math.max(inst.until,performance.now()+500);}   // in een cirkel gewreven = blijft in een cirkel draaien (tot dubbeltik)
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
-    gl.uniform2f(U('OFF'),inst.ox+inst.tx*.45/inst.zm,inst.oy-inst.ty*.45/inst.zm);{const f=inst.fv,v=Math.hypot(f[0],f[1]);inst.ft=(inst.ft||0)+dt*(1+v*2);gl.uniform4f(U('FV'),v>1e-4?f[0]/v:1,v>1e-4?f[1]/v:0,Math.min(.85,v*.4),inst.ft);}gl.uniform1f(U('ZM'),inst.zm);gl.uniform1f(U('SW'),inst.sw);
+    gl.uniform2f(U('OFF'),inst.ox+inst.tx*.45/inst.zm,inst.oy-inst.ty*.45/inst.zm);{const f=inst.fv,v=Math.hypot(f[0],f[1]);inst.ft=(inst.ft||0)+dt*(1+v*2);gl.uniform4f(U('FV'),v>1e-4?f[0]/v:1,v>1e-4?f[1]/v:0,Math.min(.85,v*.4),inst.ft);}gl.uniform1f(U('ZM'),inst.zm*Math.exp(inst.zd||0));gl.uniform1f(U('SW'),inst.sw);
     if(post){gl.bindFramebuffer(gl.FRAMEBUFFER,post.fb);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.useProgram(post.pr);const P=post.U,x=inst.px,y=inst.py;
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
@@ -1270,7 +1280,7 @@ function startViz(cv,key){
     inst.until=performance.now()+3000;inst.kick();});
   const up=e=>{ptr.delete(e.pointerId);pd=0;pa=null;pc=null;if(!ptr.size){inst.drag=false;inst.tpT=Math.max(inst.tp[2],.9);}};   // draaikolk blijft waar je losliet
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  inst.reset=()=>{inst.fv=[0,0];inst.av=0;inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.tp[2]=0;inst.sw=0;   // alles terug in het midden
+  inst.reset=()=>{inst.fv=[0,0];inst.zd=0;inst.av=0;inst.ox=inst.oy=0;inst.zm=1;inst.rot=0;inst.S=S0.slice();inst.tpT=0;inst.tp[2]=0;inst.sw=0;   // alles terug in het midden
     TILT.bg=TILT.bb=null;TILT.x=TILT.y=0;inst.tx=inst.ty=0;inst.trail=[];inst.rsT=performance.now();inst.kick();};
   cv.addEventListener('dblclick',inst.reset);
   // dubbeltik = twee korte tikken met één vinger, zonder slepen (twee vingers loslaten telt niet)
