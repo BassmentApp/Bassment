@@ -259,7 +259,7 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Nummers':['Tracks','Morceaux','Tracks','Pistas','曲目'],
 '{0} supporters':['{0} supporters','{0} soutiens','{0} Unterstützer','{0} seguidores','{0} 位支持者'],
 'Beeld beweegt mee als je je gsm kantelt of beweegt (gooien = het beeld vliegt weg); schudden = nieuwe loop':['Visuals follow when you tilt or move your phone (a throw sends them flying); shake = new loop','Les visuels suivent quand tu inclines ou bouges ton téléphone (un lancer les fait s’envoler) ; secouer = nouvelle boucle','Die Visuals folgen, wenn du dein Handy neigst oder bewegst (werfen = sie fliegen weg); Schütteln = neuer Loop','Los visuales siguen al inclinar o mover el móvil (un lanzamiento los hace volar); agitar = nuevo bucle','倾斜或移动手机时画面随之移动（甩一下画面会飞走）；摇一摇 = 新循环'],
-'De iPhone vraagt één keer toestemming als je ergens in de app tikt.':['The iPhone asks for permission once when you tap anywhere in the app.','L’iPhone demande l’autorisation une fois quand tu touches l’app.','Das iPhone fragt einmal um Erlaubnis, wenn du irgendwo in die App tippst.','El iPhone pide permiso una vez cuando tocas en cualquier parte de la app.','在应用里任意点一下，iPhone 会请求一次权限。'],
+'Vink aan: de iPhone vraagt dan één keer toestemming.':['Tick it: the iPhone then asks for permission once.','Coche : l’iPhone demande alors une fois l’autorisation.','Ankreuzen: das iPhone fragt dann einmal um Erlaubnis.','Márcalo: el iPhone pedirá permiso una vez.','勾选后，iPhone 会请求一次权限。'],
 'Tik op het beeld om het te starten (de iPhone vraagt toestemming).':['Tap the visuals to start it (the iPhone asks for permission).','Touche l’image pour l’activer (l’iPhone demande l’autorisation).','Tippe auf das Bild, um es zu starten (das iPhone fragt um Erlaubnis).','Toca la imagen para activarlo (el iPhone pide permiso).','点击画面开启（iPhone 会请求权限）。'],
 'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
 'Uitloggen':['Log out','Se déconnecter','Abmelden','Cerrar sesión','退出登录'],
@@ -998,7 +998,7 @@ const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localS
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const THROW=false;   // gooien/schuiven = beeld vliegt weg: UIT (gebruiker: haperde/glitchte)
-const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false,th:null,thT:0,pk:[]};
+const TILT={on:localStorage.getItem('tilt')==='1',x:0,y:0,bg:null,bb:null,shake:0,lis:false,th:null,thT:0,pk:[]};
 function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(m)+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),5000);}
 function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
@@ -1020,7 +1020,7 @@ function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))retur
      .catch(e=>{TILT.ask=false;dlog('kantelen: '+(e&&e.message||e));});}
   else if(D)go();}
 document.addEventListener('touchend',()=>tiltOn(),{capture:true,passive:true});document.addEventListener('click',()=>tiltOn(),true);
-const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt of beweegt (gooien = het beeld vliegt weg); schudden = nieuwe loop')}<br><small>${tx('De iPhone vraagt één keer toestemming als je ergens in de app tikt.')}</small></span></label>`;
+const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt of beweegt (gooien = het beeld vliegt weg); schudden = nieuwe loop')}<br><small>${tx('Vink aan: de iPhone vraagt dan één keer toestemming.')}</small></span></label>`;
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
 /* cover als 3D-plaat: iets kleiner, kantelt zacht mee met de gsm (TILT) en zweeft heel miniem */
 const CV3={x:0,y:0,run:0,ph:0,sp:1,t:0};
@@ -1509,7 +1509,9 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
   if(AU.cm&&!asBusy()){el.muted=false;AU.cm=false;if(AU.det&&AU.det.state!=='running')AU.det.resume().catch(()=>{});}}}));   // de iPhone hervat pas als het gesprek gedaan is: dan altijd geluid aan
 // Is er een onderbreking (gesprek, Siri)? De audiosessie (iOS 16.4+) of de stille context AU.det staat dan op 'interrupted'.
 const asBusy=()=>{const as=navigator.audioSession;return !!(as&&as.state==='interrupted');};
-const isInt=()=>asBusy()||!!(AU.det&&AU.det.state==='interrupted');
+// heeft de gsm een audiosessie (iOS 16.4+), dan geldt ALLEEN die: de stille context staat op iPhone ook zonder gesprek soms stil of 'interrupted' (na de achtergrond), en dan dacht de app ten onrechte dat je belde
+const HAS_AS=()=>!!(navigator.audioSession&&'state' in navigator.audioSession);
+const isInt=()=>HAS_AS()?asBusy():!!(AU.det&&AU.det.state==='interrupted');
 function detCheck(ev){const now=performance.now(),d=AU.det,busy=isInt();
   if(d){const L=AU.dl;AU.detAdv=!!(L&&d.state==='running'&&d.currentTime-L.ct>0.05&&now-L.t<4000);AU.dl={t:now,ct:d.currentTime};}
   if(ev&&ev.type==='statechange')dlog('verandering: '+(ev.target===d?'context':'sessie'));
@@ -1532,12 +1534,12 @@ function resumeSys(ms,n=0){setTimeout(()=>{if(!AU.sys||!AU.el||!AU.el.paused)ret
 // Aan het bellen en je opent de app of drukt op play? Dan mag er niets spelen. Elke play gaat eerst langs deze controle:
 // de stille context AU.det (of de audiosessie) staat tijdens een gesprek op 'interrupted', of zijn klok staat stil.
 // Het nummer start meteen gedempt (zodat de iPhone de tik als toestemming telt); pas als er geen gesprek is, gaat het geluid aan.
-function callProbe(){return new Promise(res=>{if(asBusy())return res(false);const d=AU.det;if(!d)return res(true);
+function callProbe(){return new Promise(res=>{if(asBusy())return res(false);if(HAS_AS())return setTimeout(()=>res(!asBusy()),300);const d=AU.det;if(!d)return res(true);
   let done=false;const fin=v=>{if(!done){done=true;res(v);}};const c0=d.currentTime;
   let p;try{p=d.state!=='running'&&d.resume?d.resume():null;}catch(e){p=null;}
-  Promise.resolve(p).catch(()=>{}).then(()=>setTimeout(()=>fin(!asBusy()&&d.state==='running'&&d.currentTime-c0>0.05),320));
-  setTimeout(()=>fin(false),1600);});}
-const callQuick=()=>!asBusy()&&(!AU.det||(AU.det.state==='running'&&AU.detAdv));
+  Promise.resolve(p).catch(()=>{}).then(()=>setTimeout(()=>fin(d.state!=='interrupted'),320));   // zonder audiosessie: alleen 'interrupted' = gesprek (een stille klok alleen is geen bewijs)
+  setTimeout(()=>fin(d.state!=='interrupted'),1600);});}
+const callQuick=()=>HAS_AS()?!asBusy():(!AU.det||(AU.det.state==='running'&&AU.detAdv));
 function callHold(el){AU.tp=performance.now();try{el.pause();}catch(e){}el.muted=false;AU.want=false;
   if(!AU.hold){AU.hold=performance.now();dlog('play tijdens gesprek: tegengehouden');toast(tx('Je bent aan het bellen. De muziek start vanzelf na het gesprek.'));holdPoll(2000);}
   auUi();msState();}
