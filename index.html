@@ -73,7 +73,7 @@ input[type=checkbox]{flex:none!important;width:26px!important;height:26px;paddin
 input[type=checkbox]:checked{background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='square'/%3E%3C/svg%3E")}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
-.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,opacity;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
+.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,opacity;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{transform:scale(1.06);inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:calc(34*var(--VH,1vh));overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:calc(100*var(--VW,1vw));height:calc(100*var(--VHd,1dvh))}
@@ -991,10 +991,8 @@ function cv3(now){const f=document.querySelector('.vwrap img.cvf');if(!f||docume
 function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.querySelector('.vwrap img.cvbg');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const R0=Math.random,sg=()=>R0()<.5?-1:1;
   if(f){CV3.ph=R0()*6.28;CV3.sp=.7+R0()*.6;if(!CV3.run){CV3.run=1;requestAnimationFrame(cv3);}}
-  if(g&&g.animate){   // achtergrond: bijna stil, alleen de kleur schuift zacht en het beeld drijft heel miniem (geen draaien)
-    const d=(28+R0()*22)*1000,h=(8+R0()*14)*sg(),x=(.6+R0()*.9)*sg(),y=(.4+R0()*.7)*sg(),b0=.66+R0()*.06,F=(hu,br,sa)=>`blur(24px) saturate(${sa}) brightness(${br}) hue-rotate(${hu}deg)`;
-    const K=[{transform:'translate(0,0) scale(1.06)',filter:F(0,b0,1.35)},{transform:`translate(${x.toFixed(2)}%,${y.toFixed(2)}%) scale(1.08)`,filter:F(h.toFixed(1),(b0+.06).toFixed(2),1.5)}];
-    g.animate(K,{duration:d,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}}
+  // achtergrond (wazige hoes) staat stil: geen beweging meer
+}
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(DESK()?3:2,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
@@ -1058,7 +1056,7 @@ function startViz(cv,key){
   // effecten bovenop de scène: spiegelen/caleidoscoop, kleuren draaien, posterkleuren, pixels; wisselen bij elke overgang
   const pickFx=r=>{const m=r()<.45?0:Math.floor(r()*3)+1;return [m,r()<.5?0:(r()-.5)*1.2,r()<.8?0:3+Math.floor(r()*4),r()<.88?0:40+Math.floor(r()*60)];};
   let seed=hv(key,8)*1e4;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
-  inst.fx=pickFx(rnd);
+  inst.fx=pickFx(rnd);inst.rsT=performance.now();   // eerste 0,7 s geen sporen/vloeien (het vorige beeld is nog leeg)
   // tweede laag eroverheen: kiest de app zelf, bij elke overgang opnieuw (soms geen)
   const pickLy=r=>{VZ.layer=r()<.35?0:1+Math.floor(r()*(LAYERS.length-1));let k;do{k=Math.floor(r()*NS);}while(k===inst.sa||k===inst.sb);inst.ly=k;};
   pickLy(rnd);
@@ -1204,8 +1202,8 @@ function startViz(cv,key){
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,inst.pz||0);
-{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55));}
+      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.25?.6:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,(inst.pz||0)*rf);
+{const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60),rf2=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55)*rf2);}
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
       gl.useProgram(pr);}
@@ -1219,7 +1217,7 @@ function startViz(cv,key){
     requestAnimationFrame(loop);
   };
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  inst.kick=()=>{if(!inst.run){inst.run=true;inst.last=performance.now();requestAnimationFrame(loop);}};
+  inst.kick=()=>{if(!inst.run){const n=performance.now();if(n-(inst.lastL||0)>250)inst.rsT=n;inst.run=true;inst.last=n;requestAnimationFrame(loop);}};   // na stilstand: oud beeld niet laten meevloeien
   // bewegen zoals in Fraktal: sleep om te verschuiven, knijp of scrol om in te zoomen
   // besturen zoals in Fraksl: één vinger vervormt (links-rechts = vorm, op-neer = kleur) en maakt een draaikolk,
   // twee vingers verschuiven, zoomen en draaien. Dubbeltik zet alles terug.
@@ -1981,7 +1979,7 @@ function discover(v){
     $('rs').onclick=()=>{if(!filter){ST.seen=[];SEEN.clear();save();}filter=null;showSeen=false;next(false);};
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
-  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
+  v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" style="transform:perspective(800px) scale(.76)" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
   <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amtT??VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
