@@ -138,7 +138,15 @@ body.tv .why{font-size:.85rem;min-height:56px}body.tv .why .wt{white-space:norma
 body.tv .btns{grid-template-columns:1fr 1.35fr 1fr;gap:calc(1.2*var(--VW,1vw))}body.tv .round{height:calc(9*var(--VH,1vh));font-size:1.3rem}
 body.tv button:focus,body.tv button:focus-visible{outline:6px solid var(--ink);outline-offset:4px;box-shadow:0 0 0 12px var(--acc);position:relative;z-index:2}
 body.tv .sheet>div{max-width:900px;font-size:1rem}body.tv .ckgrid{grid-template-columns:1fr 1fr 1fr}
-body.tv .tvhint{display:block}.tvhint{display:none;font-family:var(--mono);font-size:.8rem;text-transform:uppercase;color:var(--muted);text-align:center}
+body.tv .tvhint{display:block}.tvcode{margin-top:6px;color:var(--ink)}.tvcode b{background:var(--acc);padding:0 .4em;letter-spacing:.15em}
+.rmt{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(var(--SAT,0px) + 14px) 18px calc(var(--SAB,0px) + 18px);overflow:auto;text-align:center}
+.rmh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:.75rem;text-transform:uppercase;text-align:left}
+.rmc{width:min(calc(72*var(--VW,1vw)),calc(36*var(--VH,1vh)));aspect-ratio:1;border:2px solid var(--ink);background:#111;flex:none}.rmc img{width:100%;height:100%;object-fit:cover;display:block}
+.rmt h2{margin:4px 0 0;font-family:var(--disp);font-size:1.4rem;line-height:1.15}.rmt p{margin:0}
+.rmp{width:100%;max-width:440px;height:8px;border:2px solid var(--ink);flex:none}.rmp i{display:block;height:100%;background:var(--ink);width:0}
+.rms{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;color:var(--muted);min-height:2.4em}
+.rmk{display:flex;gap:10px;width:100%;max-width:440px}.rmb{flex:1;min-height:60px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-family:var(--mono);font-weight:700;text-transform:uppercase;font-size:.95rem;border-radius:0}
+.rmpp{background:var(--acc)}.rml.on{background:var(--ink);color:var(--acc)}.rmx{flex:none;min-height:40px;padding:0 12px;background:var(--ink);color:var(--acc);font-size:.75rem}.tvhint{display:none;font-family:var(--mono);font-size:.8rem;text-transform:uppercase;color:var(--muted);text-align:center}
 /* even niets aangeraakt: alleen het beeld en de titel, zoals een radio met beeld */
 body.tv.idle .btns,body.tv.idle .why,body.tv.idle .tvhint,body.tv.idle header{opacity:0;transition:opacity .8s}
 body.tv .btns,body.tv .why,body.tv header{transition:opacity .3s}
@@ -322,6 +330,26 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'normaal':['normal','normal','normal','normal','正常'],
 '{0} · orig. {1}':['{0} · orig. {1}','{0} · orig. {1}','{0} · orig. {1}','{0} · orig. {1}','{0} · 原 {1}'],
 'Naar tv of speaker (AirPlay)':['To TV or speaker (AirPlay)','Vers la TV ou une enceinte (AirPlay)','Auf TV oder Lautsprecher (AirPlay)','A la TV o altavoz (AirPlay)','投到电视或音箱（AirPlay）'],
+'Naar je tv':['To your TV','Vers ta télé','Auf deinen Fernseher','A tu tele','投到电视'],
+'Smart-tv (Samsung, LG, Android TV): je gsm wordt de afstandsbediening':['Smart TV (Samsung, LG, Android TV): your phone becomes the remote','Smart TV (Samsung, LG, Android TV) : ton téléphone devient la télécommande','Smart-TV (Samsung, LG, Android TV): dein Handy wird zur Fernbedienung','Smart TV (Samsung, LG, Android TV): tu móvil se convierte en el mando','智能电视（三星、LG、Android TV）：手机变成遥控器'],
+'1. Open de internetbrowser op je tv.':['1. Open the web browser on your TV.','1. Ouvre le navigateur internet de ta télé.','1. Öffne den Internetbrowser auf deinem Fernseher.','1. Abre el navegador de internet de tu tele.','1. 打开电视上的浏览器。'],
+'2. Ga naar {0}':['2. Go to {0}','2. Va sur {0}','2. Gehe zu {0}','2. Ve a {0}','2. 打开 {0}'],
+'3. Typ hier de code die op je tv staat:':['3. Type the code shown on your TV here:','3. Tape ici le code affiché sur ta télé :','3. Gib hier den Code von deinem Fernseher ein:','3. Escribe aquí el código que aparece en tu tele:','3. 在这里输入电视上显示的代码：'],
+'Verbind':['Connect','Connecter','Verbinden','Conectar','连接'],
+'AirPlay of Cast (alleen geluid)':['AirPlay or Cast (sound only)','AirPlay ou Cast (son seulement)','AirPlay oder Cast (nur Ton)','AirPlay o Cast (solo sonido)','AirPlay 或投放（仅声音）'],
+'Gsm als afstandsbediening':['Phone as remote','Téléphone comme télécommande','Handy als Fernbedienung','Móvil como mando','手机当遥控器'],
+'Gsm verbonden als afstandsbediening':['Phone connected as remote','Téléphone connecté comme télécommande','Handy als Fernbedienung verbunden','Móvil conectado como mando','手机已连接为遥控器'],
+'Speelt nu verder op je gsm':['Now playing on your phone','Continue sur ton téléphone','Spielt jetzt auf deinem Handy weiter','Sigue sonando en tu móvil','现在在手机上继续播放'],
+'Die code klopt niet: 6 tekens, zoals op je tv.':['That code is wrong: 6 characters, as on your TV.','Ce code est incorrect : 6 caractères, comme sur ta télé.','Der Code stimmt nicht: 6 Zeichen, wie auf dem Fernseher.','Ese código no es correcto: 6 caracteres, como en tu tele.','代码不对：6 个字符，和电视上一样。'],
+'Afstandsbediening':['Remote','Télécommande','Fernbedienung','Mando','遥控器'],
+'Terug naar gsm':['Back to phone','Retour au téléphone','Zurück zum Handy','Volver al móvil','回到手机'],
+'Zachter':['Quieter','Moins fort','Leiser','Más bajo','小声'],
+'Luider':['Louder','Plus fort','Lauter','Más alto','大声'],
+'Kan de tv niet bereiken. Controleer je internet.':['Can’t reach the TV. Check your internet.','Impossible de joindre la télé. Vérifie ton internet.','Fernseher nicht erreichbar. Prüfe dein Internet.','No se puede llegar a la tele. Revisa tu internet.','连不上电视。请检查网络。'],
+'Geen antwoord van de tv. Staat Bassment open op de tv met code {0}?':['No answer from the TV. Is Bassment open on the TV with code {0}?','Pas de réponse de la télé. Bassment est-il ouvert sur la télé avec le code {0} ?','Keine Antwort vom Fernseher. Ist Bassment dort mit Code {0} offen?','La tele no responde. ¿Está Bassment abierto en la tele con el código {0}?','电视没有回应。电视上是否打开了 Bassment，代码为 {0}？'],
+'Verbinden met je tv…':['Connecting to your TV…','Connexion à ta télé…','Verbinde mit deinem Fernseher…','Conectando con tu tele…','正在连接电视…'],
+'Druk één keer op OK op de afstandsbediening van je tv om het geluid te starten.':['Press OK once on your TV remote to start the sound.','Appuie une fois sur OK sur la télécommande de ta télé pour lancer le son.','Drücke einmal OK auf der TV-Fernbedienung, um den Ton zu starten.','Pulsa OK una vez en el mando de tu tele para empezar el sonido.','在电视遥控器上按一次 OK 开始播放声音。'],
+'Verbonden met je tv':['Connected to your TV','Connecté à ta télé','Mit deinem Fernseher verbunden','Conectado a tu tele','已连接电视'],
 'Tv-modus uit':['Turn off TV mode','Désactiver le mode TV','TV-Modus aus','Desactivar modo TV','关闭电视模式'],
 'Tv-modus: groot scherm, bediening met de afstandsbediening':['TV mode: big screen, control with the remote','Mode TV : grand écran, contrôle avec la télécommande','TV-Modus: großer Bildschirm, Steuerung mit der Fernbedienung','Modo TV: pantalla grande, control con el mando','电视模式：大屏幕，用遥控器操作'],
 'Op je tv: open de browser en ga naar {0}':['On your TV: open the browser and go to {0}','Sur ta TV : ouvre le navigateur et va sur {0}','Auf deinem TV: Browser öffnen und {0} aufrufen','En tu TV: abre el navegador y ve a {0}','在电视上：打开浏览器访问 {0}'],
@@ -1559,7 +1587,7 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
   if(performance.now()-(AU.seekT||0)<3000&&AU.want){dlog('pauze tijdens spoelen: genegeerd');return;}
   if(!AU.want){dlog('pauze (door jou)');return;}
   AU.want=false;AU.sys=performance.now()-(AU.devX||-1e9)>15000;AU.sysT=performance.now();dlog('pauze door de gsm'+(AU.sys?'':' (toestel wisselde, blijft stil)'));}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(el===AU.el&&el.src!==SILENT){dlog('speelt');
+[AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(window.RM&&RM.on){try{el.pause();}catch(e){}return;}if(el===AU.el&&el.src!==SILENT){dlog('speelt');
   // de iPhone zet de muziek na het gesprek zelf terug aan: dan weer 'willen spelen', en onze demping weg (als het gesprek echt voorbij is)
   if(AU.sys&&!AU.want&&!AU.hold){AU.want=true;AU.sys=false;dlog('iPhone hervat zelf');}
   if(!asBusy()&&AU.call&&!(AU.det&&AU.det.state==='interrupted')){AU.call=false;AU.callEnd=performance.now();dlog('onderbreking voorbij (iPhone hervat)');}
@@ -1704,9 +1732,9 @@ function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(A
 function playerArea(){           // altijd onze eigen speler; zonder afspeellink: uitleg en een knop naar de pagina
   const box=$('plbox');if(!box||!cur)return;
   if(hasStream(cur)){
-    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><button class="bpmb" id="pb" aria-expanded="false" aria-controls="tempo"></button></div></div>${CAST_OK?`<button class="cast" id="cast" aria-label="${tx('Naar tv of speaker (AirPlay)')}" title="${tx('Naar tv of speaker (AirPlay)')}">${ICO_TV}</button>`:''}${volHtml()}</div><div class="tempo" id="tempo" ${TEMPO_OPEN?'':'hidden'}></div>`;
+    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><button class="bpmb" id="pb" aria-expanded="false" aria-controls="tempo"></button></div></div>${!TV?`<button class="cast" id="cast" aria-label="${tx('Naar je tv')}" title="${tx('Naar je tv')}">${ICO_TV}</button>`:''}${volHtml()}</div><div class="tempo" id="tempo" ${TEMPO_OPEN?'':'hidden'}></div>`;
     auLoad(cur);
-    $('pp').onclick=auToggle;if($('cast'))$('cast').onclick=castPick;
+    $('pp').onclick=auToggle;if($('cast'))$('cast').onclick=castSheet;
     const ps=$('ps');ps.oninput=()=>{AU.seeking=true;const el=AU.el;if(el&&el.duration)$('pt').textContent=fmtT(ps.value/1000*el.duration)+' / '+fmtT(el.duration);};
     ps.onchange=()=>{AU.seeking=false;const el=AU.el;if(el&&el.duration)el.currentTime=ps.value/1000*el.duration;};
     auUi();
@@ -2147,7 +2175,7 @@ function discover(v){
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button>${dxHtml(cur)}</div>
   <div id="plbox"></div></div>
-  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l${isLiked(cur.key)?' on':''}" id="bL" aria-label="${tx('Bewaar')}">${isLiked(cur.key)?'★ '+tx('Bewaard'):'♥ '+tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}<button class="tvx" id="tvX">✕ ${tx('Tv-modus uit')}</button></div>`;
+  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l${isLiked(cur.key)?' on':''}" id="bL" aria-label="${tx('Bewaar')}">${isLiked(cur.key)?'★ '+tx('Bewaard'):'♥ '+tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}<button class="tvx" id="tvX">✕ ${tx('Tv-modus uit')}</button>${TV?`<div class="tvcode">${tx('Gsm als afstandsbediening')}: <b>${rmTvCode()}</b></div>`:''}</div>`;
   if(DESK()){const bt=v.querySelector('.btns');if(bt)$('card').appendChild(bt);}   // pc: knoppen in de rechterkolom
   wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
@@ -2624,7 +2652,7 @@ var TV=/[?&#]tv\b/.test(location.search+location.hash)||(localStorage.getItem('t
 document.body.classList.toggle('tv',TV);
 function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);deskZoom();document.body.classList.remove('idle');
   if(!on&&/[?&#]tv\b/.test(location.search+location.hash))history.replaceState(null,'',location.pathname);
-  if(on)tab='d';render();}
+  if(on){tab='d';rmTv();}render();}
 const tvBox=()=>TOUCHDEV?'':`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tv2" style="width:auto;flex:none" ${TV?'checked':''}> <span>${tx('Tv-modus: groot scherm, bediening met de afstandsbediening')}<br><small>${tx('Op je tv: open de browser en ga naar {0}',location.host+location.pathname+'?tv')}</small></span></label>`;
 const TVSEL='#bB,#pp,#pb,#tmi,#tpl,#t0,#bL,#bS,#why,#tvX';
 let tvLast='pp',tvIdleT=0;
@@ -2672,6 +2700,72 @@ function castPick(){const el=AU.el||AU.b;dlog('naar tv/speaker gevraagd');
   try{if(el.webkitShowPlaybackTargetPicker)return el.webkitShowPlaybackTargetPicker();
     if(el.remote)el.remote.prompt().catch(e=>dlog('cast lukt niet: '+(e&&e.name||e)));}catch(e){dlog('cast lukt niet: '+(e&&e.name||e));}}
 [['D','d'],['G','g'],['S','s'],['M','m'],['B','b']].forEach(x=>$('t'+x[0]).onclick=()=>{if(GAME.open)gameClose(true);go(x[1]);});
+/* ===== Gsm als afstandsbediening voor Bassment op een smart-tv (Samsung, LG...) =====
+   De tv toont een code; de gsm typt die in. Berichten lopen via Firebase Realtime Database (REST + EventSource, geen SDK):
+   rooms/<code>/cmd = opdracht van de gsm, rooms/<code>/st = wat de tv speelt. Muziek en beeld spelen op de tv zelf. */
+const RM_DB='https://bassment-6a322-default-rtdb.firebaseio.com',RM_AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+var RM={on:false,code:'',es:null,st:null,rx:0,seen:'',peer:0,sig:'',sent:0,tv:0};
+const rmU=(c,p)=>RM_DB+'/rooms/'+c+'/'+p+'.json';
+function rmPut(c,p,o){return fetch(rmU(c,p),{method:'PUT',body:JSON.stringify(o)}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r;}).catch(e=>{dlog('tv-verbinding: '+(e&&e.message||e));throw e;});}
+function rmListen(c,p,cb){if(RM.es)try{RM.es.close();}catch(e){}RM.es=null;if(!window.EventSource)return;const es=RM.es=new EventSource(rmU(c,p));
+  const h=e=>{try{const d=JSON.parse(e.data);if(d&&d.path==='/')cb(d.data);}catch(_){}};es.addEventListener('put',h);es.addEventListener('patch',h);}
+function rmTvCode(){let c=localStorage.getItem('tvcode')||'';if(!/^[A-Z2-9]{6}$/.test(c)){c='';for(let i=0;i<6;i++)c+=RM_AB[Math.floor(Math.random()*RM_AB.length)];localStorage.setItem('tvcode',c);}return c;}
+function rmTv(){if(!TV||RM.tv)return;RM.tv=1;const c=RM.code=rmTvCode();let first=true;
+  rmListen(c,'cmd',d=>{if(first){first=false;RM.seen=d&&d.n||'';return;}if(!d||!d.n||d.n===RM.seen)return;RM.seen=d.n;rmDo(d);});   // eerste bericht = oude stand, niet uitvoeren
+  setInterval(rmTvSync,1000);}
+function rmDo(d){const c=d.c,isNew=!RM.peer||Date.now()-RM.peer>600000;RM.peer=Date.now();RM.sig='';
+  if(c==='hello'){if(isNew)toast(tx('Gsm verbonden als afstandsbediening'));return;}
+  if(c==='play'){AU.want=true;auToggle();}else if(c==='next')next();else if(c==='prev')prevTrack(true);
+  else if(c==='save'){const r=AU.r||cur;if(r&&!isLiked(r.key)){if(cur&&cur.key===r.key)saveDig(cur);else commit(r);}}
+  else if(c==='vol')volSet((typeof VOL==='number'?VOL:1)+(d.v||0)*.1);
+  else if(c==='stop'){AU.want=false;const el=AU.el;if(el&&!el.paused)el.pause();toast(tx('Speelt nu verder op je gsm'));}
+  dlog('afstandsbediening: '+c);}
+function rmTvSync(){if(!RM.peer||Date.now()-RM.peer>900000)return;const r=AU.r,el=AU.el,now=Date.now();
+  const st={k:r?r.key:'',title:r?tname(r):'',artist:r?r.artist||'':'',cover:r?r.cover||'':'',playing:!!(el&&!el.paused),saved:!!(r&&isLiked(r.key)),
+    pos:el?Math.round(el.currentTime*10)/10:0,dur:el&&isFinite(el.duration)?Math.round(el.duration):0,lock:!AU.unlocked};
+  const sig=[st.k,st.playing,st.saved,st.lock].join('|');
+  if(sig!==RM.sig||now-RM.sent>5000){RM.sig=sig;RM.sent=now;rmPut(RM.code,'st',st).catch(()=>{});}}
+// gsm-kant
+function castSheet(){const u=location.host+location.pathname.replace(/index\.html$/,'')+'?tv';
+  $('sb').innerHTML=`<h3 style="margin:0 0 8px">${tx('Naar je tv')}</h3>
+  <p class="note"><b>${tx('Smart-tv (Samsung, LG, Android TV): je gsm wordt de afstandsbediening')}</b></p>
+  <p class="note">${tx('1. Open de internetbrowser op je tv.')}<br>${tx('2. Ga naar {0}',`<b>${esc(u)}</b>`)}<br>${tx('3. Typ hier de code die op je tv staat:')}</p>
+  <input id="rmIn" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(localStorage.getItem('rmc')||'')}" style="font-size:1.6rem;letter-spacing:.3em;text-transform:uppercase;width:100%;box-sizing:border-box">
+  <button class="opt main" id="rmGo"><b>${tx('Verbind')}</b></button>${CAST_OK?`<button class="opt" id="rmAp"><b>${tx('AirPlay of Cast (alleen geluid)')}</b></button>`:''}`;
+  $('rmGo').onclick=()=>{const v=$('rmIn').value;closeSheet();rmConnect(v);};$('rmIn').onkeydown=e=>{if(e.key==='Enter')$('rmGo').click();};
+  if($('rmAp'))$('rmAp').onclick=()=>{closeSheet();castPick();};
+  $('sheet').classList.add('open');}
+function rmConnect(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z2-9]{6}$/.test(code)){toast(tx('Die code klopt niet: 6 tekens, zoals op je tv.'));return;}
+  RM.on=true;RM.code=code;RM.st=null;RM.bad=0;localStorage.setItem('rmc',code);
+  AU.want=false;const el=AU.el;if(el&&!el.paused)el.pause();if(GAME.open)gameClose(true);
+  rmUi();rmListen(code,'st',d=>{if(!d||!RM.on)return;RM.st=d;RM.rx=Date.now();RM.bad=0;rmUi();});
+  rmSend('hello');clearInterval(RM.hi);RM.hi=setInterval(()=>{if(RM.on)rmSend('hello',0,true);},60000);
+  clearTimeout(RM.to);RM.to=setTimeout(()=>{if(RM.on&&!RM.st){RM.bad=RM.bad||1;rmUi();}},9000);}
+function rmSend(c,v,quiet){return rmPut(RM.code,'cmd',{c,v:v||0,n:Math.random().toString(36).slice(2,10)}).catch(()=>{if(!quiet){RM.bad=2;rmUi();}});}
+function rmStop(){if(!RM.on)return;rmSend('stop',0,true);RM.on=false;clearInterval(RM.hi);clearInterval(RM.pi);clearTimeout(RM.to);if(RM.es)try{RM.es.close();}catch(e){}RM.es=null;
+  const o=$('rmt');if(o)o.remove();const s=RM.st,r=s&&s.k&&byKey(s.k);AU.want=true;
+  if(r&&hasStream(r)){cur=r;const t=(s.pos||0)+(s.playing?(Date.now()-RM.rx)/1000:0);if(t>3)AU.resumeAt={k:r.key,t};AU.key=null;go('d');if(AU.key!==r.key){AU.key=null;auLoad(r);}}
+  else go('d');toast(tx('Speelt nu verder op je gsm'));}
+function rmUi(){let o=$('rmt');if(!RM.on){if(o)o.remove();return;}
+  if(!o){o=document.createElement('div');o.id='rmt';o.className='rmt';document.body.appendChild(o);
+    o.innerHTML=`<div class="rmh"><span>${tx('Afstandsbediening')} · <b>${esc(RM.code)}</b></span><button class="rmb rmx" id="rmX">‹ ${tx('Terug naar gsm')}</button></div>
+    <div class="rmc"><img id="rmI" alt="" onerror="this.style.visibility='hidden'"></div><h2 id="rmT"></h2><p id="rmA"></p><div class="rmp"><i id="rmP"></i></div><p class="rms" id="rmS"></p>
+    <div class="rmk"><button class="rmb" id="rmB">‹ ${tx('Terug')}</button><button class="rmb rmpp" id="rmPP"></button><button class="rmb" id="rmN">${tx('Skip')} ›</button></div>
+    <div class="rmk"><button class="rmb" id="rmV0" aria-label="${tx('Zachter')}">−</button><button class="rmb rml" id="rmL"></button><button class="rmb" id="rmV1" aria-label="${tx('Luider')}">+</button></div>`;
+    $('rmX').onclick=rmStop;$('rmB').onclick=()=>rmSend('prev');$('rmN').onclick=()=>rmSend('next');$('rmV0').onclick=()=>rmSend('vol',-1);$('rmV1').onclick=()=>rmSend('vol',1);
+    $('rmPP').onclick=()=>{if(RM.st){RM.st.playing=!RM.st.playing;RM.st.pos=rmPos();RM.rx=Date.now();rmUi();}rmSend('play');};
+    $('rmL').onclick=()=>{const s=RM.st;if(!s)return;rmSend('save');const r=byKey(s.k);if(r&&!isLiked(r.key))commit(r);s.saved=true;rmUi();};
+    clearInterval(RM.pi);RM.pi=setInterval(rmProg,500);}
+  const s=RM.st;$('rmT').textContent=s?s.title||'':'';$('rmA').textContent=s?s.artist||'':'';
+  const im=$('rmI');if(s&&s.cover&&im.dataset.s!==s.cover){im.dataset.s=s.cover;im.style.visibility='';im.src=s.cover;}
+  $('rmPP').innerHTML=ico(!!(s&&s.playing),26);
+  const sv=!!(s&&(s.saved||isLiked(s.k)));const L=$('rmL');L.classList.toggle('on',sv);L.textContent=sv?'★ '+tx('Bewaard'):'♥ '+tx('Bewaar');
+  $('rmS').textContent=RM.bad===2?tx('Kan de tv niet bereiken. Controleer je internet.'):!s?(RM.bad?tx('Geen antwoord van de tv. Staat Bassment open op de tv met code {0}?',RM.code):tx('Verbinden met je tv…')):s.lock?tx('Druk één keer op OK op de afstandsbediening van je tv om het geluid te starten.'):tx('Verbonden met je tv');
+  rmProg();}
+const rmPos=()=>{const s=RM.st;if(!s)return 0;return Math.min(s.dur||1e9,(s.pos||0)+(s.playing?(Date.now()-RM.rx)/1000:0));};
+function rmProg(){const i=$('rmP'),s=RM.st;if(!i)return;i.style.width=(s&&s.dur?Math.min(100,rmPos()/s.dur*100):0).toFixed(1)+'%';
+  if(s&&RM.rx&&Date.now()-RM.rx>20000&&RM.bad!==1){RM.bad=1;RM.st=null;rmUi();}}   // tv zwijgt: waarschijnlijk dicht
+if(TV)setTimeout(rmTv,1500);
 staticUi();
 if(window.MediaMetadata)try{mediaSession({key:'',title:'Bassment',artist:'',label:'Bassment'});navigator.mediaSession.playbackState='none';}catch(e){}
 spInit();
