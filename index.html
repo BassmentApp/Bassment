@@ -126,6 +126,11 @@ body.tv .tvhint{display:block}.tvhint{display:none;font-family:var(--mono);font-
 /* even niets aangeraakt: alleen het beeld en de titel, zoals een radio met beeld */
 body.tv.idle .btns,body.tv.idle .why,body.tv.idle .tvhint,body.tv.idle header{opacity:0;transition:opacity .8s}
 body.tv .btns,body.tv .why,body.tv header{transition:opacity .3s}
+.vol{display:none;flex:none;align-items:center;gap:6px;width:150px}.vol input[type=range]{height:26px;width:100%}
+.vol input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ink) var(--vp,100%),rgba(0,0,0,.22) var(--vp,100%))}
+.vol input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6px}.vol input[type=range]::-moz-range-thumb{width:13px;height:13px}
+.vmb{flex:none;width:34px;height:34px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;display:grid;place-items:center;padding:0;cursor:pointer}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){body:not(.tv) .vol{display:flex}}
 .cast{flex:none;width:40px;height:40px;border:2px solid var(--ink);background:var(--bg);border-radius:0;display:grid;place-items:center;padding:0}
 /* Ontdek: alles past op het scherm, zonder scrollbalk; het beeld bovenaan krimpt mee */
 main:has(#card) #view{overflow:hidden;gap:10px}
@@ -398,6 +403,8 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'echte beat':['real beat','vrai beat','echter Beat','beat real','真实节拍'],
 'Muziek verder spelen':['Resume music','Reprendre la musique','Musik fortsetzen','Seguir la música','继续播放'],
 'Muziek pauzeren':['Pause music','Mettre la musique en pause','Musik pausieren','Pausar la música','暂停音乐'],
+'Volume':['Volume','Volume','Lautstärke','Volumen','音量'],
+'Geluid aan/uit':['Sound on/off','Son activé/coupé','Ton an/aus','Sonido sí/no','声音开/关'],
 'Spoelen':['Seek','Avancer','Spulen','Avanzar','拖动进度'],
 'Nog niet te beluisteren: de zoeker haalt de muziek binnenkort op.':['Not playable yet: the crawler will fetch the music soon.','Pas encore écoutable : le robot récupère la musique bientôt.','Noch nicht abspielbar: der Crawler holt die Musik bald.','Aún no se puede escuchar: el buscador traerá la música pronto.','暂时无法播放：爬虫很快会抓取音乐。'],
 'Vertrouwd':['Familiar','Familier','Vertraut','Familiar','熟悉'],
@@ -1393,7 +1400,17 @@ document.addEventListener('wheel',e=>{const t=e.target.closest&&e.target.closest
    echte beat (WebAudio). Mag dat niet, dan speelt hij gewoon af en is de beat nagebootst. Lukt afspelen helemaal
    niet (link verlopen), dan valt hij terug op de speler van Bandcamp zelf. Nooit een toestemmingsvraag. */
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+/* pc: volume-schuif rechts in de speler (op gsm/tv verborgen: daar regel je het volume met de knoppen) */
+let VOL=(()=>{const v=parseFloat(localStorage.getItem('vol'));return isFinite(v)?Math.max(0,Math.min(1,v)):1;})(),VOL0=VOL||1;
+const volIco=v=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>${v<=0?'<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>':`<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2"/>${v>.5?'<path d="M18 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="2"/>':''}`}</svg>`;
+const volHtml=()=>`<div class="vol"><button class="vmb" id="vm" aria-label="${tx('Geluid aan/uit')}" title="${tx('Geluid aan/uit')}">${volIco(VOL)}</button><input type="range" id="pv" min="0" max="100" step="1" value="${Math.round(VOL*100)}" aria-label="${tx('Volume')}" title="${tx('Volume')}"></div>`;
+function volSet(v,keep){VOL=Math.max(0,Math.min(1,v));if(VOL>0)VOL0=VOL;[AU.a,AU.b].forEach(e=>{if(e)e.volume=VOL*VOL;});   // kwadratisch: klinkt natuurlijker
+  if(!keep)localStorage.setItem('vol',String(VOL));const b=$('vm');if(b)b.innerHTML=volIco(VOL);const r=$('pv');if(r&&+r.value!==Math.round(VOL*100))r.value=Math.round(VOL*100);
+  if(r)r.style.setProperty('--vp',Math.round(VOL*100)+'%');}
+function volWire(){const r=$('pv'),b=$('vm');if(!r)return;r.oninput=()=>volSet(r.value/100);if(b)b.onclick=()=>volSet(VOL>0?0:VOL0);
+  r.addEventListener('wheel',e=>{e.preventDefault();volSet(VOL+(e.deltaY<0?.05:-.05));},{passive:false});volSet(VOL,true);}
 const AU={a:new Audio(),b:new Audio(),el:null,key:null,ctx:null,an:null,buf:null,real:false,want:true,unlocked:false,fail:{},nocors:{},hist:[],sys:false,call:false,tp:0};
+AU.a.volume=AU.b.volume=VOL*VOL;
 AU.a.crossOrigin='anonymous';AU.a.preload='auto';AU.b.preload='auto';
 // werkt de afspeellink nog? Bandcamp zet de vervaldatum in de link (token=<tijd>_...), anders: een dag na ophalen
 const streamOk=r=>{if(!r||!r.stream||r.source==='mixcloud')return false;if(r.source==='audius'||r.source==='archive')return true;
@@ -1652,13 +1669,13 @@ function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(A
 function playerArea(){           // altijd onze eigen speler; zonder afspeellink: uitleg en een knop naar de pagina
   const box=$('plbox');if(!box||!cur)return;
   if(hasStream(cur)){
-    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><button class="bpmb" id="pb" aria-expanded="false" aria-controls="tempo"></button></div></div>${CAST_OK?`<button class="cast" id="cast" aria-label="${tx('Naar tv of speaker (AirPlay)')}" title="${tx('Naar tv of speaker (AirPlay)')}">${ICO_TV}</button>`:''}</div><div class="tempo" id="tempo" ${TEMPO_OPEN?'':'hidden'}></div>`;
+    box.innerHTML=`<div class="pl"><button class="pp" id="pp" aria-label="${tx('Afspelen')}">${ico(false)}</button><div class="pmid"><input type="range" id="ps" min="0" max="1000" value="0" aria-label="${tx('Spoelen')}"><div class="pinfo"><span id="pt">0:00</span><button class="bpmb" id="pb" aria-expanded="false" aria-controls="tempo"></button></div></div>${CAST_OK?`<button class="cast" id="cast" aria-label="${tx('Naar tv of speaker (AirPlay)')}" title="${tx('Naar tv of speaker (AirPlay)')}">${ICO_TV}</button>`:''}${volHtml()}</div><div class="tempo" id="tempo" ${TEMPO_OPEN?'':'hidden'}></div>`;
     auLoad(cur);
     $('pp').onclick=auToggle;if($('cast'))$('cast').onclick=castPick;
     const ps=$('ps');ps.oninput=()=>{AU.seeking=true;const el=AU.el;if(el&&el.duration)$('pt').textContent=fmtT(ps.value/1000*el.duration)+' / '+fmtT(el.duration);};
     ps.onchange=()=>{AU.seeking=false;const el=AU.el;if(el&&el.duration)el.currentTime=ps.value/1000*el.duration;};
     auUi();
-    tempoUi();
+    tempoUi();volWire();
   }else{
     if(AU.el&&!AU.el.paused&&AU.key!==cur.key){const e=AU.el;AU.el=null;AU.key=null;e.pause();npUi();}
     box.innerHTML=`<div class="pl nopl"><span>${tx('Nog niet te beluisteren: de zoeker haalt de muziek binnenkort op.')}</span><button class="lnk" id="po">${esc(srcName(cur))} ↗</button></div>`;
