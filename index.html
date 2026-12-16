@@ -277,7 +277,7 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Bijgewerkt van een ander toestel':['Updated from another device','Mis à jour depuis un autre appareil','Von einem anderen Gerät aktualisiert','Actualizado desde otro dispositivo','已从其他设备更新'],
 'Met een account staan je bewaarde nummers, je mand en je smaak op al je toestellen: gsm, tv en computer.':['With an account, your saved tracks, cart and taste are on all your devices: phone, TV and computer.','Avec un compte, tes morceaux gardés, ton panier et tes goûts sont sur tous tes appareils : téléphone, TV et ordinateur.','Mit einem Konto sind deine gemerkten Tracks, dein Warenkorb und dein Geschmack auf all deinen Geräten: Handy, TV und Computer.','Con una cuenta, tus pistas guardadas, tu carrito y tus gustos están en todos tus dispositivos: móvil, TV y ordenador.','有了账户，你收藏的曲目、购物车和口味会同步到所有设备：手机、电视和电脑。'],
 'Log in en je bewaarde nummers staan op al je toestellen.':['Log in and your saved tracks are on all your devices.','Connecte-toi et tes morceaux gardés sont sur tous tes appareils.','Melde dich an und deine gemerkten Tracks sind auf all deinen Geräten.','Inicia sesión y tus pistas guardadas estarán en todos tus dispositivos.','登录后，你收藏的曲目会同步到所有设备。'],
-'Log in met Google of e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.':['Log in with Google or email. Your saved tracks, cart and taste will then be on all your devices.','Connecte-toi avec Google ou par e-mail. Tes morceaux, ton panier et tes goûts seront sur tous tes appareils.','Melde dich mit Google oder E-Mail an. Deine Tracks, dein Warenkorb und dein Geschmack sind dann auf all deinen Geräten.','Inicia sesión con Google o correo. Tus pistas, carrito y gustos estarán en todos tus dispositivos.','使用 Google 或邮箱登录，你的曲目、购物车和口味会同步到所有设备。'],
+'Log in met je e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.':['Log in with your email. Your saved tracks, cart and taste will then be on all your devices.','Connecte-toi par e-mail. Tes morceaux, ton panier et tes goûts seront sur tous tes appareils.','Melde dich mit deiner E-Mail an. Deine Tracks, dein Warenkorb und dein Geschmack sind dann auf all deinen Geräten.','Inicia sesión con tu correo. Tus pistas, carrito y gustos estarán en todos tus dispositivos.','使用邮箱登录，你的曲目、购物车和口味会同步到所有设备。'],
 'Vul eerst je e-mailadres in.':['Enter your email address first.','Saisis d’abord ton adresse e-mail.','Gib zuerst deine E-Mail-Adresse ein.','Introduce primero tu correo.','请先输入邮箱地址。'],
 'Je krijgt een mail om een nieuw wachtwoord te kiezen.':['You will get an email to choose a new password.','Tu vas recevoir un e-mail pour choisir un nouveau mot de passe.','Du bekommst eine E-Mail, um ein neues Passwort zu wählen.','Recibirás un correo para elegir una nueva contraseña.','你会收到一封设置新密码的邮件。'],
 'Inloggen kon niet laden. Is er internet?':['Login could not load. Are you online?','La connexion n’a pas pu se charger. Es-tu en ligne ?','Anmeldung konnte nicht laden. Bist du online?','No se pudo cargar el inicio de sesión. ¿Hay internet?','无法加载登录。是否已联网？'],
@@ -2499,21 +2499,20 @@ async function accOut(){try{if(ACC.mod)await ACC.mod.U.signOut(ACC.mod.auth);}ca
 function accSheet(em){$('sb').innerHTML=`<h3 style="margin:0 0 4px">${tx('Inloggen')}</h3>
   <p class="note" style="text-align:left;margin:0 0 8px">${tx('Met een account staan je bewaarde nummers, je mand en je smaak op al je toestellen: gsm, tv en computer.')}</p>
   ${ACC.msg?`<div class="box" style="border-color:var(--skip)">${esc(ACC.msg)}</div>`:''}${ACC.ok?`<div class="box">${esc(ACC.ok)}</div>`:''}
-  <button class="opt main" id="aG"><b><span aria-hidden="true">G</span> · ${tx('Verder met Google')}</b></button>
-  <div class="note" style="text-align:left;margin:14px 0 4px"><b>${tx('Of met e-mail')}</b></div>
+  <!-- Google-knop staat (voorlopig) uit; accGoogle() bestaat nog -->
   <div class="form" style="flex-direction:column;align-items:stretch;gap:6px"><input id="ae" type="email" autocomplete="email" placeholder="${tx('E-mailadres')}" aria-label="${tx('E-mailadres')}" value="${esc(em||'')}">
   <input id="ap" type="password" autocomplete="current-password" placeholder="${tx('Wachtwoord (min. 6 tekens)')}" aria-label="${tx('Wachtwoord')}"></div>
   <button class="opt" id="aL"><b>${tx('Inloggen')}</b></button><button class="opt" id="aN"><b>${tx('Nieuw account maken')}</b></button>
   <button class="opt" id="aR"><b>${tx('Wachtwoord vergeten')}</b></button><button class="opt" id="aX"><b>${tx('Sluiten')}</b></button>`;
   $('sheet').classList.add('open');ACC.ok='';
-  $('aG').onclick=accGoogle;$('aL').onclick=()=>accMail('in');$('aN').onclick=()=>accMail('new');$('aR').onclick=()=>accMail('reset');$('aX').onclick=closeSheet;
+  if($('aG'))$('aG').onclick=accGoogle;$('aL').onclick=()=>accMail('in');$('aN').onclick=()=>accMail('new');$('aR').onclick=()=>accMail('reset');$('aX').onclick=closeSheet;
   $('ap').onkeydown=e=>{if(e.key==='Enter')accMail('in');};
   accLoad().catch(()=>{});}           // alvast laden, dan gaat het venster van Google sneller open
 // vak in Bronnen en bovenaan Bewaard
 function accBox(small){const u=ACC.user;
   if(u)return `<div class="box" id="accb"><b>${tx('Account')}</b><br>${tx('Ingelogd als {0}',esc(u.email||u.displayName||''))}<br><small id="accs">${esc(ACC.msg||ACC.ok||tx('Bezig met synchroniseren…'))}</small>
     <div class="bar" style="margin-top:8px;justify-content:flex-start;gap:6px"><button class="chip" id="aO">${tx('Uitloggen')}</button></div></div>`;
-  return `<div class="box" id="accb"><b>${tx('Account')}</b><br>${tx(small?'Log in en je bewaarde nummers staan op al je toestellen.':'Log in met Google of e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.')}
+  return `<div class="box" id="accb"><b>${tx('Account')}</b><br>${tx(small?'Log in en je bewaarde nummers staan op al je toestellen.':'Log in met je e-mail. Je bewaarde nummers, mand en smaak staan dan op al je toestellen.')}
     ${ACC.msg?`<br><small>${esc(ACC.msg)}</small>`:''}<div class="bar" style="margin-top:8px;justify-content:flex-start;gap:6px"><button class="chip on" id="aI">${tx('Inloggen')}</button></div></div>`;}
 function accWire(){if($('aI'))$('aI').onclick=()=>accSheet();if($('aO'))$('aO').onclick=accOut;}
 function accUi(soft){if(soft&&$('accs')){$('accs').textContent=ACC.msg||ACC.ok;return;}if((tab==='b'||tab==='s')&&!$('sheet').classList.contains('open'))render();}
