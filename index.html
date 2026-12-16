@@ -1500,7 +1500,11 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
   if(performance.now()-(AU.seekT||0)<3000&&AU.want){dlog('pauze tijdens spoelen: genegeerd');return;}
   if(!AU.want){dlog('pauze (door jou)');return;}
   AU.want=false;AU.sys=performance.now()-(AU.devX||-1e9)>15000;AU.sysT=performance.now();dlog('pauze door de gsm'+(AU.sys?'':' (toestel wisselde, blijft stil)'));}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(el===AU.el&&el.src!==SILENT)dlog('speelt');}));
+[AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(el===AU.el&&el.src!==SILENT){dlog('speelt');
+  // de iPhone zet de muziek na het gesprek zelf terug aan: dan weer 'willen spelen', en onze demping weg (als het gesprek echt voorbij is)
+  if(AU.sys&&!AU.want&&!AU.hold){AU.want=true;AU.sys=false;dlog('iPhone hervat zelf');}
+  if(!asBusy()&&AU.call&&!(AU.det&&AU.det.state==='interrupted')){AU.call=false;AU.callEnd=performance.now();dlog('onderbreking voorbij (iPhone hervat)');}
+  if(AU.cm&&!asBusy()){el.muted=false;AU.cm=false;if(AU.det&&AU.det.state!=='running')AU.det.resume().catch(()=>{});}}}));   // de iPhone hervat pas als het gesprek gedaan is: dan altijd geluid aan
 // Is er een onderbreking (gesprek, Siri)? De audiosessie (iOS 16.4+) of de stille context AU.det staat dan op 'interrupted'.
 const asBusy=()=>{const as=navigator.audioSession;return !!(as&&as.state==='interrupted');};
 const isInt=()=>asBusy()||!!(AU.det&&AU.det.state==='interrupted');
@@ -1508,9 +1512,13 @@ function detCheck(ev){const now=performance.now(),d=AU.det,busy=isInt();
   if(d){const L=AU.dl;AU.detAdv=!!(L&&d.state==='running'&&d.currentTime-L.ct>0.05&&now-L.t<4000);AU.dl={t:now,ct:d.currentTime};}
   if(ev&&ev.type==='statechange')dlog('verandering: '+(ev.target===d?'context':'sessie'));
   if(busy&&!AU.call){AU.call=true;AU.callStart=now;dlog('onderbreking begint');
-    // speelt de muziek nog (bv. zelf bellen), dan zetten wij ze stil
-    if(AU.el&&!AU.el.paused&&AU.want){AU.tp=now;AU.el.pause();AU.want=false;AU.sys=true;AU.sysT=now;dlog('muziek stilgezet voor de onderbreking');}}
+    // speelt de muziek nog: eerst alleen DEMPEN, niet pauzeren. Pauzeert de iPhone ze zelf (gewoon gesprek), dan zet de iPhone
+    // ze na het gesprek ook zelf terug aan (ook als de app in de achtergrond slaapt). Een pauze door de app zou dat verhinderen.
+    // Speelt ze na 2 s nog altijd (iPhone pauzeerde niet, bv. zelf bellen), dan pas zelf pauzeren.
+    const el=AU.el;if(el&&!el.paused&&AU.want){el.muted=true;AU.cm=true;dlog('onderbreking: gedempt');
+      setTimeout(()=>{if(isInt()&&el===AU.el&&!el.paused){AU.tp=performance.now();el.pause();AU.want=false;AU.sys=true;AU.sysT=performance.now();dlog('muziek stilgezet voor de onderbreking');}},2000);}}
   if(busy)return;              // tijdens beltoon en gesprek nooit zelf iets aanzetten
+  if(AU.cm&&AU.el){AU.el.muted=false;AU.cm=false;}   // eigen demping weg zodra er geen onderbreking meer is
   if(AU.call){AU.call=false;AU.callEnd=now;dlog('onderbreking voorbij');resumeSys(900);return;}
   if(d&&d.state==='suspended'&&d.resume)d.resume().catch(()=>{});}
 // muziek terug aanzetten; lukt het niet meteen, nog drie keer proberen (en anders blijft een tik op de afspeelknop of het vergrendelscherm werken)
