@@ -96,10 +96,11 @@ App (zonder swipen: alleen knoppen Terug/Bewaar/Skip) om underground elektronisc
 - Bewaarde nummers gaan ook naar een privé Spotify-playlist "Onderlaag – Bewaard". PKCE-login zonder server (`spLogin`/`spInit`/`spToken`), Client ID van de gebruiker zelf (localStorage `spc`; eigen app op developer.spotify.com, redirect URI = `spRedirect()`). Tokens `spt`, playlist `spl`, gevonden nummers `spm` (key → uri of '-'), alleen lokaal per toestel.
 - `spSync()` na elke like en bij opstarten: zoekt track (artiest + titel), anders album → eerste nummer; namen vergeleken met `spSame`. Playlist via `/me/playlists` (terugval `/users/{id}/playlists`), toevoegen via `/playlists/{id}/items` (terugval `/tracks`). Vak `spBox` staat NIET meer in Bewaard (gebruiker wou het weg); `spSync` doet niets zonder ingestelde Client ID. Getest met nagebootste Spotify, NIET tegen de echte API.
 
-## Verhuis naar bassment.github.io (bezig)
-- Plan: GitHub-organisatie `bassment` (maakt de gebruiker), repo overdragen en hernoemen naar `bassment.github.io` → https://bassment.github.io/. Daarna in appfrost-hub een nieuwe publieke repo `onderlaag` met alleen een doorstuurpagina (klaar in de scratchpad: `index.html` die localStorage als `#mv=<base64url JSON>` meestuurt, `sw.js` die de oude cache wist).
-- Ontvanger in index.html (bovenaan het eerste script): `#mv=` → localStorage overnemen (`st`: unie van liked/cart/later/heard/seen, rest alleen als leeg), daarna hash weg. Getest met twee lokale origins.
-- Na de verhuis: Firebase authorized domain `bassment.github.io` toevoegen; Claude GitHub-app op de organisatie installeren.
+## Verhuisd (dec 2026)
+- Repo staat nu op **BassmentApp/Bassment** (publiek), site https://bassmentapp.github.io/Bassment/. Oude appfrost-hub/onderlaag bestaat niet meer; bewaarde nummers van de oude link zijn niet meeverhuisd (gebruiker: niet nodig).
+- Korte link https://bassmentapp.github.io/ kan pas als de gebruiker de repo hernoemt naar `bassmentapp.github.io` (Settings; hernoemen via de API blokkeert de proxy).
+- Firebase: authorized domain `bassmentapp.github.io` toevoegen in de console.
+- Ontvanger `#mv=` in index.html blijft staan (onschadelijk).
 
 ## Bekende beperkingen en ideeën
 - Op iPhone (Safari) geen tabbladgeluid, dus geen echte beat. Idee: Internet Archive-audio analyseren (CORS onbekend).
