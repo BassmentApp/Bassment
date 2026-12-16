@@ -154,6 +154,72 @@ artist: J:Kenzo
 artist: Kromestar
 artist: Om Unit
 
+# --- underground / minimal drum and bass (gebruiker, dec 2026)
+label: Exit Records
+label: Samurai Music
+label: Horo
+label: Dispatch Recordings
+label: Metalheadz
+label: Critical Music
+label: Integral Records
+label: Inperspective Records
+label: Fokuz Recordings
+label: Ingredients Records
+label: Repertoire
+artist: dBridge
+artist: Instra:mental
+artist: Consequence
+artist: ASC
+artist: Sam KDC
+artist: Fixate
+artist: Overlook
+artist: Paradox
+artist: Seba
+artist: Skeptical
+artist: Dub Phizix
+artist: Sabre
+artist: Halogenix
+artist: Loxy
+artist: Gremlinz
+artist: Commix
+artist: Calibre
+artist: Tim Reaper
+artist: Coco Bryce
+artist: Dwarde
+artist: Sully
+artist: Breakage
+audius: drum and bass
+audius: minimal drum and bass
+audius: jungle
+
+# --- reggae, UK dub, steppers, deep dub (gebruiker, dec 2026)
+label: Ariwa
+label: Jah Shaka Music
+label: Scotch Bonnet Records
+label: Partial Records
+label: On-U Sound
+label: Bokkle
+artist: Jah Shaka
+artist: Mad Professor
+artist: Iration Steppas
+artist: Zion Train
+artist: Dubkasm
+artist: Alpha Steppa
+artist: The Disciples
+artist: King Alpha
+artist: Vibronics
+artist: Aba Shanti-I
+artist: Bush Chemists
+artist: Mungo's Hi Fi
+artist: Prince Fatty
+artist: Kahn & Neek
+artist: Adrian Sherwood
+artist: Channel One
+audius: uk dub
+audius: steppers
+audius: dub reggae
+audius: roots reggae
+
 # --- andere bronnen dan Bandcamp: "audius: zoekterm" (gratis nummers) en "mixcloud: zoekterm" (DJ-mixen)
 audius: ghetto house
 audius: jackin house

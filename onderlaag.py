@@ -56,7 +56,7 @@ IA_QUERY = ('collection:netlabels AND mediatype:audio AND subject:(breakbeat OR 
 AUDIUS_FALLBACK = 'https://discoveryprovider.audius.co'
 # Alleen club en trippy: releases met een van deze genres worden niet bewaard en niet gevolgd.
 # Zelfde lijst als OFFG/OKG in index.html. Eerst de uitzonderingen (OK_GENRE) uit de tag halen, dan testen.
-OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul|^reggae$|roots reggae")
+OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul")
 OK_GENRE = re.compile(r"cyberpunk|dreampunk|solarpunk|steampunk|vaporpunk|planet rock|breakgaze|abstract hip.?hop|instrumental hip.?hop")
 CLUB = re.compile(r"electr|idm|techno|house|break|jungle|drum.?(and|n|&).?bass|dnb|\bdub|downtempo|ambient|glitch|trip.?hop|"
                   r"synth|acid|\bbass|garage|footwork|trance|leftfield|minimal|rave|\bclub|dance|\bedm|darkwave|vaporwave|"
@@ -71,7 +71,7 @@ DANCE = re.compile(r"techno|house|break|jungle|drum.?(and|n|&).?bass|dnb|garage|
                    r"\bminimal\b|grime|ghetto|jersey|ballroom|gqom|amapiano|baile|kuduro|breakcore|gabber|hardstyle|"
                    r"hardcore techno|uk hardcore|happy hardcore|\bedm\b|\bbeats\b|groove|\bebm\b|italo|leftfield|bounce|"
                    r"tribal|afro|kwaito|uk funky|2.?step|halftime|neurofunk|liquid|boogie|broken beat|electroclash|"
-                   r"new beat|balearic|lo.?fi house|wonky|glitch hop|\bdub\b|riddim|jackin|ghettotech|slap")
+                   r"new beat|balearic|lo.?fi house|wonky|glitch hop|\bdub\b|riddim|jackin|ghettotech|slap|reggae|steppers|dubwise|sound.?system|dancehall|ragga|roots")
 
 
 # DJ-mixen, podcasts en sets: geen losse nummers, dus niet tonen. Zelfde regels als isMix() in index.html.
