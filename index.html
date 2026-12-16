@@ -60,6 +60,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .tabs div{display:flex;width:100%;max-width:560px;gap:2px;justify-content:space-between}
 .tabs button{flex:1;background:none;border:0;padding:9px 2px;color:var(--ink);opacity:.45;font-family:var(--mono);font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
 .tabs button b{display:none}
+#game{position:fixed;inset:0;z-index:20;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#game.open{display:block}
+#game canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ghud{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:calc(8px + var(--SAT,env(safe-area-inset-top))) 10px 8px;pointer-events:none}
+.ghud button{pointer-events:auto;flex:none;width:40px;height:40px;border:2px solid #000;background:var(--acc);color:#000;border-radius:0;display:grid;place-items:center;padding:0;font-weight:800;font-size:1rem}
+.gnp{flex:1;min-width:0;color:#fff;font-family:var(--mono);font-size:.72rem;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
 .tabs button[aria-pressed=true]{opacity:1;background:var(--ink);color:var(--bg)}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:30px}
 .bar>.note:first-child{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;text-align:left}
@@ -215,7 +220,7 @@ html.rotL body{transform:translateY(100vh) rotate(-90deg)}html.rotR body{transfo
 <div id="view"></div>
 </main>
 <nav class="tabs" aria-label="Hoofdmenu"><div>
-<button id="tD" aria-pressed="true"><b>♥</b>Ontdek</button><button id="tG" aria-pressed="false" hidden style="display:none"><b>☰</b>Bladeren</button><button id="tS" aria-pressed="false"><b>★</b>Bewaard</button><button id="tM" aria-pressed="false"><b>▣</b>Mand</button><button id="tB" aria-pressed="false"><b>⚙</b>Instellingen</button>
+<button id="tD" aria-pressed="true"><b>♥</b>Ontdek</button><button id="tG" aria-pressed="false" hidden style="display:none"><b>☰</b>Bladeren</button><button id="tS" aria-pressed="false"><b>★</b>Bewaard</button><button id="tM" aria-pressed="false"><b>▣</b>Mand</button><button id="tX" aria-pressed="false"><b>◆</b>Game</button><button id="tB" aria-pressed="false"><b>⚙</b>Instellingen</button>
 </div></nav>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Wat wil je doen met dit nummer?"><div id="sb"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -439,6 +444,15 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Uit Later halen':['Remove from Later','Retirer de Plus tard','Aus Später entfernen','Quitar de Luego','从“稍后”中移除'],
 'Aanbevelingen:':['Recommendations:','Recommandations :','Empfehlungen:','Recomendaciones:','推荐：'],
 'Instellingen':['Settings','Réglages','Einstellungen','Ajustes','设置'],
+'Tik om te starten':['Tap to start','Touchez pour commencer','Tippen zum Starten','Toca para empezar','点击开始'],
+'Tik = springen (2× = dubbel)':['Tap = jump (2× = double)','Touche = sauter (2× = double)','Tippen = springen (2× = doppelt)','Toca = saltar (2× = doble)','点击 = 跳 (两次 = 二段跳)'],
+'Pak het skateboard: tik in de lucht = trick':['Grab the skateboard: tap in the air = trick','Prends le skate : touche en l’air = figure','Schnapp dir das Skateboard: in der Luft tippen = Trick','Coge el skate: toca en el aire = truco','拿到滑板：空中点击 = 花式'],
+'Land op de beat = ×2':['Land on the beat = ×2','Atterris sur le beat = ×2','Im Beat landen = ×2','Aterriza en el beat = ×2','踩点落地 = ×2'],
+'Tik om opnieuw':['Tap to retry','Touche pour rejouer','Tippen für neu','Toca para repetir','点击重来'],
+'Record':['Best','Record','Rekord','Récord','最佳'],
+'Op de beat':['On beat','Sur le beat','Im Beat','En el beat','踩点'],
+'Bord kwijt':['Board lost','Planche perdue','Board weg','Tabla perdida','滑板掉了'],
+'Volgende':['Next','Suivant','Weiter','Siguiente','下一首'],
 'Sluiten':['Close','Fermer','Schließen','Cerrar','关闭'],
 'Aanbevolen voor jou':['Recommended for you','Recommandé pour toi','Für dich empfohlen','Recomendado para ti','为你推荐'],
 'Bewaar minstens {0} nummers (of luister ze helemaal uit), dan stellen we hier een gevarieerde reeks voor op jouw smaak.':['Save at least {0} tracks (or listen to them all the way through) and we’ll suggest a varied set for your taste here.','Garde au moins {0} morceaux (ou écoute-les jusqu’au bout) et on te proposera ici une sélection variée à ton goût.','Speichere mindestens {0} Tracks (oder hör sie ganz durch), dann schlagen wir hier eine abwechslungsreiche Auswahl vor.','Guarda al menos {0} temas (o escúchalos enteros) y aquí te propondremos una selección variada a tu gusto.','收藏至少 {0} 首曲目（或完整听完），我们就会在这里推荐一组多样的曲目。'],
@@ -476,6 +490,9 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Grijze nummers kan de app (nog) niet afspelen; die hoor je op {0}.':['Grey tracks can\'t be played in the app (yet); listen to them on {0}.','Les titres grisés ne sont pas (encore) lisibles dans l\'app ; écoute-les sur {0}.','Graue Tracks kann die App (noch) nicht abspielen; hör sie auf {0}.','Las pistas grises aún no se pueden reproducir en la app; escúchalas en {0}.','灰色曲目暂时无法在应用内播放，请在 {0} 收听。'],
 '{0} BPM vast':['{0} BPM locked','{0} BPM verrouillé','{0} BPM gesperrt','{0} BPM fijado','已锁定 {0} BPM'],
 'BPM vastzetten':['Lock BPM','Verrouiller le BPM','BPM sperren','Fijar BPM','锁定 BPM'],
+'Van dit nummer is het tempo nog niet gemeten. Vastzetten kan bij een nummer met BPM.':['This track’s tempo hasn’t been measured yet. You can lock on a track with BPM.','Le tempo de ce morceau n’est pas encore mesuré. Verrouille sur un morceau avec BPM.','Das Tempo dieses Tracks ist noch nicht gemessen. Festsetzen geht bei einem Track mit BPM.','El tempo de esta pista aún no se ha medido. Puedes fijarlo en una pista con BPM.','这首歌的速度尚未测量。请在有 BPM 的歌曲上锁定。'],
+'{0} BPM vast: elk volgend nummer speelt op dit tempo':['{0} BPM locked: every next track plays at this tempo','{0} BPM verrouillé : chaque morceau suivant joue à ce tempo','{0} BPM fest: jeder nächste Track läuft in diesem Tempo','{0} BPM fijado: cada pista siguiente suena a este tempo','已锁定 {0} BPM：之后每首歌都按此速度播放'],
+'BPM-slot uit':['BPM lock off','Verrou BPM désactivé','BPM-Sperre aus','Bloqueo de BPM desactivado','BPM 锁定已关闭'],
 'Tempo van dit nummer onbekend: speelt normaal':['Tempo of this track unknown: plays normally','Tempo inconnu : lecture normale','Tempo dieses Tracks unbekannt: läuft normal','Tempo desconocido: suena normal','此曲速度未知：按原速播放'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
@@ -1275,14 +1292,14 @@ function startViz(cv,key){
     else gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   };
   const loop=now=>{fillPerf(inst,(now-(inst.lastL||now))/1000);inst.lastL=now;
-    if(VZ.inst!==inst||!cv.isConnected){inst.run=false;return;}
+    if(VZ.inst!==inst||!cv.isConnected||GAME.on){inst.run=false;return;}
     draw(now);
     const idle=(VZ.paused||VZ.amt<=0)&&now>inst.until;
     if(idle||calm&&now>inst.until){inst.run=false;return;}
     requestAnimationFrame(loop);
   };
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  inst.kick=()=>{if(!inst.run){const n=performance.now();if(n-(inst.lastL||0)>250)inst.rsT=n;inst.run=true;inst.last=n;requestAnimationFrame(loop);}};   // na stilstand: oud beeld niet laten meevloeien
+  inst.kick=()=>{if(!inst.run&&!GAME.on){const n=performance.now();if(n-(inst.lastL||0)>250)inst.rsT=n;inst.run=true;inst.last=n;requestAnimationFrame(loop);}};   // na stilstand: oud beeld niet laten meevloeien
   // bewegen zoals in Fraktal: sleep om te verschuiven, knijp of scrol om in te zoomen
   // besturen zoals in Fraksl: één vinger vervormt (links-rechts = vorm, op-neer = kleur) en maakt een draaikolk,
   // twee vingers verschuiven, zoomen en draaien. Dubbeltik zet alles terug.
@@ -2486,11 +2503,11 @@ function tempoUi(keep){const t=$('tempo'),b=$('pb');if(!t||!b)return;
   t.innerHTML=`<button class="tb" id="tmi" aria-label="${tx('Trager')}">−</button>
     <div class="tmid"><input type="range" id="tr" min="-16" max="16" step="0.1" value="${pc}" aria-label="${tx('Tempo')}"><div class="tsc"><span>${tx('trager')}</span><span id="tvl"></span><span>${tx('sneller')}</span></div></div>
     <button class="tb" id="tpl" aria-label="${tx('Sneller')}">+</button><button class="tb t0" id="t0">${tx('normaal')}</button>
-    <button class="tb tlk${AU.lock?' on':''}" id="tlk" aria-pressed="${!!AU.lock}" ${!AU.lock&&!(r.bpm>0)?'disabled':''}>${lkTxt()}</button>
+    <button class="tb tlk${AU.lock?' on':''}" id="tlk" aria-pressed="${!!AU.lock}" ${!AU.lock&&!(r.bpm>0)?'style="opacity:.5"':''}>${lkTxt()}</button>
     ${AU.lock&&!(r.bpm>0)?`<span class="tln">${tx('Tempo van dit nummer onbekend: speelt normaal')}</span>`:''}`;
   $('tr').oninput=e=>setRate(1+e.target.value/100);
   $('tmi').onclick=()=>setRate(Math.round(AU.rate*100-1)/100);$('tpl').onclick=()=>setRate(Math.round(AU.rate*100+1)/100);$('t0').onclick=()=>{if(AU.lock)setLock(0);setRate(1);};
-  $('tlk').onclick=()=>setLock(AU.lock?0:(r.bpm>0?r.bpm*AU.rate:0));
+  $('tlk').onclick=()=>{const q=AU.r||cur||{};if(!AU.lock&&!(q.bpm>0)){toast(tx('Van dit nummer is het tempo nog niet gemeten. Vastzetten kan bij een nummer met BPM.'));return;}setLock(AU.lock?0:q.bpm*AU.rate);toast(AU.lock?tx('{0} BPM vast: elk volgend nummer speelt op dit tempo',Math.round(AU.lock)):tx('BPM-slot uit'));};
   tempoUi(true);}
 rateApply();
 /* ===== account (Firebase): inloggen met Google of e-mail; bewaard, mand, later en smaak op al je toestellen =====
@@ -2632,9 +2649,133 @@ const CAST_OK=!!(window.WebKitPlaybackTargetAvailabilityEvent||('remote' in HTML
 function castPick(){const el=AU.el||AU.b;dlog('naar tv/speaker gevraagd');
   try{if(el.webkitShowPlaybackTargetPicker)return el.webkitShowPlaybackTargetPicker();
     if(el.remote)el.remote.prompt().catch(e=>dlog('cast lukt niet: '+(e&&e.name||e)));}catch(e){dlog('cast lukt niet: '+(e&&e.name||e));}}
-[['D','d'],['G','g'],['S','s'],['M','m'],['B','b']].forEach(x=>$('t'+x[0]).onclick=()=>go(x[1]));
+[['D','d'],['G','g'],['S','s'],['M','m'],['B','b']].forEach(x=>$('t'+x[0]).onclick=()=>{if(GAME.on)gameClose();go(x[1]);});
+$('tX').onclick=()=>GAME.on?gameClose():gameOpen();
 staticUi();
 if(window.MediaMetadata)try{mediaSession({key:'',title:'Bassment',artist:'',label:'Bassment'});navigator.mediaSession.playbackState='none';}catch(e){}
 spInit();
 boot();
+</script>
+<script>
+/* MINI-GAME: een raar monster loopt door het trippy beeld over kleine hindernissen; skateboard = tricks.
+   Raakt de muziek nooit aan (alleen lezen voor de beat). Het trippy beeld pauzeert zolang de game open is. */
+const GAME={on:false,best:+localStorage.getItem('gbest')||0};
+function gBeat(){const r=AU.r||{},bpm=r.bpm>0?r.bpm:124,el=AU.el;const t=el&&!el.paused?el.currentTime-(r.beat0||0):performance.now()/1000;
+  const b=t*bpm/60;return {ph:b-Math.floor(b),n:Math.floor(b),bpm};}
+const GTR=[{n:'KICKFLIP',k:'f',d:.42,p:100},{n:'360 SHUV',k:'s',d:.45,p:120},{n:'HEELFLIP',k:'f',d:.42,p:100},{n:'BASS GRAB',k:'g',d:.5,p:90},{n:'TRE FLIP',k:'fs',d:.55,p:200},{n:'MELON',k:'g',d:.48,p:110},{n:'DOUBLE FLIP',k:'ff',d:.6,p:220},{n:'BIGSPIN',k:'ss',d:.62,p:240}];
+function gameEl(){let o=$('game');if(o)return o;o=document.createElement('div');o.id='game';o.setAttribute('role','dialog');o.setAttribute('aria-label','Game');
+  o.innerHTML=`<canvas id="gcv"></canvas><div class="ghud"><div class="gnp" id="gnp"></div><button id="gpp" aria-label="${tx('Pauze')}"></button><button id="gnx" aria-label="${tx('Volgende')}">${'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z" fill="currentColor"/></svg>'}</button><button id="gx" aria-label="${tx('Sluiten')}">✕</button></div>`;
+  document.body.appendChild(o);
+  const cv=$('gcv');cv.addEventListener('pointerdown',e=>{e.preventDefault();gTap();});
+  $('gx').onclick=e=>{e.stopPropagation();gameClose();};
+  $('gpp').onclick=e=>{e.stopPropagation();auToggle();gHud(true);};
+  $('gnx').onclick=e=>{e.stopPropagation();autoNext(!!(AU.el&&AU.el.currentTime>=30));setTimeout(()=>gHud(true),300);};
+  return o;}
+function gHud(force){const r=AU.r;const t=r?tname(r)+' · '+(r.artist||''):'';const n=$('gnp');if(n&&(force||n.textContent!==t))n.textContent=t;
+  const p=$('gpp');if(p){const pl=AU.el&&!AU.el.paused;if(force||p.dataset.s!==String(pl)){p.dataset.s=pl;p.innerHTML=ico(pl,18);p.setAttribute('aria-label',tx(pl?'Pauze':'Speel'));}}}
+function gReset(){Object.assign(GAME,{st:'ready',d:0,sp:40,py:0,vy:0,air:false,dj:true,board:false,trick:null,done:[],combo:1,score:0,obs:[],items:[],parts:[],pops:[],nextO:40,nextB:220+Math.random()*250,inv:0,t:0,bail:0});}
+function gameOpen(){const o=gameEl();if(GAME.on)return;GAME.on=true;o.classList.add('open');gReset();gSize();GAME.last=performance.now();gHud(true);
+  $('tX')&&$('tX').setAttribute('aria-pressed','true');requestAnimationFrame(gLoop);}
+function gameClose(){if(!GAME.on)return;GAME.on=false;$('game').classList.remove('open');$('tX')&&$('tX').setAttribute('aria-pressed','false');
+  if(VZ.inst&&VZ.inst.kick)VZ.inst.kick();}
+function gSize(){const c=$('gcv'),b=c.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);c.width=Math.round(b.width*dp);c.height=Math.round(b.height*dp);
+  GAME.dp=dp;GAME.s=Math.min(c.height/100,c.width/(c.width<c.height?100:150));GAME.W=c.width/GAME.s;GAME.H=c.height/GAME.s;GAME.gy=GAME.H*(c.width<c.height?.68:.74);}
+window.addEventListener('resize',()=>{if(GAME.on)gSize();});
+function gTap(){const G=GAME;if(G.st==='ready'){G.st='run';gJump(true);return;}
+  if(G.st==='over'){if(performance.now()-G.overT>600){gReset();G.st='run';}return;}
+  if(!G.air){gJump(true);return;}
+  if(G.board){if(!G.trick){const tr=GTR[Math.floor(Math.random()*GTR.length)];G.trick={...tr,p:0};}return;}
+  if(G.dj){G.dj=false;G.vy=-85;gPuff(6);}}
+function gJump(){const G=GAME;G.air=true;G.dj=true;G.vy=G.board?-118:-98;gPuff(5);}
+function gPuff(n,col){const G=GAME;for(let i=0;i<n;i++)G.parts.push({x:24,y:G.gy+G.py,vx:-20-Math.random()*30,vy:-Math.random()*30,l:.6,h:col!=null?col:Math.random()*360});}
+function gPop(t,big){GAME.pops.push({t,l:1.3,big});}
+function gBail(){const G=GAME;G.board=false;G.trick=null;G.done=[];G.combo=1;G.inv=1.2;G.bail=.5;gPop(tx('Bord kwijt'));gPuff(14,330);}
+function gStep(dt){const G=GAME;if(G.st!=='run')return;G.t+=dt;G.inv=Math.max(0,G.inv-dt);G.bail=Math.max(0,G.bail-dt);
+  G.sp=Math.min(84,G.sp+dt*.7);const sp=G.sp*(G.board?1.22:1);G.d+=sp*dt;G.score+=sp*dt*.1;
+  // springen
+  if(G.air){G.vy+=270*dt;G.py+=G.vy*dt;if(G.trick){G.trick.p+=dt/G.trick.d;if(G.trick.p>=1){G.done.push(G.trick);gPop(G.trick.n);G.trick=null;}}
+    if(G.py>=0){G.py=0;G.vy=0;G.air=false;
+      if(G.trick){if(G.trick.p<.82){gBail();}else{G.done.push(G.trick);G.trick=null;}}
+      if(G.done.length){const b=gBeat(),on=Math.min(b.ph,1-b.ph)<.14;let pts=G.done.reduce((a,x)=>a+x.p,0)*(1+.5*(G.done.length-1))*G.combo*(on?2:1);
+        G.score+=pts;gPop('+'+Math.round(pts)+(on?' · '+tx('Op de beat')+' ×2':'')+(G.combo>1?' · ×'+G.combo:''),1);G.combo=Math.min(8,G.combo+1);G.done=[];gPuff(10);}
+      else if(G.board)gPuff(3);}}
+  // hindernissen en skateboard
+  G.nextO-=sp*dt;if(G.nextO<=0){const k=['spike','eye','mush','cube','spike2'][Math.floor(Math.random()*5)];const h=6+Math.random()*(G.sp>60?7:4);
+    G.obs.push({x:G.W+8,k,h,w:k==='eye'?6:5+Math.random()*3,hu:Math.random()*360,sd:Math.random()*99});
+    G.nextO=Math.max(26,(58-G.sp*.25)+Math.random()*40)+(Math.random()<.18?-12:0);}
+  if(!G.board){G.nextB-=sp*dt;if(G.nextB<=0){G.items.push({x:G.W+8,y:-20-Math.random()*8});G.nextB=420+Math.random()*500;}}
+  G.obs.forEach(o=>o.x-=sp*dt);G.items.forEach(o=>o.x-=sp*dt);G.obs=G.obs.filter(o=>o.x>-20);G.items=G.items.filter(o=>o.x>-20&&!o.got);
+  const px=24,pw=7,ph=G.board?12:10,py=G.py;   // speler: voeten op grond+py
+  for(const o of G.obs){if(o.x<px+pw*.5&&o.x+o.w>px-pw*.5&&-py<o.h*.85&&!o.hit){if(G.inv>0)continue;o.hit=1;
+      if(G.board){gBail();}else{G.st='over';G.overT=performance.now();gPuff(24);if(G.score>G.best){G.best=Math.round(G.score);localStorage.setItem('gbest',G.best);G.rec=1;}else G.rec=0;return;}}}
+  for(const it of G.items){if(Math.abs(it.x-px)<8&&Math.abs((py-ph*.5)-it.y)<11){it.got=1;G.board=true;gPop('SKATEBOARD!',1);gPuff(16,90);}}
+  G.parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;p.l-=dt;});G.parts=G.parts.filter(p=>p.l>0);
+  G.pops.forEach(p=>p.l-=dt);G.pops=G.pops.filter(p=>p.l>0);}
+function gDraw(now){const G=GAME,c=$('gcv'),x=c.getContext('2d'),s=G.s,W=G.W,H=G.H,gy=G.gy,b=gBeat(),pu=Math.exp(-b.ph*5),T=now/1000,hu=(T*18+G.d*.4)%360;
+  x.setTransform(s,0,0,s,0,0);
+  // trippy lucht: verloop + ringen die op de beat kloppen
+  const g=x.createLinearGradient(0,0,0,gy);g.addColorStop(0,`hsl(${hu},85%,${18+pu*8}%)`);g.addColorStop(1,`hsl(${(hu+80)%360},90%,${38+pu*10}%)`);x.fillStyle=g;x.fillRect(0,0,W,gy+1);
+  const cx=W*.72,cy=gy*.42;for(let i=9;i>=1;i--){const r=i*12+((T*14+pu*4)%12);x.fillStyle=`hsla(${(hu+i*34)%360},95%,${55+(i%2)*12}%,${.16+(i%2)*.1})`;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();}
+  x.fillStyle=`hsl(${(hu+180)%360},100%,${70+pu*15}%)`;x.beginPath();x.arc(cx,cy,9+pu*2.5,0,7);x.fill();
+  // golvende heuvels (parallax)
+  for(let l=0;l<3;l++){const sp=.15+l*.22,yb=gy-22+l*8,amp=7-l*1.5;x.fillStyle=`hsl(${(hu+200+l*40)%360},70%,${22+l*9}%)`;x.beginPath();x.moveTo(0,gy);
+    for(let i=0;i<=W+4;i+=4){const q=i+G.d*sp;x.lineTo(i,yb-amp*Math.sin(q*.05+l)-amp*.6*Math.sin(q*.13+T*.6+l*2));}x.lineTo(W,gy);x.fill();}
+  // grond met strepen
+  x.fillStyle=`hsl(${(hu+300)%360},60%,14%)`;x.fillRect(0,gy,W,H-gy);
+  for(let i=-1;i<W/10+2;i++){const xx=i*10-(G.d%10);x.fillStyle=`hsla(${(hu+i*25)%360},90%,60%,.55)`;x.beginPath();x.moveTo(xx,gy);x.lineTo(xx+5,gy);x.lineTo(xx-3+5,H);x.lineTo(xx-8,H);x.fill();}
+  x.fillStyle=`hsl(${(hu+120)%360},100%,${60+pu*20}%)`;x.fillRect(0,gy-.6,W,1.4);
+  // hindernissen
+  for(const o of G.obs){const ox=o.x,oh=o.h,c1=`hsl(${(o.hu+T*90)%360},95%,60%)`,c2=`hsl(${(o.hu+150+T*90)%360},95%,45%)`;x.save();x.translate(ox+o.w/2,gy);
+    const wob=Math.sin(T*6+o.sd)*.12;x.rotate(wob*.3);x.scale(1+pu*.08,1-pu*.06);
+    if(o.k==='spike'||o.k==='spike2'){x.fillStyle=c1;x.beginPath();x.moveTo(-o.w/2,0);x.lineTo(-o.w*.1,-oh);x.lineTo(o.w*.15,-oh*.55);x.lineTo(o.w*.35,-oh*.8);x.lineTo(o.w/2,0);x.fill();x.fillStyle=c2;x.beginPath();x.moveTo(-o.w*.1,-oh);x.lineTo(0,0);x.lineTo(-o.w/2,0);x.fill();}
+    else if(o.k==='eye'){x.strokeStyle=c2;x.lineWidth=1.2;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(Math.sin(T*3+o.sd)*3,-oh*.5,0,-oh+2.5);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(0,-oh+2.5,3,0,7);x.fill();x.fillStyle=c1;x.beginPath();x.arc(-1,-oh+2.5,1.6,0,7);x.fill();x.fillStyle='#000';x.beginPath();x.arc(-1.3,-oh+2.5,.7,0,7);x.fill();}
+    else if(o.k==='mush'){x.fillStyle='#f4ead2';x.fillRect(-1,-oh*.6,2,oh*.6);x.fillStyle=c1;x.beginPath();x.ellipse(0,-oh*.6,o.w*.6,oh*.42,0,Math.PI,0);x.fill();x.fillStyle=c2;for(let k=-1;k<=1;k++){x.beginPath();x.arc(k*o.w*.25,-oh*.75,.8,0,7);x.fill();}}
+    else{x.rotate(T*2+o.sd);x.fillStyle=c1;x.fillRect(-o.w/2.5,-o.w/2.5-oh*.0,o.w/1.25,o.w/1.25);x.fillStyle=c2;x.fillRect(-o.w/5,-o.w/5,o.w/2.5,o.w/2.5);}
+    x.restore();}
+  // skateboard om op te rapen
+  for(const it of G.items){const yy=gy+it.y+Math.sin(T*4)*1.5;x.save();x.translate(it.x,yy);x.rotate(Math.sin(T*3)*.3);gBoard(x,hu,T);x.fillStyle=`hsla(${hu},100%,70%,${.25+pu*.3})`;x.beginPath();x.arc(0,0,8+pu*2,0,7);x.fill();x.restore();}
+  // speler (raar monster)
+  gMonster(x,24,gy+G.py,T,hu,pu);
+  // deeltjes
+  for(const p of G.parts){x.fillStyle=`hsla(${p.h},100%,65%,${p.l/.6})`;x.beginPath();x.arc(p.x,p.y,1.1,0,7);x.fill();}
+  // tekst
+  x.setTransform(1,0,0,1,0,0);const fs=Math.max(12,s*4.2),cw=c.width,ch=c.height;x.textAlign='center';x.textBaseline='middle';
+  x.font=`800 ${fs*1.2}px ui-monospace,Menlo,monospace`;x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.65)';x.lineWidth=fs*.22;x.lineJoin='round';
+  const txt=(t,X,Y,f,al)=>{x.font=`800 ${f}px ui-monospace,Menlo,monospace`;x.textAlign=al||'center';x.strokeText(t,X,Y);x.fillText(t,X,Y);};
+  const sy=Math.max(fs*3.2,(64+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--SAT'))||0))*G.dp+fs);txt(String(Math.round(G.score)),cw/2,sy,fs*1.6);
+  if(G.board){x.fillStyle='#c6ff3d';txt('SKATE'+(G.combo>1?' ×'+G.combo:''),cw/2,sy+fs*1.8,fs*.8);x.fillStyle='#fff';}
+  G.pops.forEach((p,i)=>{x.globalAlpha=Math.min(1,p.l*1.6);x.fillStyle=p.big?'#c6ff3d':'#fff';txt(p.t,cw/2,ch*.34-i*fs*1.3-(1.3-p.l)*fs*1.5,p.big?fs*1.15:fs*.95);});x.globalAlpha=1;x.fillStyle='#fff';
+  if(G.st==='ready'){txt(tx('Tik om te starten'),cw/2,ch*.5,fs*1.3);txt(tx('Tik = springen (2× = dubbel)'),cw/2,ch*.5+fs*1.8,fs*.78);txt(tx('Pak het skateboard: tik in de lucht = trick'),cw/2,ch*.5+fs*3,fs*.78);txt(tx('Land op de beat = ×2'),cw/2,ch*.5+fs*4.2,fs*.78);}
+  if(G.st==='over'){txt('GAME OVER',cw/2,ch*.42,fs*2);txt((G.rec?'★ ':'')+tx('Record')+': '+G.best,cw/2,ch*.42+fs*2.2,fs);txt(tx('Tik om opnieuw'),cw/2,ch*.42+fs*3.8,fs*.85);}}
+function gBoard(x,hu,T){x.scale(1.15,1.15);x.fillStyle=`hsl(${(hu+60)%360},100%,60%)`;x.beginPath();x.moveTo(-7,-1);x.lineTo(7,-1);x.quadraticCurveTo(9.5,-1,9.5,-3);x.lineTo(9.5,1.3);x.lineTo(-9.5,1.3);x.lineTo(-9.5,-3);x.quadraticCurveTo(-9.5,-1,-7,-1);x.fill();
+  x.fillStyle='#111';x.fillRect(-9.5,-1.4,19,.7);x.fillStyle='#fff';x.beginPath();x.arc(-5.5,2.6,1.5,0,7);x.arc(5.5,2.6,1.5,0,7);x.fill();}
+function gMonster(x,px,fy,T,hu,pu){const G=GAME;x.save();x.translate(px,fy);
+  if(G.inv>0&&Math.floor(T*14)%2)x.globalAlpha=.4;
+  let by=0;
+  if(G.board){const tr=G.trick;x.save();x.translate(0,-2);
+    if(tr){const a=tr.p*Math.PI*2*(tr.k.length>1&&tr.k[0]===tr.k[1]?2:1);if(tr.k.includes('f'))x.scale(1,Math.cos(a));if(tr.k.includes('s'))x.scale(Math.cos(a*(tr.k==='fs'?1:1)),1);if(tr.k==='g')x.translate(0,-3*Math.sin(tr.p*Math.PI));}
+    else if(G.air)x.rotate(-.12);gBoard(x,hu,T);x.restore();by=-4.5-(G.trick&&G.trick.k==='g'?2*Math.sin(G.trick.p*Math.PI):0);}
+  const run=G.st==='run'&&!G.air&&!G.board,step=T*16;
+  // pootjes
+  if(!G.board){x.strokeStyle=`hsl(${(hu+260)%360},80%,30%)`;x.lineWidth=1.3;x.lineCap='round';for(let i=0;i<3;i++){const a=run?Math.sin(step+i*2.1)*2.2:(G.air?1.5:0);x.beginPath();x.moveTo(-2.5+i*2.5,-3);x.lineTo(-2.5+i*2.5+a,0);x.stroke();}}
+  else{x.strokeStyle=`hsl(${(hu+260)%360},80%,30%)`;x.lineWidth=1.3;x.beginPath();x.moveTo(-3,by+1);x.lineTo(-4,-3.2);x.moveTo(3,by+1);x.lineTo(4,-3.2);x.stroke();}
+  // lijf: wiebelende blob
+  const cy=(G.board?by:-3)-5.5+(run?Math.abs(Math.sin(step))*-.8:0),sq=G.air?(G.vy<0?1.12:.92):1+pu*.05;x.translate(0,cy);x.scale(1/sq,sq);
+  x.fillStyle=`hsl(${(hu+160)%360},85%,52%)`;x.beginPath();for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,r=6+Math.sin(a*3+T*5)*.7+Math.sin(a*5-T*7)*.4+pu*.5;const X=Math.cos(a)*r,Y=Math.sin(a)*r*.95;i?x.lineTo(X,Y):x.moveTo(X,Y);}x.fill();
+  x.fillStyle=`hsla(${(hu+220)%360},90%,70%,.55)`;x.beginPath();x.ellipse(-1.8,-2.6,2.4,1.4,-.5,0,7);x.fill();
+  // hoorntjes
+  x.fillStyle=`hsl(${(hu+20)%360},90%,45%)`;x.beginPath();x.moveTo(-3.5,-5);x.quadraticCurveTo(-6,-9.5,-2.5,-9);x.lineTo(-2,-5.5);x.fill();x.beginPath();x.moveTo(3,-5.2);x.quadraticCurveTo(5.5,-10,2,-9.3);x.lineTo(1.8,-5.6);x.fill();
+  // ogen (3, scheef, rondkijkend)
+  const eyes=[[-2.2,-1.5,1.9],[1.9,-2.2,1.5],[.4,.9,1.1]];for(const [ex,ey,er] of eyes){x.fillStyle='#fff';x.beginPath();x.arc(ex,ey,er,0,7);x.fill();
+    x.fillStyle='#111';x.beginPath();x.arc(ex+.5+Math.sin(T*2+ex)*.35,ey+Math.cos(T*1.7+ey)*.3,er*.5,0,7);x.fill();}
+  // grijns
+  x.strokeStyle='#111';x.lineWidth=.7;x.beginPath();x.moveTo(-2.8,2.6);x.quadraticCurveTo(0,4.6+pu,3.2,2.3);x.stroke();
+  x.restore();}
+function gLoop(now){if(!GAME.on)return;const dt=Math.min(.05,(now-GAME.last)/1000);GAME.last=now;if(!document.hidden){gStep(dt);gDraw(now);if((GAME.hf=(GAME.hf||0)+1)%20===0)gHud();}requestAnimationFrame(gLoop);}
+window.addEventListener('keydown',e=>{if(!GAME.on)return;const k=e.key;
+  if(k==='Escape'){e.preventDefault();e.stopPropagation();gameClose();return;}
+  if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)gTap();return;}
+  if(k==='ArrowRight'||k==='ArrowLeft'){e.stopPropagation();}},true);
+document.addEventListener('visibilitychange',()=>{if(GAME.on)GAME.last=performance.now();});
 </script></body></html>
+
