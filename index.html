@@ -2333,6 +2333,9 @@ function dlogBox(){return `<details class="box"><summary><b>${tx('Geluid-logboek
   <p class="note" style="text-align:left">${tx('Wat de gsm met het geluid deed. Probeer te bellen of Siri te gebruiken, kom dan hier terug en tik op Kopiëren; plak het in je bericht aan Claude.')}</p>
   <pre id="dl" style="white-space:pre-wrap;font-size:.62rem;max-height:calc(40*var(--VH,1vh));overflow:auto;margin:6px 0">${esc(DLOG.slice(-60).join('\n')||tx('Nog niets.'))}</pre>
   <div class="bar" style="justify-content:flex-start;gap:6px"><button class="chip" id="dlc">${tx('Kopiëren')}</button><button class="chip" id="dlx">${tx('Wissen')}</button></div></details>`;}
+// verborgen: 5 keer snel op de naam Bassment tikken = logboek tonen (om problemen met bellen te zoeken)
+let LOGT=[];document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('header h1'))return;const n=Date.now();LOGT=LOGT.filter(t=>n-t<3000);LOGT.push(n);
+  if(LOGT.length>=5){LOGT=[];$('sb').innerHTML=dlogBox().replace('<details class="box">','<details class="box" open>')+`<button class="opt" id="dlC"><b>${tx('Sluiten')}</b></button>`;dlogWire();$('dlC').onclick=closeSheet;$('sheet').classList.add('open');}},true);
 function dlogWire(){if($('dlc'))$('dlc').onclick=()=>{const t=DLOG.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('dlc').textContent=tx('Gekopieerd ✓');}).catch(()=>{const r=document.createRange();r.selectNodeContents($('dl'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
   if($('dlx'))$('dlx').onclick=()=>{DLOG.length=0;localStorage.removeItem('dlog');render();};}
 function sources(v){
