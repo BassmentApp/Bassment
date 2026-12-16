@@ -1024,9 +1024,14 @@ const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:c
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
 /* cover als 3D-plaat: iets kleiner, kantelt zacht mee met de gsm (TILT) en zweeft heel miniem */
 const CV3={x:0,y:0,run:0,ph:0,sp:1,t:0};
+/* pc: de hoes volgt de muis (zoals kantelen op de gsm), het trippy beeld niet */
+const MZ={x:0,y:0};const MZON=()=>!window.TV&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+window.addEventListener('mousemove',e=>{if(!MZON())return;const v=document.querySelector('.vwrap');if(!v)return;const b=v.getBoundingClientRect(),cl=q=>Math.max(-1,Math.min(1,q));
+  MZ.x=cl((e.clientX-(b.left+b.width/2))/Math.max(200,innerWidth/2));MZ.y=cl((e.clientY-(b.top+b.height/2))/Math.max(200,innerHeight/2));},{passive:true});
+document.addEventListener('mouseleave',()=>{MZ.x=MZ.y=0;});window.addEventListener('blur',()=>{MZ.x=MZ.y=0;});
 function cv3(now){const f=document.querySelector('.vwrap img.cvf');if(!f||document.hidden){CV3.run=0;return;}
   const dt=Math.min(.05,(now-(CV3.t||now))/1000);CV3.t=now;const k=Math.min(1,dt*3);
-  CV3.x+=((TILT.on?TILT.x:0)-CV3.x)*k;CV3.y+=((TILT.on?TILT.y:0)-CV3.y)*k;const T=now/1000*CV3.sp+CV3.ph;
+  const mz=MZON();CV3.x+=((mz?MZ.x:TILT.on?TILT.x:0)-CV3.x)*k;CV3.y+=((mz?MZ.y:TILT.on?TILT.y:0)-CV3.y)*k;const T=now/1000*CV3.sp+CV3.ph;
   const rx=-CV3.y*24+Math.sin(T*.31)*1.2,ry=CV3.x*27+Math.sin(T*.23)*1.4,tx=CV3.x*3+Math.sin(T*.19)*.5,ty=CV3.y*2.4+Math.cos(T*.17)*.4;
   f.style.transform=`perspective(800px) translate(${tx.toFixed(2)}%,${ty.toFixed(2)}%) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(.76)`;
   requestAnimationFrame(cv3);}
@@ -1224,7 +1229,7 @@ function startViz(cv,key){
           if(bar>0&&bar%32===0&&bar!==inst.dropBar&&now2-(inst.dropT||-1e9)>20000){inst.dropBar=bar;inst.dropT=now2;drop();}}}}
     if(inst.oj){inst.oj.t+=dt*Math.max(.4,speed)/inst.oj.life;if(inst.oj.t>=1){inst.oj=null;nextLoop();inst.fx=pickFx(Math.random);}}
     inst.gl*=Math.exp(-dt*2.2);
-    if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk&&VZ.amt<95);   // ongeveer elke 10 s een verdubbeling
+    if(ec)ec.parentElement&&ec.parentElement.classList.toggle('emit',inst.cm===4&&!covOk&&VZ.amt>=35&&VZ.amt<95);   // nooit in cover-stand: de achtergrond blijft stil   // ongeveer elke 10 s een verdubbeling
     const L=12,H=8;                          // 8 s vast, 4 s zachte overgang naar het volgende beeld
     {const tr=inst.sT>H?(inst.sT-H)/(L-H):0;inst.pz=inst.morph?Math.sin(Math.PI*Math.min(1,tr))*.92:0;}
     if(inst.sT>L&&!VZ.lock){inst.sT=0;inst.sa=inst.sb;inst.sb=(inst.sb+1+Math.floor(Math.random()*(NS-1)))%NS;inst.fx=pickFx(Math.random);pickLy(Math.random);pickCv(Math.random);pickPost(Math.random);}
