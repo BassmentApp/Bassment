@@ -461,6 +461,9 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'A D = sturen · spatie = springen · pijltjes op het bord = tricks · S = manual':['A D = steer · space = jump · arrows on the board = tricks · S = manual','A D = diriger · espace = sauter · flèches sur la planche = figures · S = manual','A D = lenken · Leertaste = springen · Pfeile auf dem Board = Tricks · S = Manual','A D = girar · espacio = saltar · flechas en la tabla = trucos · S = manual','A D = 转向 · 空格 = 跳 · 滑板上方向键 = 花式 · S = manual'],
 'op de beat':['on the beat','sur le beat','im Beat','en el beat','踩点'],
 'bord kwijt':['board lost','planche perdue','Board weg','tabla perdida','滑板掉了'],
+'bord kapot':['board broken','planche cassée','Board kaputt','tabla rota','滑板坏了'],
+'gevallen':['bailed','chute','gestürzt','caída','摔了'],
+'wankel':['sketchy','limite','wackelig','justo','不稳'],
 'record dit nummer':['best on this track','record sur ce morceau','Rekord bei diesem Track','récord en esta pista','本曲最佳'],
 'record alle nummers':['best on all tracks','record tous morceaux','Rekord über alle Tracks','récord en todas','全部最佳'],
 'tik om opnieuw':['tap to go again','touche pour rejouer','tippen für nochmal','toca para repetir','点击重来'],
@@ -2863,7 +2866,7 @@ function g3Reset(keepPos){const P=keepPos&&G3.P?G3.P:[0,1,0],F=keepPos&&G3.F?G3.
 function g3Hud(force){const r=AU.r,t=r?tname(r)+' · '+(r.artist||''):'',n=$('gnp');if(n&&(force||n.textContent!==t))n.textContent=t;
   const p=$('gpp'),pl=!!(AU.el&&!AU.el.paused);if(p&&(force||p.dataset.s!==String(pl))){p.dataset.s=pl;p.innerHTML=ico(pl,18);p.setAttribute('aria-label',tx(pl?'Pauze':'Speel'));}
   const s=$('g3s');if(s)s.textContent=Math.round(G3.score||0);const bi=$('g3bi'),el=AU.el;if(bi)bi.style.width=(el&&el.duration?Math.min(100,el.currentTime/el.duration*100):0).toFixed(1)+'%';
-  const k=$('g3k');if(k){const v=(G3.grind?'GRIND ':G3.man?'MANUAL ':'')+(G3.trip>0?'TRIP ×2 ':'')+(G3.combo>1?'×'+G3.combo:'');if(k.textContent!==v)k.textContent=v;}}
+  const k=$('g3k');if(k){const v=(G3.board?'▰'.repeat(Math.max(0,G3.bh||3))+'▱'.repeat(3-Math.max(0,G3.bh||3))+' ':'')+(G3.grind?'GRIND ':G3.man?'MANUAL ':'')+(G3.trip>0?'TRIP ×2 ':'')+(G3.combo>1?'×'+G3.combo:'');if(k.textContent!==v)k.textContent=v;}}
 function g3Pop(t,big){const c=$('g3pp');if(!c)return;const d=document.createElement('div');d.className='g3p'+(big===2?' neg':big?' big':'');d.textContent=t;c.appendChild(d);setTimeout(()=>d.remove(),1500);
   while(c.children.length>3)c.firstChild.remove();}
 function g3Hint(){const n=+localStorage.getItem('g3hint')||0;if(n>=4)return;localStorage.setItem('g3hint',n+1);const h=$('g3hint');if(!h)return;
@@ -2882,9 +2885,10 @@ function g3Trick(dir){const G=G3;if(G.ph!=='run')return;
   if(!G.air||G.grind){g3Ollie();if(dir==='U'){G.trick={...G3K.ollie,k:'ollie',p:0,side:0};return;}}
   const rem=g3Rem(),side=/L/.test(dir)?-1:/R/.test(dir)?1:0;
   if(G.trick&&G.trick.k!=='ollie'){const up=dir===G.trick.dir&&G3UP[G.trick.k];
-    if(up&&G.trick.p<.75){const el=G.trick.p*G.trick.d;G.trick={...G3K[up],k:up,dir,side,p:el/G3K[up].d};g3Pop(G3K[up].n);}return;}
+    if(up&&G.trick.p<.75&&rem>(G3K[up].d-G.trick.p*G.trick.d)+.05){const el=G.trick.p*G.trick.d;G.trick={...G3K[up],k:up,dir,side,p:el/G3K[up].d};g3Pop(G3K[up].n);}return;}
   const k=dir==='U'?(rem>.95?(Math.random()<.5?'back':'front'):'indy'):G3DIR[dir];if(!k)return;
-  G.trick={...G3K[k],k,dir,side,p:0};G.gq=Math.max(G.gq,.25);}
+  let kk=k;if(G3K[kk].d>rem-.04){const alt=['kick','shuv','ollie'].find(x=>G3K[x].d<=rem-.04);if(!alt)return;if(kk!=='indy')kk=alt;}
+  G.trick={...G3K[kk],k:kk,dir,side,p:0};G.gq=Math.max(G.gq,.25);}
 function g3Act0(){const G=G3;if(!G.air){G.air=true;G.dj=true;G.vh=9;return;}if(G.dj){G.dj=false;G.vh=8.5;G.flipT=.55;}}
 // besturing: aanraken (slepen = sturen, korte tik of tweede vinger = springen), toetsen (pijlen/A D, spatie), tv-afstandsbediening
 const G3PT={};
@@ -2927,15 +2931,15 @@ function g3Spawn(){const G=G3;const [n,f,ax]=g3At(18+Math.random()*3,(Math.rando
   G.next=G.dist+Math.max(3.4,7.5-G.sp*.22)+Math.random()*3.5;}
 function g3Land(){const G=G3;G.air=false;G.vh=0;G.h=Math.max(0,G.h);G.flipT=0;g3Bank();}
 function g3Bank(){const G=G3;
-  if(G.trick){if(G.trick.p<.8){g3Bail();return false;}G.done.push(G.trick);G.trick=null;}
+  let sk=0;if(G.trick){if(G.trick.p<.5){g3Bail();return false;}if(G.trick.p<.85)sk=1;G.done.push(G.trick);G.trick=null;}
   const D=G.done.filter(x=>x.k!=='ollie'||G.done.length===1);
-  if(D.length){const b=gBeat(),on=Math.min(b.ph,1-b.ph)<.14,pts=Math.round(D.reduce((a,x)=>a+x.pt,0)*(1+.5*(D.length-1))*G.combo*(on?2:1)*(G.trip>0?2:1));
-    G.score+=pts;g3Pop('+'+pts+' '+D.map(x=>x.n).join(' + ')+(on?' · '+tx('op de beat'):''),1);G.combo=Math.min(10,G.combo+1);G.cT=0;}
+  if(D.length){const b=gBeat(),on=Math.min(b.ph,1-b.ph)<.14,pts=Math.round(D.reduce((a,x)=>a+x.pt,0)*(1+.5*(D.length-1))*G.combo*(on?2:1)*(G.trip>0?2:1)*(sk?.5:1));
+    G.score+=pts;g3Pop('+'+pts+' '+D.map(x=>x.n).join(' + ')+(sk?' · '+tx('wankel'):on?' · '+tx('op de beat'):''),1);G.combo=Math.min(10,G.combo+1);G.cT=0;}
   G.done=[];return true;}
 function g3GrindEnd(){const G=G3,g=G.grind;if(!g)return;G.grind=null;const pts=Math.round(g.pts);if(pts>0)g3Pop('+'+pts+' '+g.n,1);G.air=true;G.vh=Math.max(G.vh,5);G.cT=0;}
-function g3Bail(){const G=G3;G.board=false;G.trick=null;G.done=[];G.combo=1;G.inv=1.5;G.hit=1;G.gq=1;G.man=0;G.grind=null;g3Pop(tx('bord kwijt'));}
+function g3Bail(){const G=G3;G.trick=null;G.done=[];G.combo=1;G.inv=1.5;G.hit=1;G.gq=1;G.man=0;G.grind=null;G.bh=(G.bh||3)-1;if(G.bh<=0){G.board=false;g3Pop(tx('bord kapot'));}else g3Pop(tx('gevallen'));}
 function g3Hurt(ty){const G=G3;if(G.inv>0)return;const pen=G3PEN[ty]||50,lost=Math.min(Math.round(G.score),pen);G.score=Math.max(0,G.score-pen);G.inv=1;G.hit=1;G.combo=1;G.gq=1;G.man=0;G.grind=null;
-  if(G.board){G.board=false;G.trick=null;G.done=[];}g3Pop('−'+pen,2);}
+  G.trick=null;G.done=[];if(G.board){G.bh=(G.bh||3)-(pen>=150?2:1);if(G.bh<=0){G.board=false;g3Pop(tx('bord kapot'));}}g3Pop('−'+pen,2);}
 function g3End(){const G=G3;if(G.ph!=='run')return;G.ph='over';G.overT=performance.now();const sc=Math.round(G.score),k=G.songKey||'',m=JSON.parse(localStorage.getItem('gbestS')||'{}');
   G.recS=0;G.recA=0;const prevS=m[k]||0;if(k&&sc>prevS){m[k]=sc;const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('gbestS',JSON.stringify(m));G.recS=1;}
   G.bestS=Math.max(prevS,sc);if(sc>GAME.best){GAME.best=sc;localStorage.setItem('gbest',sc);G.recA=1;}g3Over(true);}
@@ -2977,7 +2981,7 @@ function g3Step(dt){const G=G3,R=G3R;G.hit=Math.max(0,G.hit-dt*2.5);G.drop=Math.
     else if(o.ty===3&&Math.abs(lx)<.95&&Math.abs(lz)<.95&&ly<1.6&&G.vh<=.5){G.air=true;G.vh=14.5;G.h=Math.max(G.h,.6);G.dj=true;G.score+=40*G.combo;g3Pop('BOING');}
     else if(o.ty===4&&Math.abs(lx)<1.05&&lz>-1.6&&lz<1.65&&ly<1.1&&G.vh<=.5){const top=(lz+1.6)/3.2*.84;
       if(lz>1.35){G.air=true;G.vh=G.board?15:12;G.dj=true;G.h=Math.max(G.h,top);o.used=2;g3Pop(G.board?'AIR':'HOP');}else{G.h=top;G.air=false;G.vh=0;}}
-    else if(o.ty===5&&Math.hypot(lx,lz)<1.4&&ly<2.6){o.used=1;G.board=true;g3Pop('SKATEBOARD',1);}
+    else if(o.ty===5&&Math.hypot(lx,lz)<1.4&&ly<2.6){o.used=1;G.board=true;G.bh=3;g3Pop('SKATEBOARD',1);}
     else if(o.ty===6&&Math.hypot(lx,lz,ly-.5)<1.1){o.used=1;const pts=25*G.combo*(G.trip>0?2:1);G.score+=pts;G.orbs=G.orbs.filter(t=>now-t<4000);G.orbs.push(now);
       if(G.orbs.length>=3&&G.trip<=0){G.trip=8;G.orbs=[];g3Pop('TRIP ×2',1);}}
     else if(o.ty===7&&Math.abs(lx)<1.1&&Math.abs(lz)<.5&&ly<2.8){o.used=2;const pts=150*G.combo;G.score+=pts;g3Pop('RING +'+pts,1);}
