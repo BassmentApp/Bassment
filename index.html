@@ -176,6 +176,7 @@ main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
 .pmid{flex:1;min-width:0}
 .pinfo{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;white-space:nowrap}
 .bpmb{border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;padding:1px 6px;font:inherit;font-weight:700;cursor:pointer}.bpmb.on{background:var(--acc)}.bpmb:disabled{border-color:transparent;cursor:default}.bpmb:empty{display:none}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--ink);padding:6px 10px;margin:0 0 -2px;font-family:var(--mono);font-size:.62rem;text-transform:uppercase}.tbar .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tbar .bpmb{flex:none}.tbar+.tempo{border:2px solid var(--ink);margin-bottom:10px}.tbar+.tempo[hidden]+*{margin-top:12px}
 .tempo{display:flex;gap:8px;align-items:center;padding:6px 12px 8px;border-top:2px solid var(--ink)}.tempo[hidden]{display:none}
 .tempo{flex-wrap:wrap}.tempo .tlk{flex-basis:100%;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;padding:7px}.tempo .tlk.on{background:var(--acc);font-weight:700}.tln{flex-basis:100%;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;color:var(--muted)}.tempo .tmid{flex:1;min-width:0}.tempo input{width:100%}.tsc{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;font-family:var(--mono);font-size:.6rem;text-transform:uppercase;color:var(--muted)}.tsc #tvl{color:var(--ink);font-weight:700}
 .tb{flex:none;min-width:36px;height:36px;border:2px solid var(--ink);background:var(--bg);border-radius:0;font-family:var(--mono);font-weight:800;font-size:1rem}.tb.t0{font-size:.62rem;text-transform:uppercase;padding:0 6px}
@@ -247,7 +248,8 @@ const guessLang=()=>{for(const l of (navigator.languages||[navigator.language||'
 let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessLang();
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
-const TR={'Je bent aan het bellen. De muziek start vanzelf na het gesprek.':['You are on a call. The music will start by itself after the call.','Vous êtes en appel. La musique reprendra toute seule après l’appel.','Du telefonierst gerade. Die Musik startet nach dem Gespräch von selbst.','Estás en una llamada. La música empezará sola después de la llamada.','你正在通话中。通话结束后音乐会自动开始。'],
+const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Titel','Reproduce una canción','播放一首曲目'],
+'Je bent aan het bellen. De muziek start vanzelf na het gesprek.':['You are on a call. The music will start by itself after the call.','Vous êtes en appel. La musique reprendra toute seule après l’appel.','Du telefonierst gerade. Die Musik startet nach dem Gespräch von selbst.','Estás en una llamada. La música empezará sola después de la llamada.','你正在通话中。通话结束后音乐会自动开始。'],
 
 'Kantelen en schudden staan aan':['Tilt and shake are on','Inclinaison et secousse activées','Neigen und Schütteln sind an','Inclinar y agitar activados','倾斜和摇晃已开启'],
 'Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.':['No motion permission. Close the app completely, open it again and tap Allow.','Pas d’autorisation de mouvement. Ferme complètement l’app, rouvre-la et touche Autoriser.','Keine Bewegungsfreigabe. App ganz schließen, neu öffnen und auf Erlauben tippen.','Sin permiso de movimiento. Cierra la app del todo, ábrela otra vez y toca Permitir.','没有运动权限。请完全关闭应用，重新打开并点“允许”。'],
@@ -1415,7 +1417,8 @@ document.addEventListener('pointerdown',e=>{if(AU.unlocked)return;if(e.target.cl
 const ICO={play:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.2-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg>',
   pause:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/><rect x="14" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/></svg>'};
 const ico=(on,px)=>(on?ICO.pause:ICO.play).replace(/width="22" height="22"/,`width="${px||22}" height="${px||22}"`);
-function auUi(){rowSync();const el=AU.el,pp=$('pp');if(!pp)return npUi();
+function auUi(){rowSync();const el=AU.el,pp=$('pp');
+  if(!pp){if($('pb')){const b=$('pb');b.textContent=tempoLbl(AU.r||{});b.classList.toggle('on',AU.rate!==1||!!AU.lock);b.disabled=false;}if($('tbn'))$('tbn').textContent=AU.r?tname(AU.r)+' · '+(AU.r.artist||''):tx('Speel een nummer');return npUi();}
   const playing=el&&!el.paused;pp.innerHTML=ico(playing);pp.setAttribute('aria-label',tx(playing?'Pauze':'Afspelen'));
   const d=el&&el.duration,t=el?el.currentTime:0;if($('ps')&&!AU.seeking)$('ps').value=d?Math.round(t/d*1000):0;
   if($('pt'))$('pt').textContent=fmtT(t)+(d?' / '+fmtT(d):'');
@@ -2190,11 +2193,11 @@ function more(){
   watchEnd();
 }
 function browse(v){
-  v.innerHTML=`${fBar()}${recSection()}<div style="height:14px"></div>
+  v.innerHTML=`${fBar()}${tbarHtml()}${recSection()}<div style="height:14px"></div>
   <div class="form"><input id="gq" type="search" placeholder="${tx('Zoek artiest, label, titel of genre')}" aria-label="${tx('Zoeken')}" value="${esc(G.q)}"></div>
   <div class="bar"><span class="note" id="gcount"></span><select id="gs" aria-label="${tx('Sorteren')}">${opt(SORTS.map(x=>[x[0],tx(x[1])]),G.sort)}</select></div>
   <div id="glist"></div><div id="gend" style="height:20px"></div>`;
-  fWire();wireModes(v,render);if($('rnew'))$('rnew').onclick=()=>{REC.list=null;render();};
+  fWire();tbarWire();wireModes(v,render);if($('rnew'))$('rnew').onclick=()=>{REC.list=null;render();};
   $('gq').oninput=e=>{G.q=e.target.value;fillList();};
   $('gs').onchange=e=>{G.sort=e.target.value;fillList();};
   fillList();
@@ -2227,15 +2230,18 @@ $('view').addEventListener('click',e=>{
 
 /* bewaard, mand, bronnen */
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();}
+// tempo (BPM-schuif en vastzetten) ook in Bewaard en Bladeren: geldt voor het nummer dat speelt
+const tbarHtml=()=>`<div class="tbar"><span class="note" id="tbn"></span><button class="bpmb" id="pb" aria-expanded="false" aria-controls="tempo"></button></div><div class="tempo" id="tempo" ${TEMPO_OPEN?'':'hidden'}></div>`;
+function tbarWire(){auUi();tempoUi();}
 function saved(v){
   const L=ST.liked.map(byKey).filter(Boolean),H=(ST.heard||[]).map(byKey).filter(r=>r&&!isLiked(r.key));
   const row=(r,heard)=>`<div class="row">${coverDiv(r,46)}<div class="mid"><b><a class="lnk" href="${esc(r.url)}" data-open="${esc(r.url)}">${esc(r.title)}</a></b><span class="sub">${artistsOf(r).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ')} · <button class="lnk" data-l="${esc(r.label)}">${esc(r.label)}</button></span><span>${badge(r)}</span></div>${heard?`<button data-h="${esc(r.key)}" aria-label="${tx('Bewaar')}">♥</button>`:''}<button data-c="${esc(r.key)}" aria-label="${tx('Mand')}">${(inCart(r.key)?'✓ ':'+ ')+tx('Mand')}</button><button data-${heard?'hx':'x'}="${esc(r.key)}" aria-label="${tx('Verwijder')}">✕</button></div>`;
   const LT=(ST.later||[]).map(byKey).filter(r=>r&&!isLiked(r.key)),BA=Object.entries(fbA()).filter(x=>x[1].never);
-  v.innerHTML=''
+  v.innerHTML=tbarHtml()
     +(LT.length?`<div class="bar"><span class="note">${tx('Later beluisteren ({0})',LT.length)}</span></div>`+LT.map(r=>rowHtml(r).replace('<div class="acts">',`<div class="acts"><button data-lx="${esc(r.key)}" aria-label="${tx('Uit Later')}">✕</button>`)).join('')+'<div style="height:10px"></div>':'')
     +(ACC.user?'':accBox(1)+'<div style="height:10px"></div>')
-    +(L.length?`<div class="bar"><span class="note">${tx('{0} bewaard',L.length)}</span><button class="chip" id="ex">${tx('Lijst downloaden')}</button></div>`+L.map(r=>row(r,false)).join(''):'<div class="empty">'+tx('Nog niets bewaard.')+'</div>')
-    +(H.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Beluisterd, nog niet gekozen ({0})',H.length)}</span><button class="chip" id="hclr">${tx('Alles weg')}</button></div>`+H.map(r=>row(r,true)).join(''):'')
+    +(L.length?`<div class="bar"><span class="note">${tx('{0} bewaard',L.length)}</span><button class="chip" id="ex">${tx('Lijst downloaden')}</button></div>`+L.map(r=>rowHtml(r).replace('<div class="acts">',`<div class="acts"><button data-x="${esc(r.key)}" aria-label="${tx('Verwijder')}">✕</button>`)).join(''):'<div class="empty">'+tx('Nog niets bewaard.')+'</div>')
+    +(H.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Beluisterd, nog niet gekozen ({0})',H.length)}</span><button class="chip" id="hclr">${tx('Alles weg')}</button></div>`+H.map(r=>rowHtml(r).replace('<div class="acts">',`<div class="acts"><button data-hx="${esc(r.key)}" aria-label="${tx('Verwijder')}">✕</button>`)).join(''):'')
     +(BA.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Nooit aanbevelen (tik om terug te zetten)')}</span></div><div class="bar" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${BA.map(([k,o])=>`<button class="chip" data-unb="${esc(k)}">${esc(o.n||k)} ✕</button>`).join('')}</div>`:'');
   spWire();accWire();
   v.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{laterToggle(b.dataset.lx);render();});
@@ -2245,6 +2251,7 @@ function saved(v){
   v.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{toggleLike(b.dataset.h);render();});
   v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{toggleCart(b.dataset.c);render();});
   if($('hclr'))$('hclr').onclick=()=>{ST.heard=[];save();render();};
+  tbarWire();
   if($('ex'))$('ex').onclick=()=>dl('bassment-saved.txt',L.map(r=>`${r.artist} - ${r.title} (${r.label}), ${priceTxt(r)}\n${r.url}`).join('\n\n'));
 }
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
