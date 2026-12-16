@@ -238,7 +238,8 @@ const guessLang=()=>{for(const l of (navigator.languages||[navigator.language||'
 let LANG=localStorage.getItem('lang');if(!LANGS.some(x=>x[0]===LANG))LANG=guessLang();
 const LOC=()=>({nl:'nl-BE',en:'en-GB',fr:'fr-FR',de:'de-DE',es:'es-ES',zh:'zh-CN'})[LANG];
 const tx=(s,...a)=>{const x=LANG==='nl'?s:((TR[s]||[])[LI[LANG]]||s);return a.length?x.replace(/\{(\d)\}/g,(m,i)=>a[i]):x;};
-const TR={
+const TR={'Je bent aan het bellen. De muziek start vanzelf na het gesprek.':['You are on a call. The music will start by itself after the call.','Vous êtes en appel. La musique reprendra toute seule après l’appel.','Du telefonierst gerade. Die Musik startet nach dem Gespräch von selbst.','Estás en una llamada. La música empezará sola después de la llamada.','你正在通话中。通话结束后音乐会自动开始。'],
+
 'Kantelen en schudden staan aan':['Tilt and shake are on','Inclinaison et secousse activées','Neigen und Schütteln sind an','Inclinar y agitar activados','倾斜和摇晃已开启'],
 'Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.':['No motion permission. Close the app completely, open it again and tap Allow.','Pas d’autorisation de mouvement. Ferme complètement l’app, rouvre-la et touche Autoriser.','Keine Bewegungsfreigabe. App ganz schließen, neu öffnen und auf Erlauben tippen.','Sin permiso de movimiento. Cierra la app del todo, ábrela otra vez y toca Permitir.','没有运动权限。请完全关闭应用，重新打开并点“允许”。'],
 'In de auto (CarPlay) en op het vergrendelscherm: ⏮ twee keer snel = bewaren (★)':['In the car (CarPlay) and on the lock screen: press ⏮ twice quickly = save (★)','En voiture (CarPlay) et sur l’écran verrouillé : ⏮ deux fois vite = enregistrer (★)','Im Auto (CarPlay) und auf dem Sperrbildschirm: ⏮ zweimal schnell = speichern (★)','En el coche (CarPlay) y en la pantalla de bloqueo: ⏮ dos veces rápido = guardar (★)','车内（CarPlay）和锁屏：快速按两次 ⏮ = 收藏 (★)'],
@@ -1458,6 +1459,7 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
 const asBusy=()=>{const as=navigator.audioSession;return !!(as&&as.state==='interrupted');};
 const isInt=()=>asBusy()||!!(AU.det&&AU.det.state==='interrupted');
 function detCheck(ev){const now=performance.now(),d=AU.det,busy=isInt();
+  if(d){const L=AU.dl;AU.detAdv=!!(L&&d.state==='running'&&d.currentTime-L.ct>0.05&&now-L.t<4000);AU.dl={t:now,ct:d.currentTime};}
   if(ev&&ev.type==='statechange')dlog('verandering: '+(ev.target===d?'context':'sessie'));
   if(busy&&!AU.call){AU.call=true;AU.callStart=now;dlog('onderbreking begint');
     // speelt de muziek nog (bv. zelf bellen), dan zetten wij ze stil
@@ -1471,6 +1473,27 @@ function resumeSys(ms,n=0){setTimeout(()=>{if(!AU.sys||!AU.el||!AU.el.paused)ret
   if(isInt()&&!(n>0&&!document.hidden)){dlog('nog bezig, niet hervatten');if(n<20)resumeSys(3000,n+1);return;}
   const el=AU.el;AU.want=true;AU.tp=0;
   el.play().then(()=>{AU.sys=false;dlog('hervat');auUi();}).catch(e=>{AU.want=false;dlog('hervatten mislukt: '+(e&&e.name||e));if(n<20)resumeSys(n<3?1500:3000,n+1);});},ms);}
+// Aan het bellen en je opent de app of drukt op play? Dan mag er niets spelen. Elke play gaat eerst langs deze controle:
+// de stille context AU.det (of de audiosessie) staat tijdens een gesprek op 'interrupted', of zijn klok staat stil.
+// Het nummer start meteen gedempt (zodat de iPhone de tik als toestemming telt); pas als er geen gesprek is, gaat het geluid aan.
+function callProbe(){return new Promise(res=>{if(asBusy())return res(false);const d=AU.det;if(!d)return res(true);
+  let done=false;const fin=v=>{if(!done){done=true;res(v);}};const c0=d.currentTime;
+  let p;try{p=d.state!=='running'&&d.resume?d.resume():null;}catch(e){p=null;}
+  Promise.resolve(p).catch(()=>{}).then(()=>setTimeout(()=>fin(!asBusy()&&d.state==='running'&&d.currentTime-c0>0.05),320));
+  setTimeout(()=>fin(false),1600);});}
+const callQuick=()=>!asBusy()&&(!AU.det||(AU.det.state==='running'&&AU.detAdv));
+function callHold(el){AU.tp=performance.now();try{el.pause();}catch(e){}el.muted=false;AU.want=false;
+  if(!AU.hold){AU.hold=performance.now();dlog('play tijdens gesprek: tegengehouden');toast(tx('Je bent aan het bellen. De muziek start vanzelf na het gesprek.'));holdPoll(2000);}
+  auUi();msState();}
+function holdPoll(ms){clearTimeout(AU.holdT);AU.holdT=setTimeout(()=>{if(!AU.hold)return;
+  if(performance.now()-AU.hold>60*60000){AU.hold=0;return;}
+  callProbe().then(ok=>{if(!AU.hold)return;if(!ok){holdPoll(2000);return;}
+    AU.hold=0;dlog('gesprek voorbij: muziek start');const el=AU.el;if(!el||el.src===SILENT)return;AU.want=true;AU.sys=false;AU.tp=0;el.play().then(()=>auUi()).catch(()=>{});});},ms);}
+[AU.a,AU.b].forEach(el=>{const op=el.play.bind(el);el.play=function(){
+  if(el.muted||el.src===SILENT||callQuick())return op();
+  el.muted=true;const pr=op();
+  callProbe().then(ok=>{if(ok){el.muted=false;if(AU.hold){AU.hold=0;clearTimeout(AU.holdT);}}else callHold(el);});
+  return pr;};});
 // terug in de app: dan is het gesprek voorbij; context opnieuw starten en verder spelen
 // Alleen na een echte onderbreking (gesprek, Siri). Stopte de muziek om een andere reden (CarPlay of oortjes los),
 // dan blijft ze stil tot jij op afspelen tikt.
@@ -1489,7 +1512,7 @@ function remotePlay(){AU.want=true;AU.sys=false;AU.call=false;AU.errs=[];AU.nx=[
   msState();}
 // terug in de app: speelt verder na een gesprek, of nadat een andere app (Instagram...) het geluid had overgenomen
 // (niet na CarPlay/oortjes los: dan zet de toestelwissel AU.sys uit), of als je intussen al op play had gedrukt
-function back(why){dlog(why);
+function back(why){dlog(why);if(AU.hold){holdPoll(300);return;}
   if(AU.pend&&AU.el&&AU.el.paused&&!asBusy()){AU.pend=0;AU.want=true;AU.el.play().then(()=>{dlog('hervat (play was al gevraagd)');auUi();}).catch(()=>{});return;}
   if(AU.sys&&!AU.call&&performance.now()-(AU.sysT||0)<30*60000){setTimeout(()=>{if(!asBusy())resumeSys(0,1);},800);return;}
   if(!AU.sys||!AU.call)return;const d=AU.det;if(d&&d.state!=='running'&&d.resume)d.resume().catch(()=>{});
