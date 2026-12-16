@@ -99,8 +99,6 @@ input[type=checkbox]:checked{background-color:var(--acc);background-image:url("d
 .tags .new{background:var(--ink);color:var(--bg)!important}.free{background:var(--acc)!important}.sold{color:var(--skip)!important;border-color:var(--skip)!important}
 .pr{display:inline-block;font-weight:700}
 iframe{border:0;border-top:2px solid var(--ink);width:100%;height:120px;display:block;background:#fff}
-.stamp{position:absolute;top:14px;z-index:3;padding:4px 10px;border:3px solid;font-family:var(--mono);font-weight:800;opacity:0;pointer-events:none;background:var(--bg)}
-.stamp.l{left:14px;color:var(--ink);background:var(--acc)}.stamp.s{right:14px;color:var(--skip)}
 .btns{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;margin-top:6px}
 .round{height:50px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:.82rem;font-weight:800;text-transform:uppercase}
 .round.l{background:var(--acc)}.round:disabled{opacity:.35}.round.c.on{background:var(--ink);color:var(--bg)}.round:active{transform:translate(1px,1px)}
@@ -112,7 +110,7 @@ iframe{border:0;border-top:2px solid var(--ink);width:100%;height:120px;display:
 @media (prefers-reduced-motion:reduce){.emitc .e{animation:none}}
 /* Tv-modus: groot scherm, bediening met de pijltjes en OK van de afstandsbediening (body.tv) */
 body.tv{font-size:20px}body.tv main{max-width:none;padding:2.5vh 3vw;gap:2vh}
-body.tv .tabs,body.tv #view>.bar,body.tv .vctl,body.tv .stamp,body.tv .cast,body.tv .tags .tg{display:none!important}
+body.tv .tabs,body.tv #view>.bar,body.tv .vctl,body.tv .cast,body.tv .tags .tg{display:none!important}
 body.tv h1{font-size:2.2rem}body.tv .count{font-size:.9rem}
 body.tv main:has(#card) .card{display:grid;grid-template-columns:1.7fr 1fr;grid-template-rows:1fr auto}
 body.tv main:has(#card) .vwrap{grid-row:1/3;grid-column:1;border-bottom:0;border-right:2px solid var(--ink)}
@@ -1966,7 +1964,6 @@ function discover(v){
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
   v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
   <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amtT??VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button></div></div>
-  <div class="stamp l" id="stL">LIKE</div><div class="stamp s" id="stS">SKIP</div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
@@ -1976,13 +1973,6 @@ function discover(v){
   if(DESK()){const bt=v.querySelector('.btns');if(bt)$('card').appendChild(bt);}   // pc: knoppen in de rechterkolom
   wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
-  const c=$('card');let x0=null,dx=0;
-  const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
-  c.onpointerdown=e=>{if(e.target.closest('iframe,a,button,input,.vwrap,.pl,.tags'))return;x0=e.clientX;c.setPointerCapture(e.pointerId);};
-  c.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;$('stL').style.opacity=Math.max(0,dx/thr());$('stS').style.opacity=Math.max(0,-dx/thr());};
-  c.onpointerup=()=>{if(x0===null)return;x0=null;const d=dx,T=thr();dx=0;
-    c.style.transform='';$('stL').style.opacity=0;$('stS').style.opacity=0;
-    if(d>T)saveDig(cur);else if(d<-T)next();};
   playerArea();startViz($('viz'),cur.key);vizControls();cvMove();
   if(ai)loadInfo(filter.v,0);
 }
