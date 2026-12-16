@@ -34,7 +34,7 @@ body:not(.tv) main:has(#card) .tags{flex-wrap:wrap;overflow:hidden;max-height:ca
 body:not(.tv) main:has(#card) .why .wt{white-space:normal}
 body:not(.tv) #plbox{grid-column:2;grid-row:3}
 body:not(.tv) main:has(#card) .info{gap:10px}body:not(.tv) main:has(#card) .info>*{flex:none}body:not(.tv) main:has(#card) .info>.dx{flex:1 1 0}body:not(.tv) main:has(#card) .info h2{-webkit-line-clamp:2}body:not(.tv) main:has(#card) .info p{font-size:1rem;margin:2px 0}
-body:not(.tv) main:has(#card) .why{font-size:.8rem;min-height:52px}body:not(.tv) main:has(#card) .tlb,body:not(.tv) main:has(#card) .alb{display:none}
+body:not(.tv) main:has(#card) .why{font-size:.8rem;min-height:52px}
 body:not(.tv) .dx{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:8px;margin-top:4px;overflow:hidden}
 .dxt{display:flex;gap:14px;align-items:flex-start}.dxt{flex:none}.dxt img{width:min(42%,calc(calc(24*var(--VH,1vh)) / var(--z,1)));max-width:200px;aspect-ratio:1;object-fit:cover;border:2px solid var(--ink);flex:none}
 .dxm{display:flex;flex-direction:column;gap:5px;min-width:0;font-family:var(--mono);font-size:.74rem;text-transform:uppercase}.dxm b{font-family:var(--disp);font-size:1.15rem;text-transform:none;letter-spacing:-.02em;line-height:1.15}.dxm .chip{align-self:flex-start;margin-top:4px}
@@ -2156,6 +2156,7 @@ function dxHtml(r){const L=trks(r),y=yearOf(r);
   return `<div class="dx"><div class="dxt">${r.cover?`<img src="${esc(r.cover)}" alt="" onerror="this.remove()">`:''}<div class="dxm"><b>${esc(r.title)}</b>${r.label?`<span>${esc(r.label)}</span>`:''}${y?`<span>${y}</span>`:''}<span>${esc(priceTxt(r))}</span>${r.fans>0?`<span>${tx('{0} supporters',r.fans)}</span>`:''}<button class="chip" id="dxO">${tx('Open op {0}',srcName(r))}</button></div></div>
   ${L.length>1?`<div class="dxh">${tx('Nummers')} · ${L.length}</div><div class="trl dxl" id="dxl">${trlHtml(r,'data-dti')}</div>`:''}</div>`;}
 function dxFit(r){const d=document.querySelector('.dx');if(!d)return;dxIn(r,d);
+  {const l=$('dxl'),b=$('tlB'),al=$('alb'),t=d.querySelector('.dxt'),on=x=>x&&x.style.display!=='none'&&d.style.display!=='none';if(b)b.style.display=on(l)?'none':'';if(al)al.style.display=on(t)?'none':'';}   // nummerlijst niet zichtbaar = knop ≡ n tonen
   const i=d.closest('.info'),tg=i&&i.querySelector('.tags');if(tg){for(let n=3;n>=1;n--){tg.style.maxHeight=n<3?`calc(${n} * 34px - 6px)`:'';if(i.scrollHeight<=i.clientHeight+1)break;}}}
 function dxIn(r,d){const t=d.querySelector('.dxt'),hh=d.querySelector('.dxh');
   d.style.display='';[t,hh,$('dxl')].forEach(x=>{if(x)x.style.display='';});
