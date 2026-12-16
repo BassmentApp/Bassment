@@ -1518,9 +1518,9 @@ function mediaSession(r){if(!('mediaSession' in navigator)||!r)return;
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
   const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   // afspelen vanuit de auto werkt ook als de app gestopt was (na laadfouten of zonder nummer)
-  h('play',remotePlay);
-  h('pause',()=>{AU.want=false;AU.sys=false;if(AU.el)AU.el.pause();msState();});
-  h('nexttrack',()=>{AU.errs=[];AU.stop='';autoNext(!!(AU.el&&AU.el.currentTime>=30));});
+  h('play',()=>{if(!ebTwice())remotePlay();});
+  h('pause',()=>{if(ebTwice())return;AU.want=false;AU.sys=false;if(AU.el)AU.el.pause();msState();});
+  h('nexttrack',()=>{EB.t=0;AU.errs=[];AU.stop='';autoNext(!!(AU.el&&AU.el.currentTime>=30));});
   // ⏮ één keer = vorig nummer; twee keer snel = bewaren (★) zonder te skippen. De iPhone toont maar 3 knoppen, een eigen sterknop kan niet.
   h('previoustrack',()=>{if(!CARSAVE){prevTrack();return;}const now=Date.now();
     if(PV.t&&now-PV.t<900){clearTimeout(PV.h);PV.t=0;carSave();return;}PV.t=now;PV.h=setTimeout(()=>{PV.t=0;prevTrack();},900);});
@@ -1539,6 +1539,11 @@ function seekTo(d){const el=AU.el;if(!el||el.src===SILENT||!d||!isFinite(d.seekT
   msState();}
 // In de auto: ⏮ bewaart het nummer dat speelt (komt in Bewaard, daar later aan te passen); het blijft gewoon spelen.
 const CARSAVE=true;const PV={t:0,h:0};
+// Oortjes/koptelefoon: 1 klik = pauze/afspelen, 2 klikken = volgend nummer. De iPhone stuurt bij 2 klikken meestal zelf 'volgende';
+// sommige oortjes sturen gewoon 2 keer pauze/afspelen: 2 keer binnen 0,7 s telt dan ook als 'volgende'.
+const EB={t:0};
+function ebTwice(){const now=Date.now();if(EB.t&&now-EB.t<700){EB.t=0;dlog('2x klik (oortjes): volgende');AU.errs=[];AU.stop='';AU.want=true;
+    autoNext(!!(AU.el&&AU.el.currentTime>=30));return true;}EB.t=now;return false;}
 function carSave(){const r=AU.r;if(!r)return;if(!isLiked(r.key)){commit(r);digStart(r);}dlog('bewaard vanuit auto: '+r.title);
   try{navigator.mediaSession.metadata=new MediaMetadata({title:tx('★ Bewaard: {0}',tname(r)),artist:r.artist||'',album:r.label||'Bassment',
     artwork:r.cover?[{src:r.cover,sizes:'512x512'},...ICON_ART()]:ICON_ART()});}catch(e){}
