@@ -641,7 +641,7 @@ function bpmOpts(){const k=bk(BF),o=BPMS.map(x=>[bk(x[0]),x[1]]);if(BF&&!o.some(
 const bpmLabel=()=>!BF?'BPM':BF[0]===BF[1]?`${BF[0]} bpm`:`${BF[0]}–${BF[1]}`;
 // filter aan/uit terwijl er muziek speelt: de plaat blijft spelen, het filter geldt vanaf de volgende
 const playingCur=()=>tab==='d'&&cur&&AU.key===cur.key&&AU.el&&(!AU.el.paused||AU.want);
-function refilter(ui){if(tab==='g'){AU.fwd=[];REC.q=[];REC.list=null;return render();}if(playingCur()){AU.fwd=[];REC.q=[];if(ui)tagSync();else render();}else next(false);}
+function refilter(ui){NX=null;if(tab==='g'){AU.fwd=[];REC.q=[];REC.list=null;return render();}if(playingCur()){AU.fwd=[];REC.q=[];if(ui)tagSync();else render();}else next(false);}
 function setBpm(v){BF=v;localStorage.setItem('bf',JSON.stringify(BF));refilter(true);}
 function openBpmSheet(){
   const a=BF?BF[0]:125,b=BF?BF[1]:130;
@@ -993,6 +993,13 @@ function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.qu
   if(f){CV3.ph=R0()*6.28;CV3.sp=.7+R0()*.6;if(!CV3.run){CV3.run=1;requestAnimationFrame(cv3);}}
   // achtergrond (wazige hoes) staat stil: geen beweging meer
 }
+// hoezen vooraf laden (ook als textuur), zodat een nieuw nummer meteen goed in beeld staat
+const CVX={};
+function cvPre(u,cb){if(!u)return;const c=CVX[u];if(c&&c.getContext){if(cb)cb(c);return;}if(c==='x')return;
+  if(c&&c.push){if(cb)c.push(cb);return;}const q=CVX[u]=cb?[cb]:[];const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const c2=document.createElement('canvas');c2.width=c2.height=256;c2.getContext('2d').drawImage(im,0,0,256,256);c2.getContext('2d').getImageData(0,0,1,1);CVX[u]=c2;q.forEach(f=>f(c2));}catch(e){CVX[u]='x';}};
+  im.onerror=()=>{CVX[u]='x';};im.src=u;
+  const k=Object.keys(CVX);if(k.length>40)delete CVX[k[0]];}
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(DESK()?3:2,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
   const gl=cv.getContext('webgl');
@@ -1047,10 +1054,8 @@ function startViz(cv,key){
   if(vw&&byKey(key)&&byKey(key).cover){ec=document.createElement('div');ec.className='emitc';const u=esc(byKey(key).cover);
     ec.innerHTML=`<img class="e" src="${u}" alt=""><img class="e" src="${u}" alt=""><img class="e" src="${u}" alt=""><img class="c" src="${u}" alt="">`;
     ec.querySelectorAll('img').forEach(i=>i.onerror=()=>{if(ec){ec.remove();ec=null;}});vw.appendChild(ec);}
-  const r0=byKey(key);if(r0&&r0.cover){const im=new Image();im.crossOrigin='anonymous';
-    im.onload=()=>{try{const c2=document.createElement('canvas');c2.width=c2.height=256;c2.getContext('2d').drawImage(im,0,0,256,256);
-      gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);covOk=true;inst.kick();}catch(e){}};
-    im.src=r0.cover;}
+  const r0=byKey(key);if(r0&&r0.cover){const up=c2=>{try{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);covOk=true;if(inst.kick)inst.kick();}catch(e){}};
+    const c0=CVX[r0.cover];if(c0&&c0.getContext)up(c0);else cvPre(r0.cover,up);}
   const NS=16;const S0=[.6+hv(key,1)*.8,.6+hv(key,2)*.8,hv(key,3),hv(key,4)];const inst={S:S0.slice(),rot:0,tp:[0,0,0],tpT:0,ly:0,sa:Math.floor(hv(key,6)*NS),fx:[0,0,0,0],sb:0,mix:0,sT:0,t:hv(key,5)*100,ox:0,oy:0,zm:1,sw:0,drag:false,until:0,run:false,last:0,zt:0,cm:0,cz:0};
   inst.sb=(inst.sa+1+Math.floor(hv(key,7)*(NS-1)))%NS;
   // effecten bovenop de scène: spiegelen/caleidoscoop, kleuren draaien, posterkleuren, pixels; wisselen bij elke overgang
@@ -1062,17 +1067,15 @@ function startViz(cv,key){
   pickLy(rnd);
   // hoe de hoes meedoet: 0 = niet, 1 = vervormde hoes, 2 = hoes ingekleurd, 3 = verschil; plus hoe ver ze uiteenvalt
   const pickCv=r=>{const x=r();inst.cm=x<.15?0:x<.45?4:1+Math.floor(r()*3);inst.cz=.3+r()*.9;};
-  pickCv(rnd);inst.cm=4;
+  pickCv(rnd);if(inst.cm===4)inst.cm=1+Math.floor(rnd()*3);   // niet meer elk nummer met de hoes in het midden
   // de hoes van het vorige nummer, om ze in de nieuwe te laten overvloeien
   inst.mo=[1,0];const prevC=VZ.lastCover,curC=(byKey(key)||{}).cover||'';VZ.lastCover=curC;
   const ptex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
   gl.uniform1i(U('CP'),4);gl.activeTexture(gl.TEXTURE0);
-  if(prevC&&prevC!==curC){const im=new Image();im.crossOrigin='anonymous';
-    im.onload=()=>{try{const c2=document.createElement('canvas');c2.width=c2.height=256;c2.getContext('2d').drawImage(im,0,0,256,256);
-      gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);inst.mo=[0,1];inst.kick();}catch(e){}};
-    im.src=prevC;}                     // elk nummer begint 'uit de hoes'
+  if(prevC&&prevC!==curC){const up=c2=>{try{gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,ptex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2);gl.activeTexture(gl.TEXTURE0);inst.mo=[0,1];if(inst.kick)inst.kick();}catch(e){}};
+    const c0=CVX[prevC];if(c0&&c0.getContext)up(c0);else cvPre(prevC,up);}   // de nieuwe hoes smelt uit de vorige
   // af en toe iets geks: een absurd voorwerp, een glitch of meteen een heel nieuwe loop
   const OBJS=['🗿','👁️','🫦','👅','🦷','🧠','👽','👾','🤖','💀','👺','👹','🤡','🥸','🫥','🫠','😵‍💫','🌝','🌚','🌞','🧌','🧞','🧜','🧟','🧛','🦹','🙈','🐙','🦑','🪼','🦠','🐌','🦎','🦂','🕷️','🐛','🦚','🦩','🐸','🐲','🦄','🦥','🐡','🦞','🧿','🍄','🪲','🦗'];
   inst.ev=8+Math.random()*14;inst.oj=null;inst.gl=0;
@@ -1134,6 +1137,9 @@ function startViz(cv,key){
     inst.morph=r()<.65;                     // overgang = morphen (vloeien) in plaats van overvloeien
     const x=r();inst.py=[x<.38?0:1+Math.floor(r()*8),.55+r()*.45,r()<.5?.6+r()*.9:0,r()<.4?.04+r()*.05:.015];};
   inst.rp=[.5,.5,9];inst.fv=[0,0];inst.av=0;inst.trail=[];pickPost(rnd);
+  {const o=VZ.inst;if(o&&o.key!==key&&o.px){['sa','sb','sT','mix','fx','ly','cz','px','py','morph','t','zt'].forEach(k=>{if(o[k]!==undefined)inst[k]=Array.isArray(o[k])?o[k].slice():o[k];});
+    if(o.cm!==4)inst.cm=o.cm;}}   // volgend nummer: het beeld loopt gewoon door, de hoes smelt over
+  inst.key=key;
   // de drop: flits, zoomstoot en meteen (zonder overvloeien) een heel nieuwe loop
   const drop=()=>{
     inst.sa=Math.floor(Math.random()*NS);inst.sb=(inst.sa+1+Math.floor(Math.random()*(NS-1)))%NS;inst.sT=0;inst.mix=0;
@@ -1415,9 +1421,9 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
   if(prev&&listened&&AU.el)digHeard(prev,full?999:AU.el.currentTime);
-  const f=fwdPop(),ap=f?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
+  const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
-  if(tab==='d')render();else{auLoad(x);npUi();}}
+  if(tab==='d')render();else{auLoad(x);npUi();nxPlan();}}
 [AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
   const now=Date.now();AU.nx=(AU.nx||[]).filter(t=>now-t<60000);AU.nx.push(now);      // vanzelf verder: hoogstens 6 per minuut
   if(AU.nx.length>6){AU.want=false;AU.stop=tx('Gepauzeerd');dlog('te snel door nummers: gestopt');auUi();return;}
@@ -1823,7 +1829,7 @@ function digNext(p){if(DIG.left<=0||!DIGON.length||Math.random()>DIGW.chance)ret
 function digTake(r){DIG.left--;DIG.curKey=r.key;DIG.trail.push(r);if(DIG.trail.length>12)DIG.trail.shift();WAIT=0;return r;}
 // bewaren in één tik: meteen bewaard, de app graaft verder, en je kan het nog ongedaan maken
 let undoT=0;
-function saveDig(r){if(!r)return;const was=isLiked(r.key);commit(r);digStart(r);REC.q=[];
+function saveDig(r){if(!r)return;const was=isLiked(r.key);commit(r);digStart(r);REC.q=[];NX=null;
   const t=$('toast');t.innerHTML=`<span>★ ${tx('Bewaard. We graven verder.')}</span>${was?'':`<button id="undo">${tx('Ongedaan')}</button>`}`;t.classList.add('on');
   clearTimeout(undoT);undoT=setTimeout(()=>t.classList.remove('on'),5000);
   if(!was)$('undo').onclick=()=>{ST.liked=ST.liked.filter(k=>k!==r.key);DIG.left=0;save();t.classList.remove('on');if(tab!=='d')render();};
@@ -1895,11 +1901,22 @@ function markSeen(k){if(!SEEN.has(k)){SEEN.add(k);ST.seen.push(k);save();}}
 function fwdPop(){const F=AU.fwd||[];while(F.length){const x=F.pop(),r=byKey(x.k);if(r&&hasStream(r)&&r.key!==AU.key){if(x.t>3)AU.resumeAt={k:r.key,t:x.t};return r;}}return null;}
 function next(markCur,mustPlay){   // markCur: huidige kaart als "gezien" opslaan (skip of bewaard)
   AU.want=true;                     // een nieuw nummer start altijd vanzelf
+  const nx=markCur!==false?nxTake():null;
   if(cur&&markCur!==false){recSkip(cur);markSeen(cur.key);}
   if(cur&&AU.key===cur.key&&AU.el)digHeard(cur,AU.el.currentTime);
   const f=markCur!==false?fwdPop():null;if(markCur===false)AU.fwd=[];
-  const p=f?null:pool();cur=f||digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
+  const p=f||nx?null:pool();cur=f||nx||digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
 }
+// het volgende nummer al kiezen terwijl dit speelt: hoes (en textuur) staan dan klaar bij skip of vanzelf verder
+let NX=null,nxT=0;
+function nxDrop(){NX=null;}
+function nxPlan(){clearTimeout(nxT);NX=null;nxT=setTimeout(()=>{if(!cur||AU.fwd.length||(DIG.left>0&&AU.el&&AU.el.currentTime>=25))return;
+  const from=cur.key,p=pool().filter(r=>hasStream(r)&&r.key!==from&&r.key!==AU.key);
+  const x=digNext(p)||recNext(p)||choose(p,true);if(!x||x.key===from)return;NX={r:x,from};
+  if(x.cover){cvPre(x.cover);const i=new Image();i.src=x.cover;}},2500);}
+function nxTake(){const n=NX;NX=null;clearTimeout(nxT);if(!n||!cur||n.from!==cur.key||AU.fwd.length)return null;
+  if(DIG.left>0&&AU.el&&AU.key===cur.key&&AU.el.currentTime>=30)return null;   // lang beluisterd tijdens graven: opnieuw kiezen vanaf dit nummer
+  const r=n.r;return visible(r)&&match(r)&&hasStream(r)&&!recBlocked(r)&&r.key!==AU.key?r:null;}
 function setFilter(f){
   filter=f;showSeen=false;tab='d';
   if(f.k==='a')expand({artist:f.v});
@@ -1990,7 +2007,7 @@ function discover(v){
   if(DESK()){const bt=v.querySelector('.btns');if(bt)$('card').appendChild(bt);}   // pc: knoppen in de rechterkolom
   wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
-  playerArea();startViz($('viz'),cur.key);vizControls();cvMove();
+  playerArea();startViz($('viz'),cur.key);vizControls();cvMove();if(!NX||NX.from!==cur.key)nxPlan();
   if(ai)loadInfo(filter.v,0);
 }
 /* artiestinfo uit MusicBrainz: andere labels en medewerkers */
