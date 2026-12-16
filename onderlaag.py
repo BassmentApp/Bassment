@@ -71,7 +71,7 @@ DANCE = re.compile(r"techno|house|break|jungle|drum.?(and|n|&).?bass|dnb|garage|
                    r"\bminimal\b|grime|ghetto|jersey|ballroom|gqom|amapiano|baile|kuduro|breakcore|gabber|hardstyle|"
                    r"hardcore techno|uk hardcore|happy hardcore|\bedm\b|\bbeats\b|groove|\bebm\b|italo|leftfield|bounce|"
                    r"tribal|afro|kwaito|uk funky|2.?step|halftime|neurofunk|liquid|boogie|broken beat|electroclash|"
-                   r"new beat|balearic|lo.?fi house|wonky|glitch hop|\bdub\b|riddim|jackin|ghettotech|slap|reggae|steppers|dubwise|sound.?system|dancehall|ragga|roots")
+                   r"new beat|balearic|lo.?fi house|wonky|glitch hop|\bdub\b|riddim|jackin|ghettotech|slap|reggae|rocksteady|lovers rock|skinhead reggae|steppers|dubwise|sound.?system|dancehall|ragga|roots")
 
 
 # DJ-mixen, podcasts en sets: geen losse nummers, dus niet tonen. Zelfde regels als isMix() in index.html.
