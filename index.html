@@ -2172,7 +2172,7 @@ function saved(v){
   const LT=(ST.later||[]).map(byKey).filter(r=>r&&!isLiked(r.key)),BA=Object.entries(fbA()).filter(x=>x[1].never);
   v.innerHTML=''
     +(LT.length?`<div class="bar"><span class="note">${tx('Later beluisteren ({0})',LT.length)}</span></div>`+LT.map(r=>rowHtml(r).replace('<div class="acts">',`<div class="acts"><button data-lx="${esc(r.key)}" aria-label="${tx('Uit Later')}">✕</button>`)).join('')+'<div style="height:10px"></div>':'')
-    +(ACC.user?'':accBox(1)+'<div style="height:10px"></div>')+spBox()+'<div style="height:10px"></div>'
+    +(ACC.user?'':accBox(1)+'<div style="height:10px"></div>')
     +(L.length?`<div class="bar"><span class="note">${tx('{0} bewaard',L.length)}</span><button class="chip" id="ex">${tx('Lijst downloaden')}</button></div>`+L.map(r=>row(r,false)).join(''):'<div class="empty">'+tx('Nog niets bewaard.')+'</div>')
     +(H.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Beluisterd, nog niet gekozen ({0})',H.length)}</span><button class="chip" id="hclr">${tx('Alles weg')}</button></div>`+H.map(r=>row(r,true)).join(''):'')
     +(BA.length?`<div class="bar" style="margin-top:14px"><span class="note">${tx('Nooit aanbevelen (tik om terug te zetten)')}</span></div><div class="bar" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${BA.map(([k,o])=>`<button class="chip" data-unb="${esc(k)}">${esc(o.n||k)} ✕</button>`).join('')}</div>`:'');
