@@ -23,7 +23,7 @@ body:not(.tv) main{max-width:880px;padding:18px 28px 76px}
 body:not(.tv) main:has(#card){max-width:1500px}
 body:not(.tv) .tabs div{max-width:880px}
 body:not(.tv) h1{font-size:1.9rem}
-body:not(.tv) header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}body:not(.tv) header h1{grid-column:2;grid-row:1;text-align:center}body:not(.tv) header .np{grid-column:1;grid-row:1;justify-self:start;max-width:100%;margin:0}body:not(.tv) header .count{grid-column:3;grid-row:1;justify-self:end}
+body:not(.tv) header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}body:not(.tv) header h1{grid-column:2;grid-row:1;text-align:center}body:not(.tv) header .np{grid-column:1;grid-row:1;justify-self:start;max-width:100%;margin:0}body:not(.tv) header .hr{grid-column:3;grid-row:1;justify-self:end}
 body:not(.tv) main:has(#card) .card{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
 body:not(.tv) main:has(#card) .vwrap{grid-column:1;grid-row:1/5;border-bottom:0;border-right:2px solid var(--ink);min-height:0}
 body:not(.tv) main:has(#card) .vctl{grid-column:2;grid-row:1}
@@ -50,6 +50,8 @@ header{display:flex;justify-content:space-between;align-items:baseline;border-bo
 h1{margin:0;font-family:var(--disp);font-weight:900;font-size:1.55rem;letter-spacing:-.055em;text-transform:uppercase}
 .count,.mono{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
 .count{background:var(--acc);padding:2px 6px;font-weight:700}
+.hr{display:flex;align-items:center;gap:8px}.gear{background:none;border:2px solid var(--ink);width:34px;height:34px;padding:0;display:grid;place-items:center;color:var(--ink);cursor:pointer;flex:none}.gear svg{width:20px;height:20px}body.tv .gear{display:none}
+.tvx{display:block;margin:10px auto 0;padding:10px 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-family:var(--mono);font-weight:700;text-transform:uppercase}
 .np{flex:1 1 auto;min-width:0;margin:0 8px;align-self:center;background:var(--ink);color:var(--acc);border:0;border-radius:0;padding:4px 8px;font-family:var(--mono);font-size:.62rem;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -198,7 +200,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--acc)
 .trow.sum{background:var(--acc)}.trow.sum b{font-size:1.25rem;letter-spacing:-.03em}
 .fine{display:block;padding:8px 10px;border-top:2px solid var(--ink);font-size:.72rem;color:var(--muted);line-height:1.45}
 </style></head><body><main>
-<header><h1>Bassment</h1><button class="np" id="np" hidden aria-label="Muziek pauzeren"></button><span class="count" id="cnt"></span></header>
+<header><h1>Bassment</h1><button class="np" id="np" hidden aria-label="Muziek pauzeren"></button><span class="hr"><span class="count" id="cnt"></span><button class="gear" id="gear" aria-label="Instellingen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="7" y="3.5" width="4" height="5" fill="var(--bg)"/><rect x="13" y="9.5" width="4" height="5" fill="var(--bg)"/><rect x="5" y="15.5" width="4" height="5" fill="var(--bg)"/></svg></button></span></header>
 <div id="view"></div>
 </main>
 <nav class="tabs" aria-label="Hoofdmenu"><div>
@@ -398,6 +400,7 @@ const TR={
 'Vrije ontdekking. Bewaar minstens {0} nummers, dan komen er aanbevelingen op jouw smaak.':['Free discovery. Save at least {0} tracks to get recommendations for your taste.','Découverte libre. Garde au moins {0} morceaux pour recevoir des recommandations à ton goût.','Freie Entdeckung. Speichere mindestens {0} Tracks, dann gibt es Empfehlungen nach deinem Geschmack.','Descubrimiento libre. Guarda al menos {0} temas y tendrás recomendaciones a tu gusto.','自由发现。收藏至少 {0} 首曲目，就会有符合你口味的推荐。'],
 'Uit Later halen':['Remove from Later','Retirer de Plus tard','Aus Später entfernen','Quitar de Luego','从“稍后”中移除'],
 'Aanbevelingen:':['Recommendations:','Recommandations :','Empfehlungen:','Recomendaciones:','推荐：'],
+'Instellingen':['Settings','Réglages','Einstellungen','Ajustes','设置'],
 'Sluiten':['Close','Fermer','Schließen','Cerrar','关闭'],
 'Aanbevolen voor jou':['Recommended for you','Recommandé pour toi','Für dich empfohlen','Recomendado para ti','为你推荐'],
 'Bewaar minstens {0} nummers (of luister ze helemaal uit), dan stellen we hier een gevarieerde reeks voor op jouw smaak.':['Save at least {0} tracks (or listen to them all the way through) and we’ll suggest a varied set for your taste here.','Garde au moins {0} morceaux (ou écoute-les jusqu’au bout) et on te proposera ici une sélection variée à ton goût.','Speichere mindestens {0} Tracks (oder hör sie ganz durch), dann schlagen wir hier eine abwechslungsreiche Auswahl vor.','Guarda al menos {0} temas (o escúchalos enteros) y aquí te propondremos una selección variada a tu gusto.','收藏至少 {0} 首曲目（或完整听完），我们就会在这里推荐一组多样的曲目。'],
@@ -1900,6 +1903,7 @@ async function boot(){
   R.forEach(prep);
   SEEN=new Set(ST.seen);cartCount();
   if(localStorage.getItem('acc')==='1'||/[?&]acc=/.test(location.search))accLoad();   // was ingelogd: account meteen weer koppelen
+  if($('gear'))$('gear').onclick=setSheet;
   $('np').onclick=()=>{const el=AU.el;if(!el)return;if(el.paused){AU.want=true;el.play().catch(()=>{});}else{AU.want=false;el.pause();}auUi();};
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   next(false);
@@ -1960,9 +1964,9 @@ function discover(v){
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
   <button class="why" id="why" aria-label="${tx('Waarom dit nummer, en feedback')}"><span class="wt"><span class="lbl">${tx('Waarom?')}</span>${esc(REC.why[cur.key]||tx('Vrije ontdekking'))}</span><span class="wa">${tx('Afstellen')} ›</span></button>${dxHtml(cur)}</div>
   <div id="plbox"></div></div>
-  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}</div>`;
+  <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l" id="bL" aria-label="${tx('Bewaar')}">♥ ${tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}<button class="tvx" id="tvX">✕ ${tx('Tv-modus uit')}</button></div>`;
   if(DESK()){const bt=v.querySelector('.btns');if(bt)$('card').appendChild(bt);}   // pc: knoppen in de rechterkolom
-  wire();$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
+  wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
   const c=$('card');let x0=null,dx=0;
   const thr=()=>Math.max(150,c.offsetWidth*.42);      // je moet een stuk verder swipen voordat het telt
@@ -2177,6 +2181,8 @@ function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
 const carBox=()=>tiltBox()+tvBox()+earBox()+`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cs2" style="width:auto;flex:none" ${CARSAVE?'checked':''}> <span>${tx('In de auto (CarPlay) en op het vergrendelscherm: ⏮ twee keer snel = bewaren (★)')}<br><small>${tx('Eén keer ⏮ = vorig nummer, ⏭ = volgend nummer. Een iPhone toont daar maar 3 knoppen; een aparte sterknop kan een web-app niet toevoegen.')}</small></span></label>`;
+function setSheet(){$('sb').innerHTML=`<h3 style="margin:0 0 8px">${tx('Instellingen')}</h3>${carBox()}<button class="opt main" id="stX"><b>${tx('Sluiten')}</b></button>`;
+  wireCar();$('stX').onclick=closeSheet;$('sheet').classList.add('open');}
 function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn();};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};if($('cs2'))$('cs2').onchange=e=>{CARSAVE=e.target.checked;localStorage.setItem('carsave',CARSAVE?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
@@ -2211,13 +2217,13 @@ function dlogBox(){return `<details class="box"><summary><b>${tx('Geluid-logboek
 function dlogWire(){if($('dlc'))$('dlc').onclick=()=>{const t=DLOG.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('dlc').textContent=tx('Gekopieerd ✓');}).catch(()=>{const r=document.createRange();r.selectNodeContents($('dl'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
   if($('dlx'))$('dlx').onclick=()=>{DLOG.length=0;localStorage.removeItem('dlog');render();};}
 function sources(v){
-  if(MODE==='static'){v.innerHTML=`<div class="box"><b>${tx('{0} releases',R.length)}</b><br>${tx('Deze versie wordt elke 6 uur automatisch bijgewerkt en zoekt telkens dieper. Laatste update: {0}.',when(GEN))}</div>${accBox()}${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();accWire();return;}
+  if(MODE==='static'){v.innerHTML=`<div class="box"><b>${tx('{0} releases',R.length)}</b><br>${tx('Deze versie wordt elke 6 uur automatisch bijgewerkt en zoekt telkens dieper. Laatste update: {0}.',when(GEN))}</div>${accBox()}${langSel()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();dlogWire();accWire();return;}
   const s=STATS,fr=R.filter(isFree).length,ia=R.filter(r=>r.source==='archive').length,nl=new Set(R.map(r=>lc(r.label))).size;
   v.innerHTML=`<div class="box"><b>${tx('{0} releases in je database',R.length)}</b><br>${tx('{0} verschillende labels · {1} van Internet Archive',nl,ia)}<br>${tx('{0} gratis of naam je prijs',fr)}<br>${s?`${tx('{0} in de wachtrij · {1} labels gevolgd · {2} mislukt',s.pending,s.labels,s.errors)}<br>${tx('Laatst gezocht: {0}',when(s.last_crawl))}${s.last_error?`<br><small>${tx('Laatste fout: {0}',esc(s.last_error))}</small>`:''}`:tx('Even laden…')}</div>
   <div class="box">${tx('De zoeker volgt je labels en kijkt elke 12 uur of er nieuwe releases zijn. Prijzen controleert hij elke week opnieuw. Via MusicBrainz zoekt hij waar artiesten nog meer uitbrachten en met wie ze samenwerken, en uit de netlabels van Internet Archive komt gratis muziek.')}</div>
   <label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="el" style="width:auto;flex:none" ${ELONLY?'checked':''}> ${tx('Alleen elektronische muziek tonen')}</label>
   <div class="form"><input id="su" placeholder="${tx('Bandcamp-link, of: artist: Naam / label: Naam')}" aria-label="${tx('Toevoegen')}"><button class="go" id="sg">${tx('Toevoegen')}</button></div>
-  <p class="note" id="sm">${esc(MSG)}</p>${accBox()}${langSel()}${carBox()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();wireCar();dlogWire();accWire();
+  <p class="note" id="sm">${esc(MSG)}</p>${accBox()}${langSel()}${curSel('cs')}${dlogBox()}`;wireCur('cs');wireLang();dlogWire();accWire();
   $('el').onchange=e=>{ELONLY=e.target.checked;localStorage.setItem('el',ELONLY?'1':'0');if(cur&&!visible(cur))cur=null;};
   $('sg').onclick=async()=>{const t=$('su').value.trim();
     try{const m=t.match(/^(artist|label)\s*:\s*(.+)$/i);
@@ -2421,13 +2427,14 @@ function accUi(soft){if(soft&&$('accs')){$('accs').textContent=ACC.msg||ACC.ok;r
       pijltjes = kiezen, OK = doen, terug = venster dicht. Speelt vanzelf door, zoals een radio.
    2) Vanaf de gsm: knop met tv-icoon in de speler = AirPlay (iPhone → Apple TV of AirPlay-tv/speaker), of Cast in Chrome. */
 const TV_UA=/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|Viera|AFT[A-Z]|Android TV|GoogleTV|CrKey|AppleTV/i;
-var TV=/[?&#]tv\b/.test(location.search+location.hash)||localStorage.getItem('tv')==='1'||(localStorage.getItem('tv')!=='0'&&TV_UA.test(navigator.userAgent));
+const TOUCHDEV=matchMedia('(pointer:coarse)').matches&&!TV_UA.test(navigator.userAgent);
+var TV=/[?&#]tv\b/.test(location.search+location.hash)||(localStorage.getItem('tv')==='1'&&!TOUCHDEV)||(localStorage.getItem('tv')!=='0'&&TV_UA.test(navigator.userAgent));
 document.body.classList.toggle('tv',TV);
 function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);deskZoom();document.body.classList.remove('idle');
   if(!on&&/[?&#]tv\b/.test(location.search+location.hash))history.replaceState(null,'',location.pathname);
   if(on)tab='d';render();}
-const tvBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tv2" style="width:auto;flex:none" ${TV?'checked':''}> <span>${tx('Tv-modus: groot scherm, bediening met de afstandsbediening')}<br><small>${tx('Op je tv: open de browser en ga naar {0}',location.host+location.pathname+'?tv')}</small></span></label>`;
-const TVSEL='#bB,#pp,#pb,#tmi,#tpl,#t0,#bL,#bS,#why';
+const tvBox=()=>TOUCHDEV?'':`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tv2" style="width:auto;flex:none" ${TV?'checked':''}> <span>${tx('Tv-modus: groot scherm, bediening met de afstandsbediening')}<br><small>${tx('Op je tv: open de browser en ga naar {0}',location.host+location.pathname+'?tv')}</small></span></label>`;
+const TVSEL='#bB,#pp,#pb,#tmi,#tpl,#t0,#bL,#bS,#why,#tvX';
 let tvLast='pp',tvIdleT=0;
 function tvWake(){if(!TV)return false;const was=document.body.classList.contains('idle');document.body.classList.remove('idle');
   clearTimeout(tvIdleT);tvIdleT=setTimeout(()=>{if(TV&&!$('sheet').classList.contains('open'))document.body.classList.add('idle');},12000);return was;}
