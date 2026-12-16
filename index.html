@@ -1496,6 +1496,7 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
 // het gesprek), maar wel zodra de onderbreking voorbij is.
 [AU.a,AU.b].forEach(el=>el.addEventListener('pause',()=>{if(el!==AU.el||el.ended||el.src===SILENT)return;
   if(performance.now()-(AU.tp||0)<800)return;      // pauze door de app zelf (ander nummer laden)
+  if(performance.now()-(AU.rateT||0)<2000&&AU.want){dlog('pauze door tempo-wissel: speelt verder');setTimeout(()=>{if(AU.want&&el===AU.el&&el.paused)el.play().catch(()=>{});},60);return;}   // iPhone stopt soms even bij een andere snelheid
   if(performance.now()-(AU.seekT||0)<3000&&AU.want){dlog('pauze tijdens spoelen: genegeerd');return;}
   if(!AU.want){dlog('pauze (door jou)');return;}
   AU.want=false;AU.sys=performance.now()-(AU.devX||-1e9)>15000;AU.sysT=performance.now();dlog('pauze door de gsm'+(AU.sys?'':' (toestel wisselde, blijft stil)'));}));
@@ -2430,10 +2431,10 @@ function rateApply(){AU.gl=0;[AU.a,AU.b].forEach(el=>{try{pitchKeep(el);el.defau
 // zacht glijden naar AU.rate: kleine stapjes per beeld (hoorbaar sliden), opslaan en vergrendelscherm pas als het er is
 function rateGlide(){if(AU.gl)return;let last=performance.now(),wr=0;AU.gl=1;
   const step=()=>{if(!AU.gl)return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;let done=true;
-    [AU.a,AU.b].forEach(el=>{const c=el.playbackRate||1,d=AU.rate-c;if(Math.abs(d)<.0008){if(c!==AU.rate)try{el.playbackRate=AU.rate;}catch(e){}return;}done=false;
-      if(now-wr<40)return;const n=c+Math.sign(d)*Math.min(Math.abs(d),Math.max(.004,Math.abs(d)*Math.min(1,dt*7)),.012);try{pitchKeep(el);el.playbackRate=n;}catch(e){}});
-    if(!done&&now-wr>=40)wr=now;
-    if(done){AU.gl=0;[AU.a,AU.b].forEach(el=>{try{el.defaultPlaybackRate=AU.rate;}catch(e){}});localStorage.setItem('rate',AU.rate);msState();auUi();return;}
+    [AU.a,AU.b].forEach(el=>{const c=el.playbackRate||1,d=AU.rate-c;if(Math.abs(d)<.0008){if(c!==AU.rate)try{AU.rateT=now;el.playbackRate=AU.rate;}catch(e){}return;}done=false;
+      if(now-wr<90)return;const n=c+Math.sign(d)*Math.min(Math.abs(d),Math.max(.006,Math.abs(d)*Math.min(1,dt*6)),.02);AU.rateT=now;try{el.playbackRate=n;}catch(e){}});
+    if(!done&&now-wr>=90)wr=now;
+    if(done){AU.gl=0;AU.rateT=now;[AU.a,AU.b].forEach(el=>{try{el.defaultPlaybackRate=AU.rate;}catch(e){}});if(AU.want&&AU.el&&AU.el.paused&&AU.el.src&&AU.el.src!==SILENT)AU.el.play().catch(()=>{});localStorage.setItem('rate',AU.rate);msState();auUi();return;}
     requestAnimationFrame(step);};requestAnimationFrame(step);}
 [AU.a,AU.b].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{pitchKeep(el);if(!AU.gl&&Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
 function setRate(v){AU.rate=Math.round(Math.min(1.16,Math.max(.84,v))*1000)/1000;rateGlide();
