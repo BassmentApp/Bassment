@@ -229,6 +229,7 @@ const TR={
 'Nummers':['Tracks','Morceaux','Tracks','Pistas','曲目'],
 '{0} supporters':['{0} supporters','{0} soutiens','{0} Unterstützer','{0} seguidores','{0} 位支持者'],
 'Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop':['Visuals move when you tilt your phone; shake = new loop','Les visuels bougent quand tu inclines ton téléphone ; secouer = nouvelle boucle','Die Visuals bewegen sich, wenn du dein Handy neigst; Schütteln = neuer Loop','Los visuales se mueven al inclinar el móvil; agitar = nuevo bucle','倾斜手机时画面随之移动；摇一摇 = 新循环'],
+'De iPhone vraagt één keer toestemming als je ergens in de app tikt.':['The iPhone asks for permission once when you tap anywhere in the app.','L’iPhone demande l’autorisation une fois quand tu touches l’app.','Das iPhone fragt einmal um Erlaubnis, wenn du irgendwo in die App tippst.','El iPhone pide permiso una vez cuando tocas en cualquier parte de la app.','在应用里任意点一下，iPhone 会请求一次权限。'],
 'Tik op het beeld om het te starten (de iPhone vraagt toestemming).':['Tap the visuals to start it (the iPhone asks for permission).','Touche l’image pour l’activer (l’iPhone demande l’autorisation).','Tippe auf das Bild, um es zu starten (das iPhone fragt um Erlaubnis).','Toca la imagen para activarlo (el iPhone pide permiso).','点击画面开启（iPhone 会请求权限）。'],
 'Inloggen':['Log in','Se connecter','Anmelden','Iniciar sesión','登录'],
 'Uitloggen':['Log out','Se déconnecter','Abmelden','Cerrar sesión','退出登录'],
@@ -945,7 +946,7 @@ const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localS
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const TILT={on:localStorage.getItem('tilt')!=='0',x:0,y:0,bg:null,bb:null,shake:0,lis:false};
 function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(m)+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),5000);}
-function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
+function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
       if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.006;TILT.bb+=(b-TILT.bb)*.006;
@@ -955,10 +956,11 @@ function tiltOn(){if(!TILT.on||TILT.lis||window.TV)return;
   if(D&&typeof D.requestPermission==='function'){if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
     D.requestPermission().then(st=>{TILT.ask=false;
       if(st==='granted'){go();if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});if(!TILT.ok){TILT.ok=1;toast(tx('Kantelen en schudden staan aan'));}}
-      else{dlog('kantelen: geen toestemming');toast(tx('Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.'));}})
+      else{TILT.no=1;dlog('kantelen: geen toestemming');toast(tx('Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.'));}})
      .catch(e=>{TILT.ask=false;dlog('kantelen: '+(e&&e.message||e));});}
   else if(D)go();}
-const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('Tik op het beeld om het te starten (de iPhone vraagt toestemming).')}</small></span></label>`;
+document.addEventListener('touchend',()=>tiltOn(),{capture:true,passive:true});document.addEventListener('click',()=>tiltOn(),true);
+const tiltBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tl2" style="width:auto;flex:none" ${TILT.on?'checked':''}> <span>${tx('Beeld beweegt mee als je je gsm kantelt; schudden = nieuwe loop')}<br><small>${tx('De iPhone vraagt één keer toestemming als je ergens in de app tikt.')}</small></span></label>`;
 // cover-stand: de hoes beweegt heel miniem; de wazige achtergrond erachter beweegt elk nummer op een andere manier
 /* cover als 3D-plaat: iets kleiner, kantelt zacht mee met de gsm (TILT) en zweeft heel miniem */
 const CV3={x:0,y:0,run:0,ph:0,sp:1,t:0};
@@ -2180,7 +2182,7 @@ function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}
 let EARRES=localStorage.getItem('earres')!=='0';
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
 const carBox=()=>tiltBox()+tvBox()+earBox();
-function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn();};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};}
+function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
