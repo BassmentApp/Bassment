@@ -73,7 +73,7 @@ input[type=checkbox]{flex:none!important;width:26px!important;height:26px;paddin
 input[type=checkbox]:checked{background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='square'/%3E%3C/svg%3E")}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
-.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,filter;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
+.vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,opacity;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
 .tags .on{background:var(--acc)!important}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:34vh;overflow:auto}.opt:disabled{opacity:.45}.bar.sel select{flex:1;min-width:0}
 .vwrap.fill{position:fixed;inset:0;z-index:60;aspect-ratio:auto;border:0;width:100vw;height:100dvh}
@@ -974,12 +974,9 @@ function cv3(now){const f=document.querySelector('.vwrap img.cvf');if(!f||docume
 function cvMove(){const f=document.querySelector('.vwrap img.cvf'),g=document.querySelector('.vwrap img.cvbg');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const R0=Math.random,sg=()=>R0()<.5?-1:1;
   if(f){CV3.ph=R0()*6.28;CV3.sp=.7+R0()*.6;if(!CV3.run){CV3.run=1;requestAnimationFrame(cv3);}}
-  if(g&&g.animate){const k=Math.floor(R0()*5),d=(16+R0()*24)*1000,a=sg();let K;
-    if(k===0)K=[{transform:'translate(-5%,-3%) scale(1.05)'},{transform:`translate(${5*a}%,${4*sg()}%) scale(1.12)`}];                          // zweven
-    else if(k===1)K=[{transform:'rotate(0deg) scale(1.15)'},{transform:`rotate(${(10+R0()*14)*a}deg) scale(1.22)`}];                             // traag draaien
-    else if(k===2)K=[{transform:'scale(1.02)',filter:'blur(24px) saturate(1.35) brightness(.7)'},{transform:'scale(1.25)',filter:'blur(30px) saturate(1.6) brightness(.85)'}];   // ademen
-    else if(k===3)K=[{transform:`translate(${-6*a}%,0) skewX(${-3*a}deg) scale(1.1)`},{transform:`translate(${6*a}%,0) skewX(${3*a}deg) scale(1.1)`}];   // wiegen
-    else K=[{transform:'scale(1.1) rotate(0deg)',filter:'blur(24px) saturate(1.35) brightness(.7) hue-rotate(0deg)'},{transform:`scale(1.16) rotate(${4*a}deg)`,filter:`blur(26px) saturate(1.5) brightness(.75) hue-rotate(${(25+R0()*35)*a}deg)`}];   // kleur schuift
+  if(g&&g.animate){   // achtergrond: bijna stil, alleen de kleur schuift zacht en het beeld drijft heel miniem (geen draaien)
+    const d=(28+R0()*22)*1000,h=(8+R0()*14)*sg(),x=(.6+R0()*.9)*sg(),y=(.4+R0()*.7)*sg(),b0=.66+R0()*.06,F=(hu,br,sa)=>`blur(24px) saturate(${sa}) brightness(${br}) hue-rotate(${hu}deg)`;
+    const K=[{transform:'translate(0,0) scale(1.06)',filter:F(0,b0,1.35)},{transform:`translate(${x.toFixed(2)}%,${y.toFixed(2)}%) scale(1.08)`,filter:F(h.toFixed(1),(b0+.06).toFixed(2),1.5)}];
     g.animate(K,{duration:d,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});}}
 function startViz(cv,key){
   const rc=cv.getBoundingClientRect();if(rc.width>0&&rc.height>0){const W0=window.TV?720:VZ.fill?Math.round(Math.min(rc.width*Math.min(DESK()?3:2,devicePixelRatio||1),Math.sqrt(fillPx()*rc.width/rc.height))):DESK()&&rc.width>420?Math.round(Math.min(rc.width*Math.min(2,devicePixelRatio||1),Math.sqrt(Math.min(fillPx(),1.4e6)*rc.width/rc.height))):360;cv.width=W0;cv.height=Math.max(60,Math.round(W0*rc.height/rc.width));}
@@ -1260,7 +1257,7 @@ function vizControls(){      // knoppen onder het beeld
   // heel vloeiend: de waarde glijdt (VZ.amt volgt VZ.amtT traag), trippy komt zacht op, de hoes krimpt en vervaagt er zacht in
   const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   const op=()=>{const c=$('viz'),a=VZ.amt/100,f=document.querySelector('.vwrap img.cvf');
-    if(c)c.style.opacity=sm(a/.9).toFixed(3);if(f){f.style.opacity=(1-sm(a/.85)).toFixed(3);f.style.filter=`blur(${(sm(a)*18).toFixed(1)}px) drop-shadow(0 14px 22px rgba(0,0,0,${(.45*(1-a)).toFixed(2)}))`;}};
+    if(c)c.style.opacity=sm(a/.9).toFixed(3);if(f)f.style.opacity=(1-sm(a)).toFixed(3);};   // alleen doorzichtig (geen blur per beeld: dat haperde op de iPhone)
   if(VZ.amtT==null)VZ.amtT=VZ.amt;op();
   const glide=now=>{const dt=Math.min(.1,(now-(VZ.glT||now))/1000);VZ.glT=now;const d=VZ.amtT-VZ.amt;   // ~2 s van cover naar trippy, zacht uitlopend
     if(Math.abs(d)<.15){VZ.amt=VZ.amtT;op();VZ.gl=0;VZ.glT=0;if(vz)vz.kick();return;}
