@@ -2187,10 +2187,10 @@ function saved(v){
   if($('ex'))$('ex').onclick=()=>dl('bassment-saved.txt',L.map(r=>`${r.artist} - ${r.title} (${r.label}), ${priceTxt(r)}\n${r.url}`).join('\n\n'));
 }
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
-let EARRES=localStorage.getItem('earres')!=='0';
+const EARRES=true;   // altijd aan (geen schakelaar meer)
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>tiltBox()+tvBox()+earBox();
-function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if($('er2'))$('er2').onchange=e=>{EARRES=e.target.checked;localStorage.setItem('earres',EARRES?'1':'0');};}
+const carBox=()=>tiltBox()+tvBox();
+function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
