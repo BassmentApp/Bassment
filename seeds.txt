@@ -220,6 +220,52 @@ audius: steppers
 audius: dub reggae
 audius: roots reggae
 
+# --- oldschool reggae, roots, rocksteady en jaren '70-dub (gebruiker, dec 2026)
+label: Pressure Sounds
+label: Blood and Fire
+label: Wackies
+label: Studio One
+label: Trojan Records
+label: Greensleeves Records
+label: Jamaican Recordings
+label: Dub Store Records
+label: Kingston Sounds
+label: 17 North Parade
+label: Burning Sounds
+artist: King Tubby
+artist: Lee "Scratch" Perry
+artist: Augustus Pablo
+artist: Scientist
+artist: Prince Jammy
+artist: Yabby You
+artist: Keith Hudson
+artist: Errol Thompson
+artist: Prince Far I
+artist: Glen Brown
+artist: Burning Spear
+artist: Culture
+artist: The Congos
+artist: The Abyssinians
+artist: Max Romeo
+artist: Horace Andy
+artist: Johnny Clarke
+artist: Linval Thompson
+artist: Junior Murvin
+artist: The Heptones
+artist: The Mighty Diamonds
+artist: Israel Vibration
+artist: Big Youth
+artist: U-Roy
+artist: I-Roy
+artist: Gregory Isaacs
+artist: Dennis Brown
+artist: Black Uhuru
+artist: Joe Gibbs
+artist: Bullwackies
+audius: roots reggae
+audius: rocksteady
+audius: 70s dub
+
 # --- andere bronnen dan Bandcamp: "audius: zoekterm" (gratis nummers) en "mixcloud: zoekterm" (DJ-mixen)
 audius: ghetto house
 audius: jackin house
