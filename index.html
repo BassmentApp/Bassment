@@ -214,6 +214,15 @@ html.rotL body{transform:translateY(100vh) rotate(-90deg)}html.rotR body{transfo
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Wat wil je doen met dit nummer?"><div id="sb"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
+// Verhuizen naar een nieuw adres: het oude adres stuurt je bewaarde gegevens mee in de link (#mv=...). Hier komen ze binnen.
+(()=>{try{const h=location.hash;if(!h.startsWith('#mv='))return;
+  const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(4).replace(/-/g,'+').replace(/_/g,'/')))));
+  const un=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
+  for(const k in d){if(typeof d[k]!=='string')continue;const old=localStorage.getItem(k);
+    if(k==='st'&&old){try{const A=JSON.parse(old),B=JSON.parse(d[k]);['liked','cart','later','heard','seen'].forEach(x=>{A[x]=un(A[x],B[x]);});
+      A.fb=Object.assign({},B.fb||{},A.fb||{});localStorage.setItem('st',JSON.stringify(Object.assign({},B,A)));}catch(e){}continue;}
+    if(old===null)localStorage.setItem(k,d[k]);}
+  history.replaceState(null,'',location.pathname+location.search);}catch(e){}})();
 /* gsm liggend = app blijft rechtop: body wordt teruggedraaid; aanraakpunten en vakjes rekenen we om naar de rechtop-stand */
 const ROT={a:0};
 const rotL=(X,Y)=>ROT.a===-90?[innerHeight-Y,X]:ROT.a===90?[Y,innerWidth-X]:[X,Y];
