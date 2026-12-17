@@ -289,3 +289,43 @@ audius: downtempo
 # mixcloud (DJ-mixen, uitgezet): electro breaks
 # mixcloud (DJ-mixen, uitgezet): dub techno
 # mixcloud (DJ-mixen, uitgezet): trip hop
+
+# Oude muziek (jaren 70-2000) en heruitgaven: labels met een diepe catalogus op Bandcamp (dec 2026)
+@archive-oud
+https://darkentries.bandcamp.com
+https://minimalwave.bandcamp.com
+https://musicfrommemory.bandcamp.com
+https://emotionalrescue.bandcamp.com
+https://rsrecords.bandcamp.com
+https://planetmu.bandcamp.com
+https://ninjatune.bandcamp.com
+https://souljazzrecords.bandcamp.com
+https://pressuresounds.bandcamp.com
+https://wordsound.bandcamp.com
+https://strut.bandcamp.com
+https://clone.bandcamp.com
+https://rushhour.bandcamp.com
+https://dejavurecords.bandcamp.com
+label: Mo' Wax
+label: Cup of Tea Records
+label: Compost Records
+label: G-Stone Recordings
+label: Ninja Tune
+label: Tru Thoughts
+label: Underground Resistance
+label: Transmat
+label: Trax Records
+label: Strictly Rhythm
+artist: Drexciya
+artist: Larry Heard
+artist: Model 500
+artist: DJ Shadow
+artist: Kruder & Dorfmeister
+artist: Funki Porcini
+artist: Red Snapper
+artist: Smith & Mighty
+# Trip hop (ook nieuw)
+https://coldbusted.bandcamp.com
+https://truthoughts.bandcamp.com
+audius: triphop
+audius: trip-hop
