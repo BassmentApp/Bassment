@@ -2864,7 +2864,7 @@ float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,
 float sdOct(vec3 p,float s){p=abs(p);return (p.x+p.y+p.z-s)*.577;}
 float sdE(vec3 p,vec3 r){return (length(p/r)-1.)*min(r.x,min(r.y,r.z));}
 vec3 plQ(vec3 p){vec3 d=p-uP,r=cross(uPf,uPu);vec3 q=vec3(dot(d,r),dot(d,uPu),dot(d,uPf));
-  q.xy=rot(uBk.y)*q.xy;q-=vec3(0.,.7,0.);q.xz=rot(uA.z)*q.xz;q.yz=rot(uA.w)*q.yz;return q+vec3(0.,.7,0.);}
+  q.xy=rot(uBk.y)*q.xy;q-=vec3(0.,.7,0.);q.xy=rot(uSk.w)*q.xy;q.xz=rot(uA.z)*q.xz;q.yz=rot(uA.w)*q.yz;return q+vec3(0.,.7,0.);}
 vec3 bodyB(vec3 q){float cy=(uBd.x>.5?1.02:.86)-uHb*.07;vec3 b=q-vec3(0.,cy,0.);b.yz=rot(uHb*.32)*b.yz;b.y/=uA.y;return b;}
 vec3 plQ0(vec3 p){vec3 d=p-uP,r=cross(uPf,uPu);return vec3(dot(d,r),dot(d,uPu),dot(d,uPf));}
 vec3 bQ(vec3 p){return uSk.z>.5?plQ0(p):plQ(p);}   // bord: bij een val los van het tuimelende lijf
@@ -2971,16 +2971,16 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
     if(gOD<1.5)gc+=pal(gOH+uT*.2)*exp(-max(gOD,0.)*5.)*.02;
     pg+=exp(-max(gPD,0.)*10.)*.035;                       // wazige gloed rond het wezentje
     if(h.x<.002*t||t>62.)break;t+=h.x*.94;}
-  vec3 sk=sky(rd),col=sk;float sA=uW*(.22+.5*exp(-abs(rd.y-.05)*5.)),a=sA,hitPl=0.;   // lucht laat de visuals erdoor
+  vec3 sk=sky(rd)*.75,col=sk;float sA=uW*(.55+.35*exp(-abs(rd.y-.05)*5.)),a=sA,hitPl=0.;   // lucht laat de visuals erdoor
   if(t<62.){vec3 p=ro+rd*t;vec3 n=nor(p);map(p);vec3 L=normalize(uCu*.9+uCr*.35-uCf*.2);
     float df=clamp(dot(n,L),0.,1.),fr=pow(1.-clamp(dot(n,-rd),0.,1.),2.5),m=h.y;
     if(m<1.5){vec3 q=p/RP*6.5;   // trippy: vloeiende, vervormde kleurstromen zoals in de visuals
-      q+=.7*sin(q.yzx*1.6+uT*.3+uMu.x*1.2);q+=.45*sin(q.zxy*2.4-uT*.22);q+=.25*sin(q.xyz*3.7+uT*.5);
+      q+=.55*sin(q.yzx*1.6+uT*.2+uMu.x*.8);q+=.3*sin(q.zxy*2.4-uT*.15);
       float w=sin(q.x)+sin(q.y)+sin(q.z);
-      vec3 base=pal(w*.28+uHue+uT*.05)*(.2+.1*uTr+.08*uMu.y)+vec3(.015,.01,.03);
+      vec3 base=pal(w*.28+uHue+uT*.05)*(.13+.07*uTr+.04*uMu.y)+vec3(.012,.008,.025);
       float ln=smoothstep(.16+.08*uTr,0.,abs(fract(w*.9-uT*.15)-.5));
-      col=base*(.45+.55*df)+pal(w*.28+uHue+.5)*ln*(.22+.6*uB+.4*uTr)+pal(uHue+w*.4+fr*2.)*pow(fr,1.5)*.35;
-      a=uW*(.78+.14*df);
+      col=base*(.45+.55*df)+pal(w*.28+uHue+.5)*ln*(.12+.3*uB+.3*uTr)+pal(uHue+w*.4+fr*2.)*pow(fr,1.5)*.25;
+      a=uW*(.93+.05*df);
       vec3 sp=normalize(uP)*RP;float hh=max(0.,length(uP)-RP),dd=length(p-sp);
       float ring=exp(-abs(dd-uBp*16.)*3.)*(1.-uBp)*.8;col+=pal(uHue+.6+dd*.04)*ring*.35;        // sonar-ring op elke tel
       col*=1.-.7*exp(-dd*dd*1.6/(1.+hh))/(1.+hh*.35);}
@@ -3004,7 +3004,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
     else{vec3 lk=normalize(ro-gEC);float k=dot(normalize(p-gEC),lk);col=m>30.5?pal(gOH+.1)*2.:(k>.93?vec3(.01):k>.75?pal(gOH+uT*.3)*1.4:vec3(.6));}
     float fg=1.-exp(-t*t*.0016);col=mix(col,sk,fg);a=mix(a,sA,fg);}
   col+=gc*uW;
-  vec3 gl=pal(uHue+.75)*pg*.6;col+=gl;a=max(a,min(1.,pg*.8*uCA));
+  vec3 gl=pal(uHue+.75)*pg*.45;col+=gl;a=max(a,min(1.,pg*.8*uCA));
   col=mix(col,col*vec3(1.25,.85,1.1)+.04,uHit*.35);col=mix(col,col.gbr,gg*.5);
   // filmisch: vervaagd, donkerder, korrel, vignet
   float lum=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(lum),.12)*.96+.012;
@@ -3038,7 +3038,7 @@ function g3Size(){const c=$('g3c');if(!c)return;const w=c.clientWidth,h=c.client
   const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));if(Math.abs(c.width-W)>W*.06||Math.abs(c.height-H)>H*.06||c.width<4){c.width=W;c.height=H;G3.fresh=1;}}
 addEventListener('resize',()=>{if(GAME.open)g3Size();});
 function g3Reset(keepPos){const P=keepPos&&G3.P?G3.P:[0,1,0],F=keepPos&&G3.F?G3.F:[0,0,1];Object.assign(G3,{P,F,Fs:F.slice(),h:0,vh:0,air:false,dj:true,board:false,trick:null,done:[],combo:1,score:0,hearts:3,inv:0,hit:0,
-  sp:7.5,t:0,dist:0,next:9,nextB:12,nextW:20,objs:keepPos&&G3.objs?G3.objs:[],yaw:0,flipT:0,st:G3.st||0,keyL:0,keyR:0,tSteer:0,perf:{n:0,s:0},trip:0,orbs:[],drop:0,lastDrop:-99,hb:0,lean:0,gq:0,crash:0,landT:0,push:0,cT:0,grind:null,man:0,manK:0,manT:0,popT:0});}
+  sp:7.5,t:0,dist:0,next:9,nextB:12,nextW:20,objs:keepPos&&G3.objs?G3.objs:[],yaw:0,flipT:0,st:G3.st||0,keyL:0,keyR:0,tSteer:0,perf:{n:0,s:0},trip:0,orbs:[],drop:0,lastDrop:-99,hb:0,lean:0,gq:0,crash:0,landT:0,push:0,cT:0,grind:null,man:0,manK:0,manT:0,popT:0,wm:null});}
 function g3Hud(force){const r=AU.r,t=r?tname(r)+' · '+(r.artist||''):'',n=$('gnp');if(n&&(force||n.textContent!==t))n.textContent=t;
   const p=$('gpp'),pl=!!(AU.el&&!AU.el.paused);if(p&&(force||p.dataset.s!==String(pl))){p.dataset.s=pl;p.innerHTML=ico(pl,18);p.setAttribute('aria-label',tx(pl?'Pauze':'Speel'));}
   const s=$('g3s');if(s)s.textContent=Math.round(G3.score||0);const bi=$('g3bi'),el=AU.el;if(bi)bi.style.width=(el&&el.duration?Math.min(100,el.currentTime/el.duration*100):0).toFixed(1)+'%';
@@ -3053,11 +3053,11 @@ function g3Start(){g3Reset(true);G3.ph='run';G3.songKey=AU.key;G3.songT=AU.r?tna
 function g3Act(){const G=G3,ph=G.ph;if(G.crash>0&&ph==='run')return;if(ph==='over'){if(performance.now()-G.overT>900)g3Start();return;}if(ph!=='run')return;
   if(G.board){g3Trick('U');return;}
   if(!G.air){G.air=true;G.dj=true;G.vh=9;return;}
-  if(G.dj){G.dj=false;G.vh=8.5;G.flipT=.55;}}
+  if(G.dj){G.dj=false;G.vh=8.5;g3WMove();}}
 const g3Rem=()=>{const G=G3;return (G.vh+Math.sqrt(Math.max(0,G.vh*G.vh+2*24*G.h)))/24;};
 function g3Ollie(){const G=G3;if(G.grind)g3GrindEnd();G.air=true;G.dj=true;G.vh=10.5;G.man=0;G.popT=.3;}
 function g3Trick(dir){const G=G3;if(G.ph!=='run'||G.crash>0)return;
-  if(!G.board){if(dir==='U'||dir==='UL'||dir==='UR')g3Act0();return;}
+  if(!G.board){g3Act0(dir);return;}
   if(!G.air||G.grind){g3Ollie();if(dir==='U'){G.trick={...G3K.ollie,k:'ollie',p:0,side:0};return;}}
   const rem=g3Rem(),side=/L/.test(dir)?-1:/R/.test(dir)?1:0;
   if(G.trick&&G.trick.k!=='ollie'){const up=dir===G.trick.dir&&G3UP[G.trick.k];
@@ -3065,7 +3065,16 @@ function g3Trick(dir){const G=G3;if(G.ph!=='run'||G.crash>0)return;
   const k=dir==='U'?(rem>.95?(Math.random()<.5?'back':'front'):'indy'):G3DIR[dir];if(!k)return;
   let kk=k;if(G3K[kk].d>rem-.04){const alt=['kick','shuv','ollie'].find(x=>G3K[x].d<=rem-.04);if(!alt)return;if(kk!=='indy')kk=alt;}
   G.trick={...G3K[kk],k:kk,dir,side,p:0};G.gq=Math.max(G.gq,.25);}
-function g3Act0(){const G=G3;if(!G.air){G.air=true;G.dj=true;G.vh=9;return;}if(G.dj){G.dj=false;G.vh=8.5;G.flipT=.55;}}
+// te voet: elke dubbele sprong een andere beweging; vegen/pijltjes kiezen zelf
+const G3WM={front:{n:'FRONTFLIP',d:.55,pt:60,flip:1},back:{n:'BACKFLIP',d:.58,pt:70,flip:-1},sideL:{n:'SIDEFLIP',d:.55,pt:70,roll:1},sideR:{n:'SIDEFLIP',d:.55,pt:70,roll:-1},
+  spin:{n:'360 SPIN',d:.5,pt:50,body:1},cork:{n:'CORKSCREW',d:.68,pt:120,flip:1,body:1},twist:{n:'BACK TWIST',d:.7,pt:130,flip:-1,body:-1},
+  aerial:{n:'AERIAL',d:.6,pt:90,roll:1,body:.5},butter:{n:'BUTTERFLY TWIST',d:.7,pt:140,roll:-1,body:1},dspin:{n:'720 SPIN',d:.66,pt:110,body:2}};
+const G3WD={L:'sideL',R:'sideR',D:'spin',U:'front',UL:'cork',UR:'twist',DL:'aerial',DR:'butter'};
+function g3WMove(k){const G=G3;if(G.wm&&G.wm.p<.6)return;const ks=Object.keys(G3WM);
+  if(!k){do{k=ks[Math.floor(Math.random()*ks.length)];}while(k===G.wmL&&ks.length>1);}
+  if(G.wm&&G.wm.k===k&&k==='spin')k='dspin';G.wmL=k;G.wm={...G3WM[k],k,p:0};G.flipT=0;}
+function g3Act0(dir){const G=G3;if(!G.air){G.air=true;G.dj=true;G.vh=9;if(dir&&dir!=='U')g3WMove(G3WD[dir]);return;}
+  if(G.dj){G.dj=false;G.vh=8.5;g3WMove(dir?G3WD[dir]:null);}else if(dir)g3WMove(G3WD[dir]);}
 // besturing: aanraken (slepen = sturen, korte tik of tweede vinger = springen), toetsen (pijlen/A D, spatie), tv-afstandsbediening
 const G3PT={};
 function g3Down(e){e.preventDefault();if(G3.ph==='over'){g3Act();return;}if(G3.ph!=='run')return;
@@ -3082,7 +3091,7 @@ function g3Move(e){const p=G3PT[e.pointerId];if(!p||!p.first||p.fl)return;const 
   const sx=Math.abs(dx)<8?0:dx-Math.sign(dx)*8;G3.tSteer=Math.max(-1,Math.min(1,sx/(G3.board?60:70)))*ramp;}
 function g3Up(e){const p=G3PT[e.pointerId];if(!p)return;delete G3PT[e.pointerId];if(!p.first)return;clearTimeout(p.hold);G3.tSteer=0;const wasM=G3.manK;G3.manK=0;
   const el=performance.now()-p.t0,dx=(p.lx??e.clientX)-p.x0,dy=(p.ly??e.clientY)-p.y0,ds=Math.hypot(dx,dy);
-  if(G3.board&&!wasM&&el<300&&ds>34){g3Trick(g3Dir(dx,dy));return;}      // snelle veeg = trick in die richting
+  if(!wasM&&el<300&&ds>34){g3Trick(g3Dir(dx,dy));return;}      // snelle veeg = trick in die richting
   if(!p.mv&&!wasM&&el<300)g3Act();}
 // pc: pijltjes = tricks (twee tegelijk = schuine richting), A D = sturen
 const G3KB={d:new Set(),t:0,dn:{},used:{}};
@@ -3100,7 +3109,7 @@ window.addEventListener('keydown',e=>{if(!GAME.open)return;const k=e.key;
   if(k==='ArrowRight'||k==='d'||k==='D'){G3.keyR=1;e.preventDefault();e.stopPropagation();return;}
   if(k==='s'||k==='S'){G3.manK=1;e.preventDefault();e.stopPropagation();return;}
   if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)g3Act();return;}
-  if(k==='ArrowDown'){e.preventDefault();e.stopPropagation();}},true);
+  if(k==='ArrowDown'){e.preventDefault();e.stopPropagation();if(!e.repeat&&!G3.board&&G3.ph==='run')g3Trick('D');}},true);
 window.addEventListener('keyup',e=>{if(!GAME.open)return;const k=e.key;
   const AR={ArrowLeft:'L',ArrowRight:'R'}[k];if(AR&&G3KB.dn[AR]){const held=performance.now()-G3KB.dn[AR];G3KB.dn[AR]=0;
     if(held<230&&!G3KB.used[AR]&&G3.board&&G3.ph==='run')g3Trick(AR);}          // kort tikken = kickflip/heelflip
@@ -3120,6 +3129,7 @@ function g3Spawn(){const G=G3;const [n,f,ax]=g3At(18+Math.random()*3,(Math.rando
   if(G.dist>G.nextW){const [wn,wf]=g3At(19+Math.random()*4,(Math.random()<.5?-1:1)*(8+Math.random()*5));g3Obj(wn,wf,8);G.nextW=G.dist+28+Math.random()*40;}
   G.next=G.dist+Math.max(3.4,7.5-G.sp*.22)+Math.random()*3.5;}
 function g3Land(){const G=G3;G.air=false;G.vh=0;G.h=Math.max(0,G.h);G.flipT=0;G.landT=.25;
+  if(G.wm){const w=G.wm;G.wm=null;if(w.p>=.8&&!G.crash){const pts=Math.round(w.pt*G.combo*(G.trip>0?2:1));G.score+=pts;g3Pop('+'+pts+' '+w.n,1);G.combo=Math.min(10,G.combo+1);G.cT=0;}}
   if(G.crash>0){if(G.crash>.12){G.air=true;G.vh=2.5;G.h=.01;return;}G.crash=0;if(G.bh<=0)G.board=false;return;}g3Bank();}
 function g3Bank(){const G=G3;
   let sk=0;if(G.trick){if(G.trick.p<.5){g3Bail();return false;}if(G.trick.p<.85)sk=1;G.done.push(G.trick);G.trick=null;}
@@ -3130,7 +3140,7 @@ function g3Bank(){const G=G3;
 function g3GrindEnd(){const G=G3,g=G.grind;if(!g)return;G.grind=null;const pts=Math.round(g.pts);if(pts>0)g3Pop('+'+pts+' '+g.n,1);G.air=true;G.vh=Math.max(G.vh,5);G.cT=0;}
 function g3Bail(){const G=G3;G.trick=null;G.done=[];G.combo=1;G.inv=1.5;G.hit=1;G.gq=1;G.man=0;G.grind=null;G.bh=(G.bh||3)-1;g3Pop(tx(G.bh<=0?'bord kapot':'gevallen'));g3Crash();}
 // eraf vliegen: wezen tuimelt vooruit, bord vliegt draaiend weg; daarna terug erop (of kapot = te voet verder)
-function g3Crash(){const G=G3;G.crash=1.05;G.air=true;G.vh=Math.max(G.vh,7.5);G.h=Math.max(G.h,.05);G.cdir=Math.random()<.5?-1:1;G.popT=0;}
+function g3Crash(){const G=G3;G.wm=null;G.crash=1.05;G.air=true;G.vh=Math.max(G.vh,7.5);G.h=Math.max(G.h,.05);G.cdir=Math.random()<.5?-1:1;G.popT=0;}
 function g3Hurt(ty){const G=G3;if(G.inv>0)return;const pen=G3PEN[ty]||50,lost=Math.min(Math.round(G.score),pen);G.score=Math.max(0,G.score-pen);G.inv=1;G.hit=1;G.combo=1;G.gq=1;G.man=0;G.grind=null;
   G.trick=null;G.done=[];if(G.board){G.bh=(G.bh||3)-(pen>=150?2:1);if(G.bh<=0)g3Pop(tx('bord kapot'));g3Crash();}g3Pop('−'+pen,2);}
 function g3End(){const G=G3;if(G.ph!=='run')return;G.ph='over';G.overT=performance.now();const sc=Math.round(G.score),k=G.songKey||'',m=JSON.parse(localStorage.getItem('gbestS')||'{}');
@@ -3160,6 +3170,7 @@ function g3Step(dt){const G=G3,R=G3R;G.hit=Math.max(0,G.hit-dt*2.5);G.drop=Math.
     const pp=90*dt*G.combo*(G.trip>0?2:1);G.score+=pp;g.pts+=pp;G.cT=0;if(lz>3||o.used===1||!G.board)g3GrindEnd();}
   else if(!G.air&&!G.man&&(G.cT+=dt)>2.5&&G.combo>1)G.combo=1;   // te lang niets gedaan = combo weg
   if(G.air){G.vh-=24*dt;G.h+=G.vh*dt;if(G.flipT>0)G.flipT=Math.max(0,G.flipT-dt);
+    if(G.wm)G.wm.p=Math.min(1,G.wm.p+dt/G.wm.d);
     if(G.trick){G.trick.p+=dt/G.trick.d;if(G.trick.p>=1){G.done.push(G.trick);g3Pop(G.trick.n);G.trick=null;}}
     if(G.h<=0&&G.vh<0)g3Land();}
   if(G.dist>=G.next)g3Spawn();
@@ -3205,10 +3216,11 @@ function g3Draw(now,camE,W,CA,K){const gl=G3.gl,G=G3,u=G3.u,c=$('g3c');if(!gl)re
   const tr=G.trick,tp=tr?tr.p:0,ease=tp*tp*(3-2*tp);
   const sq=G.air?(G.vh>0?1.1:.94):1+.05*Math.sin(G.st*2);
   const ck=G.crash>0?1-G.crash/1.05:0,cs=G.crash>0;
-  const bodyYaw=cs?G.cdir*ck*1.4:tr&&tr.body?tr.body*ease*Math.PI*2:0,flip=cs?ck*Math.PI*2.3:tr&&tr.flip?tr.flip*ease*Math.PI*2:(G.flipT>0?(1-G.flipT/.55)*Math.PI*2:0);
+  const wm=!cs&&!tr&&G.wm,we=wm?(t=>t*t*(3-2*t))(wm.p):0;
+  const bodyYaw=cs?G.cdir*ck*1.4:tr&&tr.body?tr.body*ease*Math.PI*2:wm&&wm.body?wm.body*we*Math.PI*2:0,flip=cs?ck*Math.PI*2.3:tr&&tr.flip?tr.flip*ease*Math.PI*2:wm&&wm.flip?wm.flip*we*Math.PI*2:(G.flipT>0?(1-G.flipT/.55)*Math.PI*2:0);
   gl.uniform4f(u.uA,G.st,sq,bodyYaw,flip);
   const pp=G.push>1.6?(G.push-1.6)/.8:0,air=G.air&&G.board&&!cs;
-  gl.uniform4f(u.uSk,pp,Math.min(1,Math.max(G.landT/.25*.9,G.man?.35:0,air?.55:0,G.grind?.45:0,G.board?.2:0)),cs?1:0,0);
+  gl.uniform4f(u.uSk,pp,Math.min(1,Math.max(G.landT/.25*.9,G.man?.35:0,air?.55:0,G.grind?.45:0,G.board?.2:0)),cs?1:0,wm&&wm.roll?wm.roll*we*Math.PI*2:0);
   if(cs)gl.uniform4f(u.uBd,G.board?1:0,ck*Math.PI*5*G.cdir,ck*Math.PI*3,Math.sin(ck*Math.PI)*1.1-G.h*ck);
   else gl.uniform4f(u.uBd,G.board?1:0,tr&&tr.roll?tr.roll*ease*Math.PI*2:0,(tr&&tr.yaw?tr.yaw*ease*Math.PI*2:0)+(G.grind&&G.grind.n==='BOARDSLIDE'?1.4:0),tr&&tr.grab?Math.sin(tp*Math.PI)*.35:0);
   const pop=G.popT>0?Math.sin((1-G.popT/.3)*Math.PI)*.45:0,side=tr&&tr.side?tr.side*Math.sin(tp*Math.PI)*.22:0;
