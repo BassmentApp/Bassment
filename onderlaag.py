@@ -232,7 +232,7 @@ def init_db():
                      ('source', "TEXT DEFAULT 'bandcamp'"), ('embed', "TEXT DEFAULT ''"),
                      ('stream', "TEXT DEFAULT ''"), ('stream_t', 'INTEGER DEFAULT 0'),
                      ('bpm', 'REAL DEFAULT 0'), ('beat0', 'REAL DEFAULT 0'), ('feat', "TEXT DEFAULT ''"),
-                     ('track', "TEXT DEFAULT ''"), ('tracks', "TEXT DEFAULT ''")]:
+                     ('track', "TEXT DEFAULT ''"), ('tracks', "TEXT DEFAULT ''"), ('oy', 'INTEGER DEFAULT 0')]:
         if col not in have:
             c.execute(f'ALTER TABLE releases ADD COLUMN {col} {ddl}')
     c.commit()
@@ -527,6 +527,38 @@ def about_text(t):
     return '\n'.join(out)
 
 
+OLD_YEAR = 2006   # releases van voor dit jaar = oude muziek: die krijgen voorrang bij het zoeken
+_OY = [re.compile(p, re.I) for p in (
+    r'(?:originally|first|initially)\s+(?:released|issued|published|put out)[^.\n]{0,60}?\b(19[5-9]\d|200\d)\b',
+    r'\b(?:re-?issue|re-?press|remaster(?:ed)?|re-?release)\w*\s+of\s+(?:the\s+)?(?:classic\s+)?[^.\n]{0,50}?\b(19[5-9]\d|200\d)\b',
+    r'\b(?:recorded|produced|made)\s+(?:in|between|during)\s+(19[5-9]\d|200\d)\b',
+    r'[(\[](19[5-9]\d|200[0-5])(?:\s*(?:remaster|reissue|version|mix))?[)\]]',
+    r'\b(19[5-9]\d)\s*-\s*(?:19|20)\d\d\b')]
+
+
+def orig_year(title, about, date=''):
+    """Oorspronkelijk jaar van een heruitgave ('originally released in 1994', '(1997)' in de titel, ...).
+    Bandcamp toont vaak de datum van de digitale heruitgave; zo vind je oude muziek toch bij het juiste jaar."""
+    try:
+        y0 = int(str(date)[:4]) if date else 0
+    except ValueError:
+        y0 = 0
+    ys = []
+    for i, rx in enumerate(_OY):
+        for m in rx.finditer((title or '') if i >= 3 else (title or '') + '\n' + (about or '')):   # jaartallen tussen haakjes: alleen in de titel
+            ys.append(int(m.group(1)))
+    ys = [y for y in ys if 1955 <= y and (not y0 or y < y0)]
+    return min(ys) if ys else 0
+
+
+def rel_year(r):
+    """Jaar om op te filteren: het oorspronkelijke jaar als we dat kennen, anders de releasedatum."""
+    if r.get('oy'):
+        return int(r['oy'])
+    m = re.match(r'(19[5-9]\d|20\d\d)', str(r.get('date') or ''))
+    return int(m.group(1)) if m else 0
+
+
 def stream_dur(t):
     """Lengte (s) van het nummer dat de app afspeelt (het eerste beluisterbare); 0 = onbekend."""
     mm = re.search(r'data-tralbum="([^"]*)"', t)
@@ -588,7 +620,7 @@ def parse_release(t, url):
             'cover': m.get('og:image', ''), 'tags': tags[:10], 'date': date, 'fans': fans, 'related': related,
             'price_kind': pk, 'price': pa, 'currency': pc, 'priced': int(time.time()),
             'stream': stream, 'stream_t': int(time.time()) if stream else 0, 'dur': stream_dur(t), 'tl': has_tracklist(about_text(t)),
-            'track': track, 'tracks': tracks}
+            'track': track, 'tracks': tracks, 'oy': orig_year(title, about_text(t), date)}
 
 
 def label_items(t, base):
@@ -694,18 +726,19 @@ def save_release(r, added=None):
     tks = r.get('tracks')
     if isinstance(tks, list):
         tks = json.dumps(tks, ensure_ascii=False) if tks else ''
-    run('''INSERT OR REPLACE INTO releases(key,id,kind,url,title,artist,label,label_url,cover,tags,date,fans,price_kind,price,currency,priced,source,embed,stream,stream_t,bpm,beat0,feat,track,tracks,added)
+    run('''INSERT OR REPLACE INTO releases(key,id,kind,url,title,artist,label,label_url,cover,tags,date,fans,price_kind,price,currency,priced,source,embed,stream,stream_t,bpm,beat0,feat,track,tracks,oy,added)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
                   COALESCE(?, (SELECT bpm FROM releases WHERE key=?), 0), COALESCE(?, (SELECT beat0 FROM releases WHERE key=?), 0),
                   COALESCE(?, (SELECT feat FROM releases WHERE key=?), ''),
                   COALESCE(?, (SELECT track FROM releases WHERE key=?), ''), COALESCE(?, (SELECT tracks FROM releases WHERE key=?), ''),
+                  COALESCE(?, (SELECT oy FROM releases WHERE key=?), 0),
                   COALESCE(?, (SELECT added FROM releases WHERE key=?), ?))''',
         (r['key'], r['id'], r['kind'], r['url'], r['title'], r['artist'], r['label'], r['label_url'],
          r['cover'], json.dumps(r['tags']), r['date'], r['fans'], r.get('price_kind', 'unknown'),
          r.get('price', 0) or 0, r.get('currency', ''), r.get('priced', 0) or 0,
          r.get('source', 'bandcamp'), r.get('embed', ''), r.get('stream', '') or '', r.get('stream_t', 0) or 0,
          r.get('bpm'), r['key'], r.get('beat0'), r['key'], r.get('feat'), r['key'],
-         r.get('track'), r['key'], tks, r['key'], added, r['key'], int(time.time())))
+         r.get('track'), r['key'], tks, r['key'], r.get('oy') or None, r['key'], added, r['key'], int(time.time())))
 
 
 # ---------------------------------------------------------------- andere bronnen: taken in de wachtrij
@@ -722,10 +755,11 @@ def as_list(v):
 
 def do_ia(task):
     """Internet Archive: netlabel-releases (vrij te beluisteren, vaak Creative Commons). Taak 'ia:<pagina>'."""
-    page = int(task.split(':')[1])
-    params = [('q', IA_QUERY), ('fl[]', 'identifier'), ('fl[]', 'title'), ('fl[]', 'creator'), ('fl[]', 'subject'),
+    old = task.startswith('ia:old:')            # 'ia:old:<pagina>' = alleen releases van voor 2007, meest beluisterd eerst
+    page = int(task.split(':')[-1])
+    params = [('q', IA_QUERY + (' AND year:[1985 TO 2006]' if old else '')), ('fl[]', 'identifier'), ('fl[]', 'title'), ('fl[]', 'creator'), ('fl[]', 'subject'),
               ('fl[]', 'publisher'), ('fl[]', 'date'), ('rows', IA_ROWS), ('page', page),
-              ('sort[]', 'addeddate desc'), ('output', 'json')]
+              ('sort[]', 'downloads desc' if old else 'addeddate desc'), ('output', 'json')]
     j = json.loads(fetch('https://archive.org/advancedsearch.php?' + urlencode(params)))
     docs = (j.get('response') or {}).get('docs') or []
     n = 0
@@ -750,8 +784,8 @@ def do_ia(task):
             'source': 'archive', 'embed': f'https://archive.org/embed/{ident}'})
         n += 1
     if len(docs) >= IA_ROWS and page < IA_MAX_PAGES:
-        enqueue_task(f'ia:{page + 1}', 'ia', 'archive')
-    return f'Internet Archive pagina {page}: {n} releases'
+        enqueue_task(f"ia:{'old:' if old else ''}{page + 1}", 'ia', 'archive')
+    return f"Internet Archive{' (oud)' if old else ''} pagina {page}: {n} releases"
 
 
 def as_tags(v, limit=8):
@@ -953,7 +987,12 @@ def dig(now):
     labs = q("""SELECT label_url, COUNT(*) n FROM releases WHERE label_url!='' AND source='bandcamp'
                 GROUP BY label_url ORDER BY RANDOM() LIMIT 40""")
     labs.sort(key=lambda x: x['n'])
-    for x in labs[:4]:
+    # labels met oude releases (jaren 70-2000): hun volledige catalogus = de meeste oude muziek
+    olds = q(f"""SELECT label_url, MIN(CASE WHEN oy>0 THEN oy ELSE CAST(substr(date,1,4) AS INTEGER) END) y FROM releases
+                WHERE label_url!='' AND source='bandcamp' AND (oy>0 OR date!='') GROUP BY label_url
+                HAVING y>1900 AND y<{OLD_YEAR} ORDER BY RANDOM() LIMIT 3""")
+    labs = [{'label_url': o['label_url']} for o in olds] + labs[:4 - min(2, len(olds))]
+    for x in labs[:5]:
         run("UPDATE queue SET status='pending', via='dig' WHERE url=? AND kind='label'", (x['label_url'],))
     arts = q("""SELECT artist FROM releases WHERE fans BETWEEN 0 AND 15 AND source='bandcamp'
                 ORDER BY RANDOM() LIMIT 3""")
@@ -961,7 +1000,8 @@ def dig(now):
         enqueue_task('mb:asearch:0:' + a['artist'].replace(':', ' '), 'mb', 'dig')
         run("UPDATE queue SET status='pending' WHERE url=? AND status='done'", ('mb:asearch:0:' + a['artist'].replace(':', ' '),))
     enqueue_task('ia:1', 'ia', 'dig')
-    return f'graven: {len(labs[:4])} labels volledig, {len(arts)} artiesten via MusicBrainz'
+    enqueue_task('ia:old:1', 'ia', 'dig')
+    return f'graven: {len(labs[:5])} labels volledig ({len(olds)} met oude muziek), {len(arts)} artiesten via MusicBrainz'
 
 
 # Om de beurt: zo raken MusicBrainz, Audius, Mixcloud en nieuwe labels nooit achteraan
@@ -1078,7 +1118,7 @@ def next_task():
 def crawl_step():
     """Behandelt een item uit de wachtrij. Geeft een korte tekst, of None als er niets te doen is."""
     now = int(time.time())
-    run("UPDATE queue SET status='pending' WHERE (kind IN ('label','au','mx') OR url='ia:1') AND status='done' AND last<?", (now - LABEL_RECHECK,))
+    run("UPDATE queue SET status='pending' WHERE (kind IN ('label','au','mx') OR url IN ('ia:1','ia:old:1')) AND status='done' AND last<?", (now - LABEL_RECHECK,))
     d = dig(now)
     if d:
         return d
@@ -1127,7 +1167,8 @@ def crawl_step():
                 msg = f"overgeslagen (geen club/trippy): {r['artist']} - {r['title']} {r['tags'][:3]}"
             elif r:
                 save_release(r)
-                free = r['price_kind'] in ('free', 'nyp')     # waar gratis muziek is, zoeken we eerst verder
+                y = rel_year(r)
+                free = r['price_kind'] in ('free', 'nyp') or 0 < y < OLD_YEAR   # gratis of oud: daar eerst verder zoeken
                 if dance(r['tags']):                          # alleen verder zoeken vanaf echte dansmuziek
                     enqueue(r['label_url'], 'label', url, prio=free)
                 total = q('SELECT COUNT(*) n FROM releases')[0]['n']
@@ -1146,7 +1187,8 @@ def crawl_step():
             # releases van de labelpagina meteen bewaren, maar alleen als we weten dat het label dansmuziek maakt
             light = sum(save_light(it, tags) for it in label_items(t, url)) if dance(tags) else 0
             busy = q("SELECT COUNT(*) n FROM queue WHERE status='pending'")[0]['n']
-            new = sum(enqueue(u, 'release', url) for u in found[:(400 if row['via'] == 'dig' else 60 if busy < 30 else 12)])
+            oldl = q(f"SELECT 1 FROM releases WHERE label_url=? AND ((oy>0 AND oy<{OLD_YEAR}) OR (date!='' AND date<'{OLD_YEAR}')) LIMIT 1", (url,))
+            new = sum(enqueue(u, 'release', url) for u in found[:(400 if row['via'] == 'dig' or oldl else 60 if busy < 30 else 12)])
             msg = f'label {urlparse(url).netloc}: {light} releases bewaard, {new} in de wachtrij'
         run("UPDATE queue SET status='done', last=? WHERE url=?", (now, url))
         kv_set('last_crawl', str(now))
@@ -1259,6 +1301,8 @@ def export_json(path):
             r.pop('tracks', None)
         if not r.get('track'):
             r.pop('track', None)
+        if not r.get('oy'):
+            r.pop('oy', None)
     Path(path).write_text(json.dumps({'generated': int(time.time()), 'releases': rel, 'queue': queue,
                                       'artists': q('SELECT * FROM artist_info'), 'rates': rates(),
                                       'bad_labels': q('SELECT * FROM bad_labels')},
@@ -1296,6 +1340,8 @@ def read_seeds():
                 enqueue_task('au:' + line[7:].strip(), 'au', 'seeds.txt', prio=True)
             elif low.startswith('mixcloud:'):
                 pass                      # Mixcloud = DJ-mixen: bewust niet meer
+            elif low == '@archive-oud':
+                enqueue_task('ia:old:1', 'ia', 'seeds.txt', prio=True)
             elif low.startswith('artist:'):
                 enqueue_task('mb:asearch:0:' + line[7:].strip(), 'mb', 'seeds.txt')
             elif low.startswith('label:'):

@@ -526,6 +526,11 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Jaartallen kiezen':['Choose years','Choisir les années','Jahre wählen','Elegir años','选择年份'],
 'Eén jaar? Vul twee keer hetzelfde in, bv. 1997 en 1997.':['One year? Enter the same twice, e.g. 1997 and 1997.','Une seule année ? Saisis deux fois la même, p. ex. 1997 et 1997.','Ein Jahr? Gib zweimal dasselbe ein, z. B. 1997 und 1997.','¿Un solo año? Escribe el mismo dos veces, p. ej. 1997 y 1997.','只要一年？两边填同一个，例如 1997 和 1997。'],
 'Jaarfilter wissen':['Clear year filter','Effacer le filtre année','Jahresfilter löschen','Quitar filtro de año','清除年份筛选'],
+'Zelf een genre typen…':['Type a genre yourself…','Taper un genre…','Genre selbst eingeben…','Escribir un género…','自己输入风格…'],
+'Zelf een genre typen':['Type a genre yourself','Taper un genre','Genre selbst eingeben','Escribir un género','自己输入风格'],
+'bv. trip hop, jungle, italo…':['e.g. trip hop, jungle, italo…','ex. trip hop, jungle, italo…','z. B. Trip Hop, Jungle, Italo…','p. ej. trip hop, jungle, italo…','例如 trip hop、jungle、italo…'],
+'Alles met “{0}” ({1})':['Everything with “{0}” ({1})','Tout avec « {0} » ({1})','Alles mit „{0}“ ({1})','Todo con «{0}» ({1})','所有包含“{0}”的（{1}）'],
+'Nog niets gevonden met “{0}”. De zoeker kijkt er ook naar.':['Nothing found with “{0}” yet. The finder looks for it too.','Rien trouvé avec « {0} » pour l’instant. Le chercheur s’en occupe aussi.','Noch nichts mit „{0}“ gefunden. Die Suche schaut auch danach.','Aún nada con «{0}». El buscador también lo busca.','暂时没有“{0}”的结果。搜索器也会去找。'],
 'Meerdere tags…':['Several tags…','Plusieurs tags…','Mehrere Tags…','Varias etiquetas…','多个标签…'],
 'Beeld op volledig scherm':['Visuals full screen','Visuels en plein écran','Visuals im Vollbild','Visuales a pantalla completa','视觉效果全屏'],
 'Volledig scherm sluiten':['Close full screen','Quitter le plein écran','Vollbild schließen','Cerrar pantalla completa','退出全屏'],
@@ -694,7 +699,7 @@ let KM=null,KR=null,KN=0;
 const byKey=k=>{if(KR!==R||KN!==R.length){KM=new Map(R.map(r=>[r.key,r]));KR=R;KN=R.length;}return KM.get(k);};
 const lc=s=>String(s||'').toLowerCase();
 const artistsOf=r=>r.source==='archive'?r.artist.split(',').map(x=>x.trim()).filter(Boolean):[r.artist];
-const prep=r=>{r.tags=r.tags||[];if(!r.price_kind)r.price_kind='unknown';r._h=lc([r.title,r.artist,r.label,r.tags.join(' ')].join(' '));r._e=ELEC.test(lc(r.tags.join(' | ')));r._x=offGenre(r);r._d=r.tags.some(t=>DANCE.test(lc(t)));r._m=r.source==='mixcloud'||isMix(r);
+const prep=r=>{r.tags=[...new Set((r.tags||[]).map(canonTag))];if(!r.price_kind)r.price_kind='unknown';r._h=lc([r.title,r.artist,r.label,r.tags.join(' ')].join(' '));r._e=ELEC.test(lc(r.tags.join(' | ')));r._x=offGenre(r);r._d=r.tags.some(t=>DANCE.test(lc(t)));r._m=r.source==='mixcloud'||isMix(r);
   r._f=null;try{const f=typeof r.feat==='string'&&r.feat.length>2?JSON.parse(r.feat):null;if(f&&f.length===5)r._f=f;}catch(e){}};
 /* prijzen */
 /* valuta: alles omrekenen naar de munt die je kiest (Bronnen of Mand). Koersen van de ECB via data.json of de zoeker;
@@ -741,7 +746,10 @@ const CY=new Date().getFullYear();
 const YRS=[[null,'Jaar'],[[CY-1,CY],'Nieuw'],[[2020,CY],'2020s'],[[2010,2019],'2010s'],[[2000,2009],'2000s'],[[1990,1999],'1990s'],[[1950,1989],'voor 1990'],['eigen','Eigen bereik…']];
 const yrLabel=()=>!YF?tx('Jaar'):YF[0]===YF[1]?String(YF[0]):`${YF[0]}–${YF[1]}`;
 function yrOpts(){const k=bk(YF),o=YRS.map(x=>[bk(x[0]),x[1]]);if(YF&&!o.some(x=>x[0]===k))o.splice(1,0,[k,'']);
-  return opt(o.map(x=>[x[0],x[1]?tx(x[1]):yrLabel()]),k);}
+  const yc=yrCounts();return opt(o.map((x,i)=>{const rg=x[0]&&x[0]!=='eigen'?x[0].split('-').map(Number):null;return [x[0],(x[1]?tx(x[1]):yrLabel())+(rg&&rg.length===2?` (${yc(rg)})`:'')];}),k);}
+// hoeveel speelbare nummers per jaarbereik (eens per minuut opnieuw geteld)
+let YC=null;function yrCounts(){if(!YC||Date.now()-YC.t>60000){const ys=[];R.forEach(r=>{if(visible(r)&&hasStream(r)){const y=+yearOf(r);if(y)ys.push(y);}});YC={t:Date.now(),ys};}
+  return rg=>YC.ys.reduce((n,y)=>n+(y>=rg[0]&&y<=rg[1]?1:0),0);}
 // tags en filtervakjes bijwerken zonder van kaart te wisselen
 function tagSync(){if(!cur)return;REC.q=[];
   const on=(el,v)=>{el.classList.toggle('on',v);el.setAttribute('aria-pressed',v);};
@@ -749,8 +757,32 @@ function tagSync(){if(!cur)return;REC.q=[];
   document.querySelectorAll('[data-yr]').forEach(b=>on(b,!!(YF&&yrOk(cur))));
   document.querySelectorAll('[data-bp]').forEach(b=>on(b,!!(BF&&bpmOk(cur))));
   document.querySelectorAll('[data-pk]').forEach(b=>on(b,priceF===1));
-  const g=$('gf');if(g){if(GF&&![...g.options].some(o=>o.value===GF)){const o=document.createElement('option');o.value=GF;o.textContent=GF;g.insertBefore(o,g.options[1]);}g.value=GF;}
+  const g=$('gf');if(g){if(GF&&![...g.options].some(o=>o.value===GF)){const o=document.createElement('option');o.value=GF;o.textContent=gfLbl(GF);g.insertBefore(o,g.options[1]);}g.value=GF;}
   if($('yf'))$('yf').innerHTML=yrOpts();if($('bf'))$('bf').innerHTML=bpmOpts();if($('pf'))$('pf').value=priceF;}
+// ===== genres: varianten samen, vaste lijst met echte genres, en zelf een genre typen =====
+const TAGMAP={'trip-hop':'trip hop','triphop':'trip hop','trip hop':'trip hop','drum bass':'drum and bass','drum & bass':'drum and bass','drum n bass':'drum and bass',"drum 'n' bass":'drum and bass','drumnbass':'drum and bass','dnb':'drum and bass','d&b':'drum and bass',
+  'dubtechno':'dub techno','break beat':'breakbeat','break beats':'breakbeat','breakbeats':'breakbeat','down tempo':'downtempo','dub step':'dubstep','uk garage':'uk garage','ukg':'uk garage','2 step':'2-step','two step':'2-step',
+  'lofi house':'lo fi house','lo-fi house':'lo fi house','nu-disco':'nu disco','italo-disco':'italo disco','acid-house':'acid house','hip-hop':'hip hop','electro-funk':'electro funk','deep-house':'deep house','tech-house':'tech house'};
+const canonTag=t=>{t=String(t||'').toLowerCase().trim();return TAGMAP[t]||t;};
+const GENRE_CORE=['techno','house','deep house','minimal','dub techno','electro','breaks','breakbeat','idm','braindance','downtempo','trip hop','dub','reggae','roots reggae','steppers','jungle','drum and bass','dubstep','uk garage','2-step','bass','uk bass','grime','footwork','juke','acid','acid house','disco','nu disco','italo disco','leftfield','glitch','breakcore','lo fi house','ghetto house','jackin house','slap house','chicago house','detroit techno','tech house','deep techno','industrial','ebm','balearic','broken beat','ambient','trance','electro funk','soul','funk'];
+function genreList(cnt){const ok=t=>cnt[t]>0&&!GENERIC.has(t);
+  const core=GENRE_CORE.filter(ok),more=Object.keys(cnt).filter(t=>ok(t)&&!core.includes(t)&&(DANCE.test(t)||ELEC.test(t))).sort((a,b)=>cnt[b]-cnt[a]).slice(0,25);
+  return [...core,...more].sort((a,b)=>cnt[b]-cnt[a]).slice(0,60);}
+const gfOk=r=>{if(!GF)return true;if(GF[0]!=='~')return r.tags.includes(GF);const v=GF.slice(1);return r.tags.some(t=>t.includes(v));};
+const gfLbl=g=>g&&g[0]==='~'?'“'+g.slice(1)+'”':g;
+const gfCount=g=>{const o=GF;GF=g;const n=R.filter(r=>visible(r)&&hasStream(r)&&gfOk(r)).length;GF=o;return n;};
+function openGenreType(){const cnt={};R.forEach(r=>{if(visible(r)&&hasStream(r))r.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1);});
+  $('sb').innerHTML=`<h3 style="margin:0 0 8px">${tx('Zelf een genre typen')}</h3>
+  <input id="gq" type="search" placeholder="${tx('bv. trip hop, jungle, italo…')}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:1.1rem">
+  <div id="gl" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>`;
+  const draw=()=>{const v=canonTag($('gq').value);
+    const L=v?Object.keys(cnt).filter(t=>t.includes(v)).sort((a,b)=>cnt[b]-cnt[a]).slice(0,14):GENRE_CORE.filter(t=>cnt[t]).sort((a,b)=>cnt[b]-cnt[a]).slice(0,10);
+    const all=v?gfCount('~'+v):0;
+    $('gl').innerHTML=(v&&all?`<button class="opt main" data-g="${esc('~'+v)}"><b>${tx('Alles met “{0}” ({1})',esc(v),all)}</b></button>`:'')+
+      L.map(t=>`<button class="opt" data-g="${esc(t)}"><b>${esc(t)}</b> (${cnt[t]})</button>`).join('')+(v&&!all?`<p class="note">${tx('Nog niets gevonden met “{0}”. De zoeker kijkt er ook naar.',esc(v))}</p>`:'');
+    $('gl').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{GF=b.dataset.g;localStorage.setItem('gf',GF);closeSheet();refilter(true);});};
+  $('gq').oninput=draw;$('gq').onkeydown=e=>{if(e.key==='Enter'){const b=$('gl').querySelector('[data-g]');if(b)b.click();}};draw();
+  $('sheet').classList.add('open');setTimeout(()=>$('gq').focus(),60);}
 function setYr(v){YF=v;localStorage.setItem('yf',JSON.stringify(YF));refilter(true);}
 const decade=y=>{const d=Math.floor(y/10)*10;return d>=2020?[2020,CY]:d<1990?[1950,1989]:[d,d+9];};
 function openYearSheet(a,b){
@@ -1775,7 +1807,7 @@ function match(r){
   return r._h.includes(v);
 }
 const lockOk=r=>r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(AU.lock/c-1)<=.16);   // haalbaar met het BPM-slot
-const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r));
+const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r)&&!recBlocked(r));
   if(AU.lock){const q=P.filter(lockOk);if(q.length)return q;}return P;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let WAIT=0;                       // aantal nummers dat bij deze filters nog op een afspeellink wacht
@@ -2059,7 +2091,7 @@ const modeChips=()=>Object.keys(REC_W.modes).map(m=>`<button class="chip ${REC.m
 function wireModes(el,after){el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{REC.mode=b.dataset.rm;localStorage.setItem('rm',REC.mode);REC.q=[];after();});}
 // Bewaard: bovenaan een gevarieerde reeks aanbevelingen, met uitleg en feedback per nummer
 function recSection(){if(!recReady())return `<div class="box"><b>${tx('Aanbevolen voor jou')}</b><br><span class="note">${tx('Bewaar minstens {0} nummers (of luister ze helemaal uit), dan stellen we hier een gevarieerde reeks voor op jouw smaak.',REC_W.minSeeds)}</span></div>`;
-  const p=R.filter(r=>visible(r)&&!SEEN.has(r.key)&&!isLiked(r.key)&&!inCart(r.key)&&hasStream(r)&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r));
+  const p=R.filter(r=>visible(r)&&!SEEN.has(r.key)&&!isLiked(r.key)&&!inCart(r.key)&&hasStream(r)&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r));
   if(!REC.list||REC.listMode!==REC.mode||REC.listR!==R||REC.list.some(x=>isLiked(x.r.key)||recBlocked(x.r))){REC.list=recRank(p,null,10);REC.listMode=REC.mode;REC.listR=R;}
   return `<div class="bar"><span class="note"><b>${tx('Aanbevolen voor jou')}</b></span><button class="chip" id="rnew">${tx('Nieuwe reeks')}</button></div><div class="bar" style="justify-content:flex-start;gap:6px">${modeChips()}</div>`+
     (REC.list.length?REC.list.map(x=>rowHtml(x.r,REC.why[x.r.key])).join(''):'<div class="empty">'+tx('Nog niets gevonden dat past. Er komt elke paar uur nieuwe muziek bij.')+'</div>');}
@@ -2097,7 +2129,7 @@ function setFilter(f){
 }
 const isNew=r=>r.added&&(Date.now()/1000-r.added)<3*86400;
 // jaar van de release (Bandcamp: releasedatum; Internet Archive: datum van publicatie); leeg als onbekend
-const yearOf=r=>{const m=/^(19[5-9]\d|20\d\d)/.exec(String(r.date||''));return m?m[1]:'';};
+const yearOf=r=>{if(r.oy>1900)return String(r.oy);const m=/^(19[5-9]\d|20\d\d)/.exec(String(r.date||''));return m?m[1]:'';};
 const when=t=>t?new Date(t*1000).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'}):tx('nog niet');
 const FN={a:'Artiest',l:'Label',t:'Tag',q:'Zoek'};
 
@@ -2145,13 +2177,13 @@ const PRICES=[[0,'Alle'],[1,'FREE'],[2,'Tot ±5']],prices=()=>PRICES.map(x=>[x[0
 function fBar(){
   const f=filter?`<button class="chip on" id="clr" aria-label="${tx(filter.k==='t'?'Tagfilter aanpassen':'Filter wissen')}">${tx(FN[filter.k])}: ${esc(filter.v)} ${filter.k==='t'?'✎':'✕'}</button>`:'';
   const cnt={};R.filter(visible).forEach(r=>r.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
-  const gtop=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,40);if(GF&&!gtop.includes(GF))gtop.push(GF);
-  const bar=`${f?`<div class="bar">${f}</div>`:''}<div class="bar sel"><select id="gf" aria-label="${tx('Genre')}">${opt([['',tx('Genre')],...gtop.map(t=>[t,`${t} (${cnt[t]||0})`]),['*multi',tx('Meerdere tags…')]],GF)}</select><select id="bf" aria-label="${tx('Tempo')}">${bpmOpts()}</select><select id="yf" aria-label="${tx('Jaar')}">${yrOpts()}</select><select id="pf" aria-label="${tx('Prijs')}">${opt(prices(),priceF)}</select></div>`;
+  const gtop=genreList(cnt);if(GF&&!gtop.includes(GF))gtop.unshift(GF);
+  const bar=`${f?`<div class="bar">${f}</div>`:''}<div class="bar sel"><select id="gf" aria-label="${tx('Genre')}">${opt([['',tx('Genre')],...gtop.map(t=>[t,`${gfLbl(t)} (${t[0]==='~'?gfCount(t):cnt[t]||0})`]),['*zoek',tx('Zelf een genre typen…')],['*multi',tx('Meerdere tags…')]],GF)}</select><select id="bf" aria-label="${tx('Tempo')}">${bpmOpts()}</select><select id="yf" aria-label="${tx('Jaar')}">${yrOpts()}</select><select id="pf" aria-label="${tx('Prijs')}">${opt(prices(),priceF)}</select></div>`;
   return bar;}
 function fWire(){$('bf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(BF);openBpmSheet();}else setBpm(v?v.split('-').map(Number):null);};
     $('pf').onchange=e=>{priceF=+e.target.value;localStorage.setItem('pf',priceF);refilter(true);};
     $('yf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(YF);openYearSheet();}else setYr(v?v.split('-').map(Number):null);};
-    $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}GF=e.target.value;localStorage.setItem('gf',GF);refilter(true);};
+    $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}if(e.target.value==='*zoek'){e.target.value=GF;return openGenreType();}GF=e.target.value;localStorage.setItem('gf',GF);refilter(true);};
     if($('clr'))$('clr').onclick=()=>{if(filter&&filter.k==='t')return openTagSheet();filter=null;showSeen=false;refilter();};}
 function discover(v){
   const bar=fBar(),wire=fWire;
@@ -2287,7 +2319,7 @@ function openTagSheet(first){
 const SORTS=[['new','Nieuwste'],['az','Artiest A–Z'],['free','Gratis eerst']];
 function browseList(){
   const toks=lc(G.q).split(/\s+/).filter(Boolean);
-  let L=R.filter(r=>visible(r)&&hasStream(r)&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&(!GF||r.tags.includes(GF))&&match(r)&&!recBlocked(r)&&toks.every(t=>r._h.includes(t)));
+  let L=R.filter(r=>visible(r)&&hasStream(r)&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r)&&!recBlocked(r)&&toks.every(t=>r._h.includes(t)));
   if(G.sort==='az')L.sort((a,b)=>a.artist.localeCompare(b.artist,'nl')||a.title.localeCompare(b.title,'nl'));
   else if(G.sort==='free')L.sort((a,b)=>(isFree(b)-isFree(a))||(b.added-a.added));
   else L.sort((a,b)=>b.added-a.added);
