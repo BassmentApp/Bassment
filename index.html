@@ -1390,14 +1390,15 @@ function startViz(cv,key){
     else gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   };
   const loop=now=>{fillPerf(inst,(now-(inst.lastL||now))/1000);inst.lastL=now;
-    if(VZ.inst!==inst||!cv.isConnected||GAME.on){inst.run=false;return;}
+    if(VZ.inst!==inst||!cv.isConnected){inst.run=false;return;}
+    if(GAME.on&&matchMedia('(pointer:coarse)').matches&&(inst.gf=(inst.gf||0)+1)%2){requestAnimationFrame(loop);return;}   // onder de game: gsm tekent de visuals om het andere beeld
     draw(now);
     const idle=(VZ.paused||VZ.amt<=0)&&now>inst.until;
     if(idle||calm&&now>inst.until){inst.run=false;return;}
     requestAnimationFrame(loop);
   };
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  inst.kick=()=>{if(!inst.run&&!GAME.on){const n=performance.now();if(n-(inst.lastL||0)>250)inst.rsT=n;inst.run=true;inst.last=n;requestAnimationFrame(loop);}};   // na stilstand: oud beeld niet laten meevloeien
+  inst.kick=()=>{if(!inst.run){const n=performance.now();if(n-(inst.lastL||0)>250)inst.rsT=n;inst.run=true;inst.last=n;requestAnimationFrame(loop);}};   // na stilstand: oud beeld niet laten meevloeien
   // bewegen zoals in Fraktal: sleep om te verschuiven, knijp of scrol om in te zoomen
   // besturen zoals in Fraksl: één vinger vervormt (links-rechts = vorm, op-neer = kleur) en maakt een draaikolk,
   // twee vingers verschuiven, zoomen en draaien. Dubbeltik zet alles terug.
@@ -2746,7 +2747,7 @@ document.addEventListener('keydown',e=>{if(!TV)return;const k=e.key,c=e.keyCode,
 document.addEventListener('focusin',e=>{if(TV&&!$('sheet').classList.contains('open')&&e.target.id&&e.target.matches(TVSEL))tvLast=e.target.id;});
 if(TV)tvWake();
 // AirPlay (Safari/iPhone) of Cast (Chrome): het geluid naar de tv of een speaker sturen
-const GAME={on:false,open:false,best:+localStorage.getItem('gbest')||0};   // GAME.on = trippy beeld gepauzeerd
+const GAME={on:false,open:false,best:+localStorage.getItem('gbest')||0};   // GAME.on = wereld volledig open (visuals lopen eronder door)
 const ICO_PAD='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 3.6a2.4 2.4 0 0 1-4.2 1L15 15H9l-1.9 2.6a2.4 2.4 0 0 1-4.2-1L2.1 13A5 5 0 0 1 7 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 10v4M5 12h4" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="11" r="1.2" fill="currentColor"/><circle cx="18" cy="13" r="1.2" fill="currentColor"/></svg>';
 const ICO_TV='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="2"/></svg>';
 const CAST_OK=!!(window.WebKitPlaybackTargetAvailabilityEvent||('remote' in HTMLMediaElement.prototype&&/Android/i.test(navigator.userAgent)));
@@ -2970,14 +2971,16 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
     if(gOD<1.5)gc+=pal(gOH+uT*.2)*exp(-max(gOD,0.)*5.)*.02;
     pg+=exp(-max(gPD,0.)*10.)*.035;                       // wazige gloed rond het wezentje
     if(h.x<.002*t||t>62.)break;t+=h.x*.94;}
-  vec3 sk=sky(rd),col=sk;float a=uW,hitPl=0.;
+  vec3 sk=sky(rd),col=sk;float sA=uW*(.22+.5*exp(-abs(rd.y-.05)*5.)),a=sA,hitPl=0.;   // lucht laat de visuals erdoor
   if(t<62.){vec3 p=ro+rd*t;vec3 n=nor(p);map(p);vec3 L=normalize(uCu*.9+uCr*.35-uCf*.2);
     float df=clamp(dot(n,L),0.,1.),fr=pow(1.-clamp(dot(n,-rd),0.,1.),2.5),m=h.y;
-    if(m<1.5){vec3 q=p/RP;
-      float w=sin(q.x*7.+sin(q.y*9.+uT*.5)*1.5)+sin(q.y*6.+sin(q.z*8.-uT*.4)*1.5)+sin(q.z*7.+sin(q.x*10.+uT*.35)*1.5);
-      vec3 base=pal(w*.22+uHue+uT*.04)*(.1+.06*uTr)+vec3(.015,.01,.03);
-      float ln=smoothstep(.05+.06*uTr,0.,abs(fract(w*1.3-uT*.2)-.5));
-      col=base*(.4+.6*df)+pal(w*.22+uHue+.5)*ln*(.35+.9*uB+.5*uTr)+fr*pal(uHue+.3)*.15;
+    if(m<1.5){vec3 q=p/RP*6.5;   // trippy: vloeiende, vervormde kleurstromen zoals in de visuals
+      q+=.7*sin(q.yzx*1.6+uT*.3+uMu.x*1.2);q+=.45*sin(q.zxy*2.4-uT*.22);q+=.25*sin(q.xyz*3.7+uT*.5);
+      float w=sin(q.x)+sin(q.y)+sin(q.z);
+      vec3 base=pal(w*.28+uHue+uT*.05)*(.2+.1*uTr+.08*uMu.y)+vec3(.015,.01,.03);
+      float ln=smoothstep(.16+.08*uTr,0.,abs(fract(w*.9-uT*.15)-.5));
+      col=base*(.45+.55*df)+pal(w*.28+uHue+.5)*ln*(.22+.6*uB+.4*uTr)+pal(uHue+w*.4+fr*2.)*pow(fr,1.5)*.35;
+      a=uW*(.78+.14*df);
       vec3 sp=normalize(uP)*RP;float hh=max(0.,length(uP)-RP),dd=length(p-sp);
       float ring=exp(-abs(dd-uBp*16.)*3.)*(1.-uBp)*.8;col+=pal(uHue+.6+dd*.04)*ring*.35;        // sonar-ring op elke tel
       col*=1.-.7*exp(-dd*dd*1.6/(1.+hh))/(1.+hh*.35);}
@@ -2999,7 +3002,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
       if(gOT>3.5&&gOT<4.5){vec3 q=p*1.6;col+=pal(gOH+.3)*smoothstep(.06,0.,abs(fract(q.x+q.y+q.z-uT)-.5))*.6;}
       if(gOT>2.5&&gOT<3.5)col+=pal(gOH+.5)*step(.75,hsh(floor(p.xz*5.)))*.5*(.5+uB);}
     else{vec3 lk=normalize(ro-gEC);float k=dot(normalize(p-gEC),lk);col=m>30.5?pal(gOH+.1)*2.:(k>.93?vec3(.01):k>.75?pal(gOH+uT*.3)*1.4:vec3(.6));}
-    col=mix(col,sk,1.-exp(-t*t*.0016));}
+    float fg=1.-exp(-t*t*.0016);col=mix(col,sk,fg);a=mix(a,sA,fg);}
   col+=gc*uW;
   vec3 gl=pal(uHue+.75)*pg*.6;col+=gl;a=max(a,min(1.,pg*.8*uCA));
   col=mix(col,col*vec3(1.25,.85,1.1)+.04,uHit*.35);col=mix(col,col.gbr,gg*.5);
@@ -3249,8 +3252,8 @@ function gameClose(now){if(!GAME.open||G3.mode==='out')return;GAME.on=false;if(V
 function g3Finish(){GAME.open=false;GAME.on=false;const o=$('g3');if(o)o.classList.remove('open');$('tX')&&$('tX').setAttribute('aria-pressed','false');
   if(G3.gl){G3.gl.clearColor(0,0,0,0);G3.gl.clear(G3.gl.COLOR_BUFFER_BIT);}
   if(VZ.inst&&VZ.inst.kick)VZ.inst.kick();
-  const a=$('vA');if(a&&G3.prevAmt!=null&&+a.value!==G3.prevAmt){a.value=G3.prevAmt;a.dispatchEvent(new Event('input'));}
-  vGrow(false);}
+  VZ.glE=null;VZ.amtT=100;VZ.amt=100;{const a=$('vA');if(a&&+a.value!==100){a.value=100;a.dispatchEvent(new Event('input'));}}   // blijft helemaal trippy: geen hoes die erdoor glitcht
+  vGrow(false,2.2);}
 /* het kleine beeldvak schuift traag open tot volledig scherm (zelfde canvas, niets herstart = geen glitch) en na de game weer dicht */
 function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.grow=0;return;}
   const ease='cubic-bezier(.65,0,.35,1)',D=Dn||1.8,props=['left','top','width','height'];
