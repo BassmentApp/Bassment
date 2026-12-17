@@ -247,7 +247,12 @@ html.rotL body{transform:translateY(100vh) rotate(-90deg)}html.rotR body{transfo
 // Testversie: link met ?test. Eigen kopie van de gegevens (data-test.json op de tak test-data) en een eigen geheugen:
 // alles wat de testversie bewaart of leert komt onder 't:' in localStorage. Lezen valt terug op je echte gegevens,
 // schrijven komt nooit in je echte bewaarde nummers of in wat de app van je leerde. Geen account- of Spotify-sync.
-const TEST=/[?&]test(?:[=&]|$)/.test(location.search);
+// Aan/uit ook in Instellingen (vakje Testversie, echte sleutel 'testmode'): zo werkt het ook in de app op het beginscherm
+// van de iPhone, die heeft geen adresbalk en een eigen geheugen los van Safari. ?test=0 zet het uit.
+const LSRAW=(()=>{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;return {get:k=>g.call(localStorage,k),set:(k,v)=>s.call(localStorage,k,v),del:k=>r.call(localStorage,k)};})();
+const TEST=(()=>{try{const q=location.search;if(/[?&]test=0/.test(q)){LSRAW.del('testmode');return false;}if(/[?&]test(?:[=&]|$)/.test(q))return true;return LSRAW.get('testmode')==='1';}catch(e){return false;}})();
+function testSet(on){try{if(on)LSRAW.set('testmode','1');else LSRAW.del('testmode');}catch(e){}
+  location.replace(location.pathname+(on?'?test':'?test=0'));}
 if(TEST)(()=>{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='t:',X='t:~';
   S.getItem=function(k){if(this!==localStorage)return g.call(this,k);const v=g.call(this,P+k);if(v!==null)return v;return g.call(this,X+k)!==null?null:g.call(this,k);};
   S.setItem=function(k,v){if(this!==localStorage)return s.call(this,k,v);r.call(this,X+k);return s.call(this,P+k,v);};
@@ -507,6 +512,8 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'tik om opnieuw':['tap to go again','touche pour rejouer','tippen für nochmal','toca para repetir','点击重来'],
 'spatie of klik om opnieuw':['space or click to go again','espace ou clic pour rejouer','Leertaste oder Klick für nochmal','espacio o clic para repetir','空格或点击重来'],
 'Volgende':['Next','Suivant','Weiter','Siguiente','下一首'],
+'Testversie':['Test version','Version test','Testversion','Versión de prueba','测试版'],
+'Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.':['Try new features (More like this, digging via supporters, trail). Your real saved tracks and what the app learned stay untouched. Untick = back to the normal version.','Essaie de nouvelles fonctions (Plus comme ça, creuser via les supporters, parcours). Tes vrais morceaux et ce que l’app a appris restent intacts. Décocher = retour à la version normale.','Probiere neue Funktionen (Mehr davon, Graben über Supporter, Spur). Deine echten gespeicherten Titel und was die App gelernt hat bleiben unberührt. Abwählen = zurück zur normalen Version.','Prueba funciones nuevas (Más como este, cavar vía seguidores, rastro). Tus canciones guardadas reales y lo que aprendió la app no se tocan. Desmarcar = volver a la versión normal.','试用新功能（更多类似的、通过支持者深挖、足迹）。你真正保存的曲目和应用学到的内容不会被改动。取消勾选 = 回到普通版。'],
 'Sluiten':['Close','Fermer','Schließen','Cerrar','关闭'],
 'Aanbevolen voor jou':['Recommended for you','Recommandé pour toi','Für dich empfohlen','Recomendado para ti','为你推荐'],
 'Bewaar minstens {0} nummers (of luister ze helemaal uit), dan stellen we hier een gevarieerde reeks voor op jouw smaak.':['Save at least {0} tracks (or listen to them all the way through) and we’ll suggest a varied set for your taste here.','Garde au moins {0} morceaux (ou écoute-les jusqu’au bout) et on te proposera ici une sélection variée à ton goût.','Speichere mindestens {0} Tracks (oder hör sie ganz durch), dann schlagen wir hier eine abwechslungsreiche Auswahl vor.','Guarda al menos {0} temas (o escúchalos enteros) y aquí te propondremos una selección variada a tu gusto.','收藏至少 {0} 首曲目（或完整听完），我们就会在这里推荐一组多样的曲目。'],
@@ -2435,8 +2442,9 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 const EARRES=true;   // altijd aan (geen schakelaar meer)
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const carBox=()=>tiltBox()+tvBox();
-function wireCar(){if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
+const testBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ts2" style="width:auto;flex:none" ${TEST?'checked':''}> <span><b>${tx('Testversie')}</b><br><small>${tx('Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.')}</small></span></label>`;
+const carBox=()=>testBox()+tiltBox()+tvBox();
+function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
