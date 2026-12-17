@@ -244,6 +244,16 @@ html.rotL body{transform:translateY(100vh) rotate(-90deg)}html.rotR body{transfo
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Wat wil je doen met dit nummer?"><div id="sb"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
+// Testversie: link met ?test. Eigen kopie van de gegevens (data-test.json op de tak test-data) en een eigen geheugen:
+// alles wat de testversie bewaart of leert komt onder 't:' in localStorage. Lezen valt terug op je echte gegevens,
+// schrijven komt nooit in je echte bewaarde nummers of in wat de app van je leerde. Geen account- of Spotify-sync.
+const TEST=/[?&]test(?:[=&]|$)/.test(location.search);
+if(TEST)(()=>{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P='t:',X='t:~';
+  S.getItem=function(k){if(this!==localStorage)return g.call(this,k);const v=g.call(this,P+k);if(v!==null)return v;return g.call(this,X+k)!==null?null:g.call(this,k);};
+  S.setItem=function(k,v){if(this!==localStorage)return s.call(this,k,v);r.call(this,X+k);return s.call(this,P+k,v);};
+  S.removeItem=function(k){if(this!==localStorage)return r.call(this,k);r.call(this,P+k);s.call(this,X+k,'1');};})();
+// haakjes voor test.js (doen niets in de gewone versie)
+let mlNext=()=>null,mlCard=()=>{},mlSaved=()=>{},mlSeen=()=>{},FANS=[];
 // Verhuizen naar een nieuw adres: het oude adres stuurt je bewaarde gegevens mee in de link (#mv=...). Hier komen ze binnen.
 (()=>{try{const h=location.hash;if(!h.startsWith('#mv='))return;
   const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(4).replace(/-/g,'+').replace(/_/g,'/')))));
@@ -689,10 +699,13 @@ let YF=null;try{YF=JSON.parse(localStorage.getItem('yf')||'null');}catch(e){}
 const RECENT={l:[],t:[],a:[]};           // wat je net gezien hebt, zodat we variëren
 const G={q:'',tag:'',sort:'new',n:40,play:null};
 const HDR={'X-Onderlaag':'1','Content-Type':'application/json'};
+// testversie: eerst de testkopie (tak test-data), lukt dat niet (nog niet gemaakt), dan de gewone data.json
+const TEST_DATA='https://raw.githubusercontent.com/BassmentApp/Bassment/test-data/data-test.json';
+async function jdata(){if(TEST){try{return await jget(TEST_DATA);}catch(e){}}return jget('data.json');}
 async function jget(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{
-  if(MODE==='api')fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
+  if(MODE==='api'&&!TEST)fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
   else try{localStorage.setItem('st',JSON.stringify(ST))}catch(e){}
   accPush();},300);}
 let KM=null,KR=null,KN=0;
@@ -1586,7 +1599,7 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
   if(prev&&listened&&AU.el)digHeard(prev,full?999:AU.el.currentTime);
-  const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
+  const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||mlNext(ap)||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
   if(tab==='d')render();else{auLoad(x);npUi();nxPlan();}}
 [AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
@@ -2096,7 +2109,7 @@ function recSection(){if(!recReady())return `<div class="box"><b>${tx('Aanbevole
   return `<div class="bar"><span class="note"><b>${tx('Aanbevolen voor jou')}</b></span><button class="chip" id="rnew">${tx('Nieuwe reeks')}</button></div><div class="bar" style="justify-content:flex-start;gap:6px">${modeChips()}</div>`+
     (REC.list.length?REC.list.map(x=>rowHtml(x.r,REC.why[x.r.key])).join(''):'<div class="empty">'+tx('Nog niets gevonden dat past. Er komt elke paar uur nieuwe muziek bij.')+'</div>');}
 
-function remember(r){
+function remember(r){mlSeen(r);
   RECENT.l.push(lc(r.label));RECENT.a.push(...artistsOf(r).map(lc));RECENT.t.push(...r.tags.slice(0,4));
   ['l','a','t'].forEach(k=>{if(RECENT[k].length>40)RECENT[k].splice(0,RECENT[k].length-40);});
 }
@@ -2109,14 +2122,14 @@ function next(markCur,mustPlay){   // markCur: huidige kaart als "gezien" opslaa
   if(cur&&markCur!==false){recSkip(cur);markSeen(cur.key);}
   if(cur&&AU.key===cur.key&&AU.el)digHeard(cur,AU.el.currentTime);
   const f=markCur!==false?fwdPop():null;if(markCur===false)AU.fwd=[];
-  const p=f||nx?null:pool();cur=f||nx||digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
+  const p=f||nx?null:pool();cur=f||nx||mlNext(p)||digNext(p)||recNext(p)||choose(p,mustPlay);if(cur)remember(cur);render();
 }
 // het volgende nummer al kiezen terwijl dit speelt: hoes (en textuur) staan dan klaar bij skip of vanzelf verder
 let NX=null,nxT=0;
 function nxDrop(){NX=null;}
 function nxPlan(){clearTimeout(nxT);NX=null;nxT=setTimeout(()=>{if(!cur||AU.fwd.length||(DIG.left>0&&AU.el&&AU.el.currentTime>=25))return;
   const from=cur.key,p=pool().filter(r=>hasStream(r)&&r.key!==from&&r.key!==AU.key);
-  const x=digNext(p)||recNext(p)||choose(p,true);if(!x||x.key===from)return;NX={r:x,from};
+  const x=mlNext(p)||digNext(p)||recNext(p)||choose(p,true);if(!x||x.key===from)return;NX={r:x,from};
   if(x.cover){cvPre(x.cover);const i=new Image();i.src=x.cover;}},2500);}
 function nxTake(){const n=NX;NX=null;clearTimeout(nxT);if(!n||!cur||n.from!==cur.key||AU.fwd.length)return null;
   if(DIG.left>0&&AU.el&&AU.key===cur.key&&AU.el.currentTime>=30)return null;   // lang beluisterd tijdens graven: opnieuw kiezen vanaf dit nummer
@@ -2139,7 +2152,7 @@ async function boot(){
   try{
     if(MODE==='api'){R=await jget('api/releases');ST=Object.assign(ST,await jget('api/state'));
       setInterval(()=>fetch('api/ping').catch(()=>{}),10000);setInterval(refresh,60000);}
-    else{const j=await jget('data.json');R=j.releases;GEN=j.generated;setRates(j.rates);try{ST=Object.assign(ST,JSON.parse(localStorage.getItem('st')||'{}'))}catch(e){}
+    else{const j=await jdata();R=j.releases;GEN=j.generated;FANS=j.fans||[];setRates(j.rates);try{ST=Object.assign(ST,JSON.parse(localStorage.getItem('st')||'{}'))}catch(e){}
       setInterval(refreshStatic,30*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatic();});}
   }catch(e){$('view').innerHTML='<div class="empty">'+tx('Kon de gegevens niet laden.')+'</div>';return;}
   R.forEach(prep);
@@ -2151,8 +2164,8 @@ async function boot(){
   if(spTok())setTimeout(spSync,1500);     // nieuw bewaarde nummers ook op Spotify zetten
 }
 // statische versie: de GitHub-taak zet elke 6 uur een nieuwe data.json klaar, die halen we op zonder herladen
-async function refreshStatic(){try{const j=await jget('data.json');if(j.generated===GEN)return;
-  const had=R.length;R=j.releases;GEN=j.generated;setRates(j.rates);R.forEach(prep);
+async function refreshStatic(){try{const j=await jdata();if(j.generated===GEN)return;
+  const had=R.length;R=j.releases;GEN=j.generated;FANS=j.fans||[];setRates(j.rates);R.forEach(prep);
   if(!cur&&tab==='d'&&R.length>had)next(false);if(tab==='b'||tab==='s')render();}catch(e){}}
 async function refresh(){try{STATS=await jget('api/stats');setRates(STATS.rates);
   if(STATS.releases!==R.length||STATS.last_crawl!==(STATS._lc||0)){STATS._lc=STATS.last_crawl;const had=R.length;R=await jget('api/releases');R.forEach(prep);
@@ -2209,7 +2222,7 @@ function discover(v){
   <div id="plbox"></div></div>
   <div class="btns"><button class="round s" id="bB" aria-label="${tx('Terug')}" ${(AU.key&&AU.key!==cur.key)||AU.hist.some(k=>{const x=byKey(k);return x&&hasStream(x)&&k!==cur.key;})?'':'disabled'}>‹ ${tx('Terug')}</button><button class="round l${isLiked(cur.key)?' on':''}" id="bL" aria-label="${tx('Bewaar')}">${isLiked(cur.key)?'★ '+tx('Bewaard'):'♥ '+tx('Bewaar')}</button><button class="round s" id="bS" aria-label="${tx('Skip')}">${tx('Skip')} ›</button></div><div class="tvhint">${tx('Pijltjes = kiezen · OK = doen · ⏯ ⏭ ⏮ werken ook · groen = bewaar, rood = skip')}<button class="tvx" id="tvX">✕ ${tx('Tv-modus uit')}</button>${TV?`<div class="tvcode">${tx('Gsm als afstandsbediening')}: <b>${rmTvCode()}</b></div>`:''}</div>`;
   if(DESK()){const bt=v.querySelector('.btns');if(bt)$('card').appendChild(bt);}   // pc: knoppen in de rechterkolom
-  wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);
+  wire();if($('tvX'))$('tvX').onclick=()=>tvSet(false);$('bS').onclick=()=>next();$('why').onclick=()=>recSheet(cur);dxWire(cur);$('bL').onclick=()=>saveDig(cur);mlCard();
   $('bB').onclick=()=>prevTrack(true);if($('tlB'))$('tlB').onclick=()=>trackSheet(cur);
   playerArea();startViz($('viz'),cur.key);vizControls();cvMove();if(!NX||NX.from!==cur.key)nxPlan();
   if(ai)loadInfo(filter.v,0);
@@ -2266,7 +2279,7 @@ function playTrack(r,i){const x=trks(r)[i];if(!x||!urlOk(x.u))return;
   if(cur&&cur.key===r.key){if($('ttl'))$('ttl').textContent=tname(r);const a=$('alb');if(a)a.textContent=tx('uit')+' '+r.title;else if(isAlb(r)&&$('ttl'))$('ttl').parentElement.insertAdjacentHTML('afterend',`<div class="alb" id="alb">${tx('uit')} ${esc(r.title)}</div>`);playerArea();if($('dxl')){$('dxl').innerHTML=trlHtml(r,'data-dti');dxWire(r);}}
   npUi();}
 function closeSheet(){$('sheet').classList.remove('open');pend=null;}
-function commit(r){if(!isLiked(r.key)){ST.liked.push(r.key);setTimeout(spSync,400);}heardDel(r.key);markSeen(r.key);save();}
+function commit(r){const nw=!isLiked(r.key);if(nw){ST.liked.push(r.key);setTimeout(spSync,400);}heardDel(r.key);markSeen(r.key);save();if(nw)mlSaved(r);}
 function openSheet(r){
   pend=r;
   const as=artistsOf(r);
@@ -2529,7 +2542,7 @@ async function spAdd(pl,uris){const body=JSON.stringify({uris});
   catch(e){if(e.status===404&&/not found/i.test(e.message)){localStorage.removeItem('spl');throw new Error(tx('playlist niet gevonden, probeer opnieuw'));}
     return await spApi(`/playlists/${pl}/tracks`,{method:'POST',body});}}
 // alle bewaarde nummers die nog niet op Spotify gezet of gezocht zijn
-async function spSync(){if(SP.busy||!spTok()||!SP.id)return;SP.busy=true;
+async function spSync(){if(TEST)return;if(SP.busy||!spTok()||!SP.id)return;SP.busy=true;
   try{const m=spMap(),todo=ST.liked.filter(k=>!m[k]).map(byKey).filter(Boolean),add=[];
     for(const r of todo){m[r.key]=await spFind(r);if(m[r.key]!=='-')add.push(m[r.key]);localStorage.setItem('spm',JSON.stringify(m));}
     if(add.length){const pl=await spPlaylist();for(let i=0;i<add.length;i+=100)await spAdd(pl,add.slice(i,i+100));}
@@ -2597,7 +2610,7 @@ const FB_CFG={apiKey:"AIzaSyD4wEWPjAFpB2UEhkA5LqCwG0WUkFsdTe8",authDomain:"bassm
   storageBucket:"bassment-6a322.firebasestorage.app",messagingSenderId:"132648535039",appId:"1:132648535039:web:3c491dc8cfe1e6af8b1dca"};
 const FB_V='13.5.1',FB_URL=m=>`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}.js`;
 const ACC={user:null,mod:null,loading:null,msg:'',ok:'',ts:0,unsub:null,ref:null,dev:Math.random().toString(36).slice(2,8),pushT:0,ready:false};
-function accLoad(){if(ACC.loading)return ACC.loading;
+function accLoad(){if(TEST)return Promise.resolve();if(ACC.loading)return ACC.loading;
   ACC.loading=Promise.all(['app','auth','firestore'].map(m=>import(FB_URL(m)))).then(([A,U,F])=>{
     const app=A.initializeApp(FB_CFG),auth=U.getAuth(app),db=F.getFirestore(app);ACC.mod={A,U,F,app,auth,db};
     U.getRedirectResult(auth).catch(e=>{ACC.msg=accErr(e);accUi();});
@@ -2617,7 +2630,7 @@ function accApply(o,merge){const U=(a,b)=>{const s=new Set(a||[]);(b||[]).forEac
     if(Array.isArray(o.prefs.dd)&&o.prefs.dd.length){DIGON=o.prefs.dd;localStorage.setItem('digdirs',JSON.stringify(DIGON));}}
   SEEN=new Set(ST.seen);REC.q=[];REC.list=null;
   try{localStorage.setItem('st',JSON.stringify(ST))}catch(e){}
-  if(MODE==='api')fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
+  if(MODE==='api'&&!TEST)fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
   cartCount();if(tab!=='d')render();}
 async function accUser(u){const M=ACC.mod;ACC.user=u;if(ACC.unsub){ACC.unsub();ACC.unsub=null;}ACC.ready=false;
   if(!u){localStorage.setItem('acc','0');accUi();return;}
@@ -2632,7 +2645,7 @@ async function accUser(u){const M=ACC.mod;ACC.user=u;if(ACC.unsub){ACC.unsub();A
       e=>{ACC.msg=accErr(e);accUi();});
     ACC.ok=tx('Gesynchroniseerd');accUi();
   }catch(e){ACC.msg=accErr(e);accUi();}}
-function accPush(now){if(!ACC.user||!ACC.ready||!ACC.mod)return;clearTimeout(ACC.pushT);
+function accPush(now){if(TEST)return;if(!ACC.user||!ACC.ready||!ACC.mod)return;clearTimeout(ACC.pushT);
   ACC.pushT=setTimeout(()=>{const {F}=ACC.mod,ts=Date.now();ACC.ts=ts;
     F.setDoc(ACC.ref,{j:accPack(),ts,dev:ACC.dev}).then(()=>{ACC.ok=tx('Gesynchroniseerd');ACC.msg='';accUi(true);}).catch(e=>{ACC.msg=accErr(e);accUi();});},now?0:1500);}
 function accErr(e){const c=(e&&e.code)||'';dlog('account: '+(c||e&&e.message||e));
@@ -3218,4 +3231,5 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
     Object.assign(vw.style,{left:'0px',top:'0px',width:'calc(100*var(--VW,1vw) / var(--z,1))',height:'calc(100*var(--VHd,1dvh) / var(--z,1))',borderWidth:'0'});return;}
   if(VZ.grow!==1)return;VZ.grow=2;if(vw._g)Object.assign(vw.style,vw._g,{borderWidth:''});
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
-</script></body></html>
+</script>
+<script>if(TEST){const s=document.createElement('script');s.src='test.js?v=91';document.body.appendChild(s);}</script></body></html>

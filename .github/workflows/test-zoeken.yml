@@ -1,0 +1,56 @@
+name: Testversie zoeken (supporters)
+
+# Alleen voor de testversie (link met ?test). Draait telkens nadat de gewone zoeker klaar is.
+# Begint vanuit de vorige testkopie plus de verse data.json, zoekt ook via supporters,
+# en zet het resultaat als data-test.json op de aparte tak "test-data".
+# De gewone data.json en de tak main worden hier NOOIT aangepast.
+on:
+  workflow_run:
+    workflows: ['Nieuwe releases zoeken']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zoeken-test
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Vorige testkopie ophalen
+        run: |
+          if git fetch -q --depth=1 origin test-data; then git show FETCH_HEAD:data-test.json > /tmp/vorige.json; else echo '{}' > /tmp/vorige.json; fi
+
+      - name: Zoeken voor de testversie
+        env:
+          ONDERLAAG_TEST: '1'
+          ONDERLAAG_DATA: /tmp/testdb
+          ONDERLAAG_UA: ${{ vars.ONDERLAAG_UA || 'Onderlaag/0.2 (megavinipeefrost@gmail.com)' }}
+          ONDERLAAG_DIG: '600'
+          ONDERLAAG_DELAY: '1.0'
+        run: |
+          python3 onderlaag.py --bron /tmp/vorige.json --bron data.json --crawl 5000 --minuten 25 --export /tmp/data-test.json || true
+
+      - name: Testkopie op de tak test-data zetten (alleen dat ene bestand, zonder oude versies)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -s /tmp/data-test.json ] || exit 0
+          mkdir /tmp/td && cp /tmp/data-test.json /tmp/td/ && cd /tmp/td
+          git init -q -b test-data
+          git add data-test.json
+          git -c user.name=onderlaag-zoeker -c user.email=github-actions[bot]@users.noreply.github.com commit -q -m "Testkopie $(date -u +'%Y-%m-%d %H:%M')"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" test-data
