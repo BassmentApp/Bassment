@@ -43,6 +43,12 @@ DELAY = float(os.environ.get('ONDERLAAG_DELAY', 1.5))  # seconden tussen twee aa
 LABEL_RECHECK = 6 * 3600   # label-pagina's opnieuw bekijken na 12 uur (daar komen nieuwe releases)
 FOLLOW_MAX_FANS = 60        # alleen "ook leuk"-links volgen vanaf kleine releases
 MAX_RELEASES = 60000
+# Testversie (ONDERLAAG_TEST=1, GitHub-taak test-zoeken.yml): onthoudt ook supporters, volgt hun collecties
+# en leest de wensen van de testapp (bewaarde platen, gouden supporters, kleine labels, compilaties).
+# Alles komt in een aparte kopie (data-test.json op de tak test-data); de gewone data.json blijft onaangeroerd.
+TEST = os.environ.get('ONDERLAAG_TEST') == '1'
+RM_DB = 'https://bassment-6a322-default-rtdb.firebaseio.com'
+SUP_SMALL = 30              # testversie: supporters volgen van releases met hoogstens zoveel supporters
 PRICE_RECHECK = 7 * 86400   # prijzen (gratis-acties!) elke week opnieuw controleren
 IA_ROWS = 100               # resultaten per Internet Archive-pagina
 IA_MAX_PAGES = 200
@@ -222,6 +228,10 @@ def init_db():
       added INTEGER, tries INTEGER DEFAULT 0, last INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS bad_labels(label_url TEXT PRIMARY KEY, n INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS supp(key TEXT, fan TEXT, PRIMARY KEY(key, fan));
+    CREATE TABLE IF NOT EXISTS fans(name TEXT PRIMARY KEY, n INTEGER DEFAULT -1, seen INTEGER DEFAULT 0, gold INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS fan_items(fan TEXT, url TEXT, key TEXT DEFAULT '', PRIMARY KEY(fan, url));
+    CREATE TABLE IF NOT EXISTS rloc(key TEXT PRIMARY KEY, loc TEXT);
     CREATE TABLE IF NOT EXISTS artist_info(
       k TEXT PRIMARY KEY, name TEXT, mbid TEXT DEFAULT '', labels TEXT DEFAULT '[]', collabs TEXT DEFAULT '[]',
       links TEXT DEFAULT '[]', updated INTEGER DEFAULT 0);
@@ -605,7 +615,9 @@ def parse_release(t, url):
         x = x.replace('-', ' ')
         if x not in tags:
             tags.append(x)
-    fans = len(set(re.findall(r'bandcamp\.com/([A-Za-z0-9_\-]+)\?from=fanthanks', t)))
+    sp = list(dict.fromkeys(re.findall(r'bandcamp\.com/([A-Za-z0-9_\-]+)\?from=fanthanks', t)))
+    fans = len(sp)
+    lm = re.search(r'class="location[^"]*"[^>]*>\s*([^<]{2,80}?)\s*<', t)
     related = []
     for x in re.findall(r'href="(https://[a-z0-9\-]+\.bandcamp\.com/(?:album|track)/[^"?#]+)\?from=footer', t):
         if x not in related:
@@ -620,7 +632,8 @@ def parse_release(t, url):
             'cover': m.get('og:image', ''), 'tags': tags[:10], 'date': date, 'fans': fans, 'related': related,
             'price_kind': pk, 'price': pa, 'currency': pc, 'priced': int(time.time()),
             'stream': stream, 'stream_t': int(time.time()) if stream else 0, 'dur': stream_dur(t), 'tl': has_tracklist(about_text(t)),
-            'track': track, 'tracks': tracks, 'oy': orig_year(title, about_text(t), date)}
+            'track': track, 'tracks': tracks, 'oy': orig_year(title, about_text(t), date),
+            'sp': sp[:40], 'loc': html.unescape(lm.group(1)).strip() if lm else ''}
 
 
 def label_items(t, base):
@@ -739,6 +752,148 @@ def save_release(r, added=None):
          r.get('source', 'bandcamp'), r.get('embed', ''), r.get('stream', '') or '', r.get('stream_t', 0) or 0,
          r.get('bpm'), r['key'], r.get('beat0'), r['key'], r.get('feat'), r['key'],
          r.get('track'), r['key'], tks, r['key'], r.get('oy') or None, r['key'], added, r['key'], int(time.time())))
+
+
+def save_extra(r):
+    """Testversie: supporters en locatie van een release onthouden, en enkele supporters van kleine releases volgen."""
+    if not TEST or not r:
+        return
+    if r.get('loc'):
+        run('INSERT OR REPLACE INTO rloc(key, loc) VALUES(?, ?)', (r['key'], r['loc'][:80]))
+    sp = r.get('sp') or []
+    if not sp:
+        return
+    c = db()
+    try:
+        c.executemany('INSERT OR IGNORE INTO supp(key, fan) VALUES(?, ?)', [(r['key'], f) for f in sp])
+        c.commit()
+    finally:
+        c.close()
+    # kleine release met dansmuziek: twee supporters volgen die we nog niet kennen (hun collectie bekijken)
+    if dance(r.get('tags') or []) and 0 < len(sp) <= SUP_SMALL:
+        n = 0
+        for f in sp:
+            if n >= 2:
+                break
+            if not q('SELECT 1 FROM fans WHERE name=?', (f,)):
+                n += enqueue_task(f'https://bandcamp.com/{f}', 'fan', r['url'])
+
+
+def fan_collection(t):
+    """Collectie van een supporter: [(sleutel of '', url)], en het totale aantal (of -1).
+    Bandcamp zet de eerste stukken van de collectie als json in de pagina (pagedata data-blob)."""
+    out, total = [], -1
+    mm = re.search(r'id="pagedata"[^>]*data-blob="([^"]*)"', t)
+    if mm:
+        try:
+            j = json.loads(html.unescape(mm.group(1)))
+            ic = (j.get('item_cache') or {}).get('collection') or {}
+            seq = ((j.get('collection_data') or {}).get('sequence')) or list(ic)
+            for k in seq:
+                it = ic.get(k) or {}
+                u = it.get('item_url') or ''
+                tid, tt = it.get('tralbum_id') or it.get('item_id'), it.get('tralbum_type') or it.get('item_type') or ''
+                key = (('a' if str(tt)[:1] == 'a' else 't') + str(tid)) if tid and tt else ''
+                n = norm(u)
+                if n and n[0] == 'release':
+                    out.append((key, n[1]))
+            for v in ((j.get('collection_data') or {}).get('item_count'), (j.get('fan_data') or {}).get('collection_count'),
+                      j.get('collection_count')):
+                if isinstance(v, int) and v >= 0:
+                    total = v
+                    break
+        except Exception:
+            pass
+    if not out:
+        for u in re.findall(r'href="(https://[a-z0-9\-]+\.bandcamp\.com/(?:album|track)/[^"?#]+)', t):
+            n = norm(u)
+            if n and n[0] == 'release' and n[1] not in [x[1] for x in out]:
+                out.append(('', n[1]))
+    if total < 0:
+        mm = re.search(r'collection[^<]{0,40}?<span class="count">\s*([\d,]+)', t)
+        total = int(mm.group(1).replace(',', '')) if mm else len(out)
+    return out, total
+
+
+def do_fan(url):
+    """Testversie: collectie van een supporter bekijken. Platen die ook bij andere gevolgde supporters
+    opduiken gaan voor in de wachtrij; van de rest alleen de recentste aankopen."""
+    name = url.rstrip('/').rsplit('/', 1)[-1]
+    items, total = fan_collection(fetch(url))
+    now = int(time.time())
+    run('INSERT INTO fans(name, n, seen) VALUES(?, ?, ?) ON CONFLICT(name) DO UPDATE SET n=excluded.n, seen=excluded.seen', (name, total, now))
+    c = db()
+    try:
+        c.executemany('INSERT OR IGNORE INTO fan_items(fan, url, key) VALUES(?, ?, ?)', [(name, u, k) for k, u in items[:200]])
+        c.commit()
+    finally:
+        c.close()
+    gold = (q('SELECT gold FROM fans WHERE name=?', (name,)) or [{'gold': 0}])[0]['gold']
+    big = total > 1500                      # koopt bijna alles: telt minder mee
+    shared = new = 0
+    for i, (k, u) in enumerate(items[:200]):
+        if k and q('SELECT 1 FROM releases WHERE key=?', (k,)):
+            continue
+        many = q("SELECT COUNT(DISTINCT fan) n FROM fan_items WHERE url=? OR (key!='' AND key=?)", (u, k or '-'))[0]['n'] >= 2
+        if many and not big:
+            shared += 1
+            new += enqueue(u, 'release', url, prio=True)
+        elif i < (20 if gold else 4 if big else 8):
+            new += enqueue(u, 'release', url, prio=bool(gold))
+    return f'supporter {name}: {len(items)} platen (totaal {total}), {shared} gedeeld met andere supporters, {new} in de wachtrij'
+
+
+def do_bs(task):
+    """Testversie: eigen werk van een artiest zoeken op Bandcamp (bv. na een nummer van een compilatie),
+    ook op andere labels. Taak 'bs:<artiest>'."""
+    artist = task[3:].strip()
+    t = fetch('https://bandcamp.com/search?' + urlencode({'q': artist, 'item_type': 'a'}))
+    want, n = re.sub(r'\W+', ' ', artist.lower()).strip(), 0
+    for blk in re.split(r'class="searchresult', t)[1:30]:
+        mu = re.search(r'href="(https://[a-z0-9\-]+\.bandcamp\.com/(?:album|track)/[^"?#]+)', blk)
+        mb = re.search(r'class="subhead"[^>]*>\s*(?:from [^<]*?)?\s*by\s+([^<]+?)\s*<', blk, re.S)
+        if mu and mb and re.sub(r'\W+', ' ', html.unescape(mb.group(1)).lower()).strip() == want:
+            n += enqueue(mu.group(1), 'release', task, prio=True)
+    return f'eigen werk van {artist}: {n} releases in de wachtrij'
+
+
+def read_wishes(now):
+    """Testversie: wat de testapp vraagt (via de Firebase-database, als die aan staat): gouden supporters eerst
+    volgen, supporters van bewaarde platen volgen, hele catalogus van kleine labels, eigen werk van artiesten."""
+    if not TEST or int(kv_get('wish_t', '0')) > now - 3600:
+        return None
+    kv_set('wish_t', str(now))
+    try:
+        w = json.loads(fetch(RM_DB + '/wish.json') or 'null') or {}
+    except Exception as e:
+        kv_set('last_error', f'wensen: {e}')
+        return None
+    n = 0
+    for d in (w.values() if isinstance(w, dict) else []):
+        if not isinstance(d, dict):
+            continue
+        for f in (d.get('gold') or [])[:30]:
+            f = re.sub(r'[^A-Za-z0-9_\-]', '', str(f))
+            if not f:
+                continue
+            run('INSERT INTO fans(name, gold) VALUES(?, 1) ON CONFLICT(name) DO UPDATE SET gold=1', (f,))
+            u = f'https://bandcamp.com/{f}'
+            n += enqueue_task(u, 'fan', 'wens', prio=True)
+            run("UPDATE queue SET status='pending', added=1 WHERE url=? AND status='done' AND last<?", (u, now - 7 * 86400))
+        for k in (d.get('keys') or [])[-40:]:
+            for x in q('SELECT s.fan FROM supp s LEFT JOIN fans f ON f.name=s.fan WHERE s.key=? AND f.name IS NULL LIMIT 4', (str(k),)):
+                n += enqueue_task(f'https://bandcamp.com/{x["fan"]}', 'fan', 'wens', prio=True)
+        for lu in (d.get('small') or [])[:20]:
+            nl = norm(str(lu))
+            if nl and nl[0] == 'label':
+                n += enqueue(nl[1], 'label', 'dig', prio=True)
+                run("UPDATE queue SET status='pending', via='dig', added=1 WHERE url=? AND status='done'", (nl[1],))
+                for a in q('SELECT DISTINCT artist FROM releases WHERE label_url=? AND artist!=? LIMIT 8', (nl[1], '')):
+                    n += enqueue_task('bs:' + a['artist'][:80], 'bs', 'wens', prio=True)
+        for a in (d.get('arts') or [])[:20]:
+            if str(a).strip():
+                n += enqueue_task('bs:' + str(a).strip()[:80], 'bs', 'wens', prio=True)
+    return f'wensen van de testapp: {n} taken in de wachtrij' if n else None
 
 
 # ---------------------------------------------------------------- andere bronnen: taken in de wachtrij
@@ -1010,6 +1165,8 @@ def dig(now):
 # De helft van de beurten gaat naar afspeellinks: zonder werkende link start de muziek niet vanzelf.
 TURNS = [('label',), ('st',), ('release',), ('st',), ('mb', 'au', 'ia'), ('st',), ('release',), ('st',),
          ('label',), ('st',), ('release',), ('st',), ('mb', 'au', 'ia'), ('st',), ('release',), ('st',)]
+if TEST:   # testversie: ook supporters (fan) en eigen werk van artiesten (bs) krijgen vaste beurten
+    TURNS = TURNS[:2] + [('fan', 'bs'), ('st',)] + TURNS[2:10] + [('fan', 'bs'), ('st',)] + TURNS[10:]
 STREAM_FRESH = 18 * 3600   # Bandcamp-afspeellinks werken ongeveer een dag: na 18 uur vernieuwen
 
 
@@ -1077,6 +1234,7 @@ def do_stream(row, now):
             run('DELETE FROM releases WHERE key=?', (row['key'],))
         p['stream_t'] = now                   # ook zonder link: niet meteen opnieuw proberen
         save_release(p)
+        save_extra(p)
         r = dict(p, **({k: row[k] for k in ('bpm', 'beat0', 'feat')} if p['key'] == row['key'] else {'bpm': 0, 'feat': ''}))
     if r.get('stream') and (not r.get('bpm') or not r.get('feat')):
         try:
@@ -1119,7 +1277,7 @@ def crawl_step():
     """Behandelt een item uit de wachtrij. Geeft een korte tekst, of None als er niets te doen is."""
     now = int(time.time())
     run("UPDATE queue SET status='pending' WHERE (kind IN ('label','au','mx') OR url IN ('ia:1','ia:old:1')) AND status='done' AND last<?", (now - LABEL_RECHECK,))
-    d = dig(now)
+    d = dig(now) or read_wishes(now)
     if d:
         return d
     rows = next_task()
@@ -1141,6 +1299,11 @@ def crawl_step():
     try:
         if row['kind'] == 'ia':
             msg = do_ia(url)
+            run("UPDATE queue SET status='done', last=? WHERE url=?", (now, url))
+            kv_set('last_crawl', str(now))
+            return msg
+        if row['kind'] in ('fan', 'bs'):
+            msg = (do_fan if row['kind'] == 'fan' else do_bs)(url)
             run("UPDATE queue SET status='done', last=? WHERE url=?", (now, url))
             kv_set('last_crawl', str(now))
             return msg
@@ -1167,6 +1330,7 @@ def crawl_step():
                 msg = f"overgeslagen (geen club/trippy): {r['artist']} - {r['title']} {r['tags'][:3]}"
             elif r:
                 save_release(r)
+                save_extra(r)
                 y = rel_year(r)
                 free = r['price_kind'] in ('free', 'nyp') or 0 < y < OLD_YEAR   # gratis of oud: daar eerst verder zoeken
                 if dance(r['tags']):                          # alleen verder zoeken vanaf echte dansmuziek
@@ -1216,6 +1380,7 @@ def recheck_one(now):
         r = parse_release(fetch(url), url)
         if r:
             save_release(r)
+            save_extra(r)
         else:
             run('UPDATE releases SET priced=? WHERE url=?', (now, url))
         kv_set('last_crawl', str(now))
@@ -1303,10 +1468,40 @@ def export_json(path):
             r.pop('track', None)
         if not r.get('oy'):
             r.pop('oy', None)
-    Path(path).write_text(json.dumps({'generated': int(time.time()), 'releases': rel, 'queue': queue,
-                                      'artists': q('SELECT * FROM artist_info'), 'rates': rates(),
-                                      'bad_labels': q('SELECT * FROM bad_labels')},
-                                     ensure_ascii=False), encoding='utf-8')
+    out = {'generated': int(time.time()), 'releases': rel, 'queue': queue,
+           'artists': q('SELECT * FROM artist_info'), 'rates': rates(), 'bad_labels': q('SELECT * FROM bad_labels')}
+    if TEST:
+        out['test'] = 1
+        out['fans'] = test_extras(rel)
+    Path(path).write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
+
+
+def test_extras(rel):
+    """Testversie: supporters compact in de export. fans = [[naam, collectiegrootte, goud, [sleutels in de collectie]]],
+    per release sp = indexen in fans (alleen supporters die bij minstens twee platen horen of gevolgd zijn) en loc."""
+    keys = {r['key'] for r in rel}
+    sp = {}
+    for x in q('SELECT key, fan FROM supp'):
+        if x['key'] in keys:
+            sp.setdefault(x['key'], []).append(x['fan'])
+    cnt = {}
+    for k, fs in sp.items():
+        for f in fs[:12]:
+            cnt[f] = cnt.get(f, 0) + 1
+    info = {x['name']: x for x in q('SELECT * FROM fans')}
+    items = {}
+    for x in q("SELECT fan, key FROM fan_items WHERE key!='' ORDER BY rowid"):
+        items.setdefault(x['fan'], []).append(x['key'])     # ook platen die we nog niet kennen: zo vinden we gedeelde aankopen terug
+    names = sorted(f for f in set(cnt) | set(info) if cnt.get(f, 0) >= 2 or f in info)
+    ix = {f: i for i, f in enumerate(names)}
+    loc = {x['key']: x['loc'] for x in q('SELECT key, loc FROM rloc')}
+    for r in rel:
+        s = [ix[f] for f in sp.get(r['key'], [])[:12] if f in ix]
+        if s:
+            r['sp'] = s
+        if loc.get(r['key']):
+            r['loc'] = loc[r['key']]
+    return [[f, (info.get(f) or {}).get('n', -1), (info.get(f) or {}).get('gold', 0), items.get(f, [])[:120]] for f in names]
 
 
 def import_json(path):
@@ -1321,6 +1516,21 @@ def import_json(path):
             (a['k'], a['name'], a.get('mbid', ''), a.get('labels', '[]'), a.get('collabs', '[]'), a.get('links', '[]'), a.get('updated', 0)))
     for x in j.get('bad_labels', []):
         run('INSERT OR REPLACE INTO bad_labels(label_url, n) VALUES(?, ?)', (x['label_url'], x['n']))
+    fl = j.get('fans') or []
+    if fl:          # testversie: supporters en hun collecties terugzetten
+        c = db()
+        try:
+            for f in fl:
+                c.execute('INSERT OR IGNORE INTO fans(name, n, seen, gold) VALUES(?, ?, ?, ?)', (f[0], f[1], 1, f[2]))
+                c.executemany('INSERT OR IGNORE INTO fan_items(fan, url, key) VALUES(?, ?, ?)', [(f[0], 'k:' + k, k) for k in f[3]])
+            for r in j.get('releases', []):
+                if r.get('sp'):
+                    c.executemany('INSERT OR IGNORE INTO supp(key, fan) VALUES(?, ?)', [(r['key'], fl[i][0]) for i in r['sp'] if i < len(fl)])
+                if r.get('loc'):
+                    c.execute('INSERT OR IGNORE INTO rloc(key, loc) VALUES(?, ?)', (r['key'], r['loc']))
+            c.commit()
+        finally:
+            c.close()
     for x in j.get('queue', []):
         run('INSERT OR IGNORE INTO queue(url,kind,status,via,added,tries,last) VALUES(?,?,?,?,?,?,?)',
             (x['url'], x['kind'], x.get('status', 'pending'), x.get('via', ''), x.get('added', 0), x.get('tries', 0), x.get('last', 0)))
@@ -1502,10 +1712,15 @@ def main():
     ap.add_argument('--minuten', type=float, metavar='M', help='met --crawl: stop ook na M minuten')
     ap.add_argument('--export', metavar='PAD', help='schrijf alle releases naar dit json-bestand (met --crawl)')
     ap.add_argument('--geen-venster', action='store_true')
+    ap.add_argument('--bron', action='append', metavar='PAD', help='begin vanuit deze json-bestanden (in volgorde) i.p.v. data.json')
     a = ap.parse_args()
 
     init_db()
-    if (ROOT / 'data.json').exists() and q('SELECT COUNT(*) n FROM releases')[0]['n'] == 0:
+    if a.bron and q('SELECT COUNT(*) n FROM releases')[0]['n'] == 0:
+        for b in a.bron:
+            if Path(b).exists():
+                import_json(b)
+    elif (ROOT / 'data.json').exists() and q('SELECT COUNT(*) n FROM releases')[0]['n'] == 0:
         import_json(ROOT / 'data.json')
     read_seeds()
     gone = purge_off_genre()

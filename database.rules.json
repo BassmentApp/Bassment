@@ -5,6 +5,12 @@
         ".read": "$code.matches(/^[A-Z2-9]{6}$/)",
         ".write": "$code.matches(/^[A-Z2-9]{6}$/)"
       }
+    },
+    "wish": {
+      ".read": true,
+      "$dev": {
+        ".write": "$dev.matches(/^[A-Z2-9]{10}$/)"
+      }
     }
   }
 }
