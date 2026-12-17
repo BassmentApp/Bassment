@@ -514,6 +514,8 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Volgende':['Next','Suivant','Weiter','Siguiente','下一首'],
 'Testversie':['Test version','Version test','Testversion','Versión de prueba','测试版'],
 'Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.':['Try new features (More like this, digging via supporters, trail). Your real saved tracks and what the app learned stay untouched. Untick = back to the normal version.','Essaie de nouvelles fonctions (Plus comme ça, creuser via les supporters, parcours). Tes vrais morceaux et ce que l’app a appris restent intacts. Décocher = retour à la version normale.','Probiere neue Funktionen (Mehr davon, Graben über Supporter, Spur). Deine echten gespeicherten Titel und was die App gelernt hat bleiben unberührt. Abwählen = zurück zur normalen Version.','Prueba funciones nuevas (Más como este, cavar vía seguidores, rastro). Tus canciones guardadas reales y lo que aprendió la app no se tocan. Desmarcar = volver a la versión normal.','试用新功能（更多类似的、通过支持者深挖、足迹）。你真正保存的曲目和应用学到的内容不会被改动。取消勾选 = 回到普通版。'],
+'vasthouden en schuiven = sturen · tik = springen · snelle veeg = trick · stilhouden = manual':['hold and slide = steer · tap = jump · quick flick = trick · hold still = manual','maintenir et glisser = diriger · toucher = sauter · glissement rapide = figure · rester immobile = manual','halten und schieben = lenken · tippen = springen · schnell wischen = Trick · stillhalten = Manual','mantener y deslizar = dirigir · tocar = saltar · deslizar rápido = truco · quieto = manual','按住滑动 = 转向 · 点击 = 跳 · 快速划 = 招式 · 按住不动 = manual'],
+'← → vasthouden = sturen · kort tikken = trick · spatie = springen · ↑ ↓ = tricks · S = manual':['hold ← → = steer · quick tap = trick · space = jump · ↑ ↓ = tricks · S = manual','maintenir ← → = diriger · tap court = figure · espace = sauter · ↑ ↓ = figures · S = manual','← → halten = lenken · kurz tippen = Trick · Leertaste = springen · ↑ ↓ = Tricks · S = Manual','mantener ← → = dirigir · toque corto = truco · espacio = saltar · ↑ ↓ = trucos · S = manual','按住 ← → = 转向 · 轻点 = 招式 · 空格 = 跳 · ↑ ↓ = 招式 · S = manual'],
 'Sluiten':['Close','Fermer','Schließen','Cerrar','关闭'],
 'Aanbevolen voor jou':['Recommended for you','Recommandé pour toi','Für dich empfohlen','Recomendado para ti','为你推荐'],
 'Bewaar minstens {0} nummers (of luister ze helemaal uit), dan stellen we hier een gevarieerde reeks voor op jouw smaak.':['Save at least {0} tracks (or listen to them all the way through) and we’ll suggest a varied set for your taste here.','Garde au moins {0} morceaux (ou écoute-les jusqu’au bout) et on te proposera ici une sélection variée à ton goût.','Speichere mindestens {0} Tracks (oder hör sie ganz durch), dann schlagen wir hier eine abwechslungsreiche Auswahl vor.','Guarda al menos {0} temas (o escúchalos enteros) y aquí te propondremos una selección variada a tu gusto.','收藏至少 {0} 首曲目（或完整听完），我们就会在这里推荐一组多样的曲目。'],
@@ -2831,6 +2833,9 @@ boot();
 function gBeat(){const r=AU.r||{},bpm=r.bpm>0?r.bpm:124,el=AU.el;const t=el&&!el.paused?el.currentTime-(r.beat0||0):performance.now()/1000;
   const b=t*bpm/60;return {ph:b-Math.floor(b),n:Math.floor(b),bpm,known:r.bpm>0&&!!el&&!el.paused};}
 const G3R=16,G3N=14;
+// muziek voor de wereld: [plaats in de maat 0–1, energie 0–1, plaats in de frase van 32 tellen 0–1, stoot op de tel (eerste tel sterker)]
+function gMusic(b){const r=AU.r||{},f=r._f,E=f?Math.max(.25,Math.min(1,f[0]*.7+f[3]*.3)):.6,on=AU.el&&!AU.el.paused?1:.35;
+  return [((b.n%4)+b.ph)/4,E*on,((b.n%32)+b.ph)/32,Math.exp(-b.ph*7)*(b.n%4===0?1:.6)*on];}
 const v3={a:(p,q)=>[p[0]+q[0],p[1]+q[1],p[2]+q[2]],s:(p,q)=>[p[0]-q[0],p[1]-q[1],p[2]-q[2]],m:(p,k)=>[p[0]*k,p[1]*k,p[2]*k],d:(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],
   c:(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],n:p=>{const l=Math.hypot(p[0],p[1],p[2])||1;return [p[0]/l,p[1]/l,p[2]/l];},
   r:(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),kv=v3.c(k,v),d=v3.d(k,v)*(1-c);return [v[0]*c+kv[0]*s+k[0]*d,v[1]*c+kv[1]*s+k[1]*d,v[2]*c+kv[2]*s+k[2]*d];},
@@ -2845,7 +2850,7 @@ const G3K={ollie:{n:'OLLIE',d:.28,pt:30},kick:{n:'KICKFLIP',d:.42,pt:100,roll:1}
 const G3DIR={L:'kick',R:'heel',D:'shuv',DL:'vkick',DR:'vheel',UL:'hard',UR:'imp'};          // veeg/pijltje → trick
 const G3UP={kick:'dkick',heel:'dheel',shuv:'s360',vkick:'tre',vheel:'laser',indy:'melon',hard:'tre',imp:'fs360',bs180:'fs360',s360:'fs360'};   // zelfde richting nog eens = zwaardere versie
 const G3FS=`precision highp float;
-uniform vec2 uR;uniform float uT,uB,uBp,uHit,uHue,uFo,uW,uCA,uDr,uTr,uHb,uGl;uniform vec3 uC,uCr,uCu,uCf,uP,uPu,uPf;uniform vec4 uA,uBd,uBk,uSk;
+uniform vec2 uR;uniform float uT,uB,uBp,uHit,uHue,uFo,uW,uCA,uDr,uTr,uHb,uGl;uniform vec3 uC,uCr,uCu,uCf,uP,uPu,uPf;uniform vec4 uA,uBd,uBk,uSk,uMu;
 uniform vec4 uO[${G3N}];uniform vec4 uQ[${G3N}];uniform vec3 uOf[${G3N}];
 const float RP=${G3R}.;
 float gOH,gOT,gOD,gPD;vec3 gEC;
@@ -2937,21 +2942,25 @@ vec2 mOb(vec3 p){vec2 r=vec2(1e3,0.);gOD=1e3;
     if(((ty>4.5&&ty<7.5)||ty>10.5)&&d<gOD)gOD=d;
     if(d<r.x){r=vec2(d,m);gOH=q.y;gOT=ty;gEC=ty>8.5&&ty<9.5?o.xyz:o.xyz+(rr*ec.x+n*(ec.y-(1.-q.x)*2.8)+f*ec.z)*q.w;}}
   return r;}
-float mPlanet(vec3 p){return length(p)-RP-.06*sin(p.x*1.7+uT)*sin(p.y*1.3)*sin(p.z*1.9-uT*.7)-.05*uB*uB;}
+// grond golft op de muziek: elke tel loopt er een golf weg van het wezen (sterker bij luidere nummers)
+float mPlanet(vec3 p){float dp=length(p-uP);return length(p)-RP-.06*sin(p.x*1.7+uT)*sin(p.y*1.3)*sin(p.z*1.9-uT*.7)-.05*uB*uB
+  -(.05+.07*uMu.y)*sin(dp*1.1-uBp*6.2832)*exp(-dp*.1)*smoothstep(1.5,4.,dp);}
 vec2 map(vec3 p){vec2 r=vec2(mPlanet(p),1.);vec2 a=mPl(p);if(a.x<r.x)r=a;vec2 b=mOb(p);if(b.x<r.x)r=b;return r;}
 vec3 nor(vec3 p){vec2 e=vec2(.002,-.002);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
 vec3 sky(vec3 rd){vec2 u=vec2(atan(rd.z,rd.x)*1.6,asin(clamp(rd.y,-1.,1.))*3.);
   if(uDr>.01)u=mix(u,abs(fract(u*.5)-.5)*4.,uDr*.45);        // drop: caleidoscoop
-  for(int i=0;i<3;i++){u+=.55*vec2(sin(u.y*1.3+uT*.18+float(i)*1.7),cos(u.x*1.1-uT*.15+float(i)));}
+  for(int i=0;i<3;i++){u+=(.55+.25*uMu.z)*vec2(sin(u.y*1.3+uT*.18+uMu.x*.8+float(i)*1.7),cos(u.x*1.1-uT*.15+float(i)));}   // wervelt sneller naar het einde van de frase
   float w=sin(u.x*1.7)+sin(u.y*1.9)+.6*sin((u.x+u.y)*2.3+uT*.6);
-  vec3 c=pal(w*.17+uHue+uT*.03)*(.16+.08*uB+.25*uTr)+vec3(.02,.0,.04);
+  vec3 c=pal(w*.17+uHue+uT*.03+floor(uMu.x*4.)*.04)*(.14+(.1+.14*uMu.y)*uB+.08*uMu.z+.25*uTr)+vec3(.02,.0,.04);
+  // lichtband aan de horizon die op elke tel oplicht (op de eerste tel van de maat het sterkst)
+  float hb=exp(-abs(rd.y-.06-.05*sin(u.x*.7+uT*.3))*(16.-6.*uMu.w));c+=pal(uHue+.55+rd.x*.2+uMu.x*.3)*hb*(.06+.35*uMu.w)*(.6+.6*uMu.y);
   c+=pal(w*.17+uHue+.4)*pow(.5+.5*sin(w*3.+uT),8.)*.12;
   vec3 sd=normalize(uCu*.42+uCf);float sa=acos(clamp(dot(rd,sd),-1.,1.));
   c+=pal(sa*2.+uHue+.5+uT*.05)*smoothstep(.9,0.,sa)*.18*(.5+.5*sin(sa*34.-uT*2.5-uB*2.));
   c+=pal(uHue+.2)*exp(-sa*7.)*(.35+.5*uB);
   // zwevende lichtjes (bokeh)
   vec2 g=u*1.7;vec2 id=floor(g);vec2 fq=fract(g)-.5;float h=hsh(id);
-  c+=pal(h+uHue)*smoothstep(.22,0.,length(fq+.25*vec2(sin(uT*.5+h*9.),cos(uT*.4+h*7.))))*step(.78,h)*.35;
+  c+=pal(h+uHue)*smoothstep(.22,0.,length(fq+.25*vec2(sin(uT*.5+h*9.),cos(uT*.4+h*7.))))*step(.78,h)*(.22+.5*uB*step(.5,fract(h*7.+floor(uMu.x*4.)*.5)));   // lichtjes knipperen om de beurt op de tel
   return c;}
 void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
   float gt=floor(uT*16.),gy=floor(gl_FragCoord.y/uR.y*26.),gg=uGl*step(.74,hsh(vec2(gy,gt)));uv.x+=gg*(hsh(vec2(gy+3.,gt))-.5)*.1;
@@ -3017,7 +3026,7 @@ function g3Gl(){if(G3.gl)return G3.gl;const c=$('g3c'),gl=c.getContext('webgl',{
   const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-  G3.u={};['uR','uT','uB','uBp','uHit','uHue','uFo','uW','uCA','uDr','uTr','uHb','uGl','uBk','uSk','uC','uCr','uCu','uCf','uP','uPu','uPf','uA','uBd','uO','uQ','uOf'].forEach(n=>G3.u[n]=gl.getUniformLocation(pr,n));
+  G3.u={};['uR','uT','uB','uBp','uHit','uHue','uFo','uW','uCA','uDr','uTr','uHb','uGl','uBk','uSk','uMu','uC','uCr','uCu','uCf','uP','uPu','uPf','uA','uBd','uO','uQ','uOf'].forEach(n=>G3.u[n]=gl.getUniformLocation(pr,n));
   gl.enable(gl.BLEND);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);   // vorige beelden vloeien na: dromerige sporen
   G3.gl=gl;G3.sc=G3.sc||1;return gl;}
 const G3TOUCH=()=>matchMedia('(pointer:coarse)').matches;
@@ -3034,7 +3043,7 @@ function g3Hud(force){const r=AU.r,t=r?tname(r)+' · '+(r.artist||''):'',n=$('gn
 function g3Pop(t,big){const c=$('g3pp');if(!c)return;const d=document.createElement('div');d.className='g3p'+(big===2?' neg':big?' big':'');d.textContent=t;c.appendChild(d);setTimeout(()=>d.remove(),1500);
   while(c.children.length>3)c.firstChild.remove();}
 function g3Hint(){const n=+localStorage.getItem('g3hint')||0;if(n>=4)return;localStorage.setItem('g3hint',n+1);const h=$('g3hint');if(!h)return;
-  h.textContent=G3TOUCH()?tx('sleep = sturen · tik = springen · veeg op het bord = trick · vasthouden = manual'):tx('A D = sturen · spatie = springen · pijltjes op het bord = tricks · S = manual');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),8000);}
+  h.textContent=G3TOUCH()?tx('vasthouden en schuiven = sturen · tik = springen · snelle veeg = trick · stilhouden = manual'):tx('← → vasthouden = sturen · kort tikken = trick · spatie = springen · ↑ ↓ = tricks · S = manual');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),8000);}
 function g3Over(on){const m=$('g3m');if(!m)return;if(!on){m.classList.remove('on');return;}const G=G3;
   m.innerHTML=`<b>${Math.round(G.score)}</b>${G.songT?`<em>${esc(G.songT)}</em>`:''}<span>${G.recS?'★ ':''}${tx('record dit nummer')} ${G.bestS||Math.round(G.score)}</span><span>${G.recA?'★ ':''}${tx('record alle nummers')} ${GAME.best}</span><small>${G3TOUCH()?tx('tik om opnieuw'):tx('spatie of klik om opnieuw')}</small>`;m.classList.add('on');}
 function g3Start(){g3Reset(true);G3.ph='run';G3.songKey=AU.key;G3.songT=AU.r?tname(AU.r):'';g3Over(false);g3Hud(true);}
@@ -3061,24 +3070,38 @@ function g3Down(e){e.preventDefault();if(G3.ph==='over'){g3Act();return;}if(G3.p
   if(p.first)p.hold=setTimeout(()=>{if(!p.mv&&!p.fl&&G3.board&&!G3.air){G3.manK=1;}},330);
   try{e.target.setPointerCapture(e.pointerId);}catch(_){}}
 const g3Dir=(dx,dy)=>{const ax=Math.abs(dx),ay=Math.abs(dy);if(ax>ay*2)return dx<0?'L':'R';if(ay>ax*2)return dy<0?'U':'D';return (dy<0?'U':'D')+(dx<0?'L':'R');};
-function g3Move(e){const p=G3PT[e.pointerId];if(!p||!p.first||p.fl)return;const dx=e.clientX-p.x0,dy=e.clientY-p.y0,el=performance.now()-p.t0,ds=Math.hypot(dx,dy);
-  if(G3.board&&!p.st&&el<190&&ds>40){p.fl=1;p.mv=true;G3.tSteer=0;G3.manK=0;g3Trick(g3Dir(dx,dy));return;}   // snelle veeg op het bord = trick in die richting
-  if(Math.abs(dx)>12){p.mv=true;if(G3.manK&&!G3.man)G3.manK=0;}if(p.mv&&(el>=190||!G3.board))p.st=1;
-  if(p.st||!G3.board)G3.tSteer=Math.max(-1,Math.min(1,dx/70));}
-function g3Up(e){const p=G3PT[e.pointerId];if(!p)return;delete G3PT[e.pointerId];if(p.first){clearTimeout(p.hold);G3.tSteer=0;const wasM=G3.manK;G3.manK=0;if(!p.mv&&!p.fl&&!wasM&&performance.now()-p.t0<260)g3Act();}}
+// Op het bord: vasthouden en opzij schuiven = meteen sturen (ook op de gsm); een snelle veeg die je meteen loslaat = trick.
+// Zo kan je altijd sturen én tricks doen. Sturen volgt de vinger t.o.v. waar je begon, met een kleine dode zone.
+function g3Move(e){const p=G3PT[e.pointerId];if(!p||!p.first||p.fl)return;const dx=e.clientX-p.x0,dy=e.clientY-p.y0,ds=Math.hypot(dx,dy);
+  p.lx=e.clientX;p.ly=e.clientY;
+  if(ds>10){p.mv=true;if(G3.manK&&!G3.man)G3.manK=0;}
+  const ramp=G3.board?Math.min(1,(performance.now()-p.t0)/200):1;          // snelle veeg (trick) stuurt bijna niet mee
+  const sx=Math.abs(dx)<8?0:dx-Math.sign(dx)*8;G3.tSteer=Math.max(-1,Math.min(1,sx/(G3.board?60:70)))*ramp;}
+function g3Up(e){const p=G3PT[e.pointerId];if(!p)return;delete G3PT[e.pointerId];if(!p.first)return;clearTimeout(p.hold);G3.tSteer=0;const wasM=G3.manK;G3.manK=0;
+  const el=performance.now()-p.t0,dx=(p.lx??e.clientX)-p.x0,dy=(p.ly??e.clientY)-p.y0,ds=Math.hypot(dx,dy);
+  if(G3.board&&!wasM&&el<300&&ds>34){g3Trick(g3Dir(dx,dy));return;}      // snelle veeg = trick in die richting
+  if(!p.mv&&!wasM&&el<300)g3Act();}
 // pc: pijltjes = tricks (twee tegelijk = schuine richting), A D = sturen
-const G3KB={d:new Set(),t:0};
-function g3KeyDir(k){G3KB.d.add(k);clearTimeout(G3KB.t);G3KB.t=setTimeout(()=>{const d=G3KB.d;G3KB.d=new Set();const v=(d.has('U')?'U':d.has('D')?'D':'')+(d.has('L')?'L':d.has('R')?'R':'');if(v)g3Trick(v);},70);}
+const G3KB={d:new Set(),t:0,dn:{},used:{}};
+function g3KeyDir(k){G3KB.d.add(k);clearTimeout(G3KB.t);G3KB.t=setTimeout(()=>{const d=G3KB.d;G3KB.d=new Set();
+  if(!d.has('U')&&!d.has('D'))return;                     // alleen links/rechts: wachten tot je loslaat (kort = trick, lang = sturen)
+  const h=d.has('L')||G3.keyL&&!d.has('R')?'L':d.has('R')||G3.keyR?'R':'';if(h)G3KB.used[h]=1;
+  g3Trick((d.has('U')?'U':'D')+h);},90);}
 window.addEventListener('keydown',e=>{if(!GAME.open)return;const k=e.key;
   if(k==='Escape'||k==='Backspace'&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){e.preventDefault();e.stopPropagation();gameClose();return;}
   const AR={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[k];
-  if(AR&&G3.board&&G3.ph==='run'){e.preventDefault();e.stopPropagation();if(!e.repeat)g3KeyDir(AR);return;}
+  if(AR&&G3.board&&G3.ph==='run'){e.preventDefault();e.stopPropagation();if(e.repeat)return;
+    if(AR==='L'||AR==='R'){G3KB.dn[AR]=performance.now();G3KB.used[AR]=0;if(AR==='L')G3.keyL=1;else G3.keyR=1;}   // meteen sturen
+    g3KeyDir(AR);return;}
   if(k==='ArrowLeft'||k==='a'||k==='A'){G3.keyL=1;e.preventDefault();e.stopPropagation();return;}
   if(k==='ArrowRight'||k==='d'||k==='D'){G3.keyR=1;e.preventDefault();e.stopPropagation();return;}
   if(k==='s'||k==='S'){G3.manK=1;e.preventDefault();e.stopPropagation();return;}
   if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)g3Act();return;}
   if(k==='ArrowDown'){e.preventDefault();e.stopPropagation();}},true);
-window.addEventListener('keyup',e=>{if(!GAME.open)return;const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')G3.keyL=0;if(k==='ArrowRight'||k==='d'||k==='D')G3.keyR=0;if(k==='s'||k==='S')G3.manK=0;},true);
+window.addEventListener('keyup',e=>{if(!GAME.open)return;const k=e.key;
+  const AR={ArrowLeft:'L',ArrowRight:'R'}[k];if(AR&&G3KB.dn[AR]){const held=performance.now()-G3KB.dn[AR];G3KB.dn[AR]=0;
+    if(held<230&&!G3KB.used[AR]&&G3.board&&G3.ph==='run')g3Trick(AR);}          // kort tikken = kickflip/heelflip
+  if(k==='ArrowLeft'||k==='a'||k==='A')G3.keyL=0;if(k==='ArrowRight'||k==='d'||k==='D')G3.keyR=0;if(k==='s'||k==='S')G3.manK=0;},true);
 function g3Obj(n,f,ty,extra){const G=G3;G.objs.push(Object.assign({n,f,ty,e:0,hue:Math.random(),sd:Math.random()*6.28,sz:ty===1?.9+Math.random()*.4:ty===2?.85+Math.random()*.3:ty===8?1+Math.random()*.4:1,used:ty===8?2:0},extra||{}));
   if(G.objs.length>G3N){const i=G.objs.findIndex(o=>o.ty===8&&!o.haz);G.objs.splice(i>=0&&G.objs.length>G3N?i:0,1);}}
 function g3At(D,lat){const G=G3,R=G3R,ax=v3.n(v3.c(G.P,G.F)),a=D/R;let n=v3.r(G.P,ax,a),f=v3.r(G.F,ax,a);n=v3.n(v3.r(n,f,lat/R));f=v3.n(v3.s(f,v3.m(n,v3.d(f,n))));return [n,f,ax];}
@@ -3118,7 +3141,7 @@ function g3Step(dt){const G=G3,R=G3R;G.hit=Math.max(0,G.hit-dt*2.5);G.drop=Math.
   // drop: elke 32 tellen (als het tempo gekend is): kaleidoscoop, sneller, ring van lichtjes
   if(b.known&&b.n%32===0&&b.n!==G.lastDrop&&G.t>8){G.lastDrop=b.n;G.drop=1;g3Pop('DROP',1);for(let i=0;i<5;i++){const [n,f]=g3At(9+i*1.4,Math.sin(i*1.3)*1.6);g3Obj(n,f,6);}}
   if(G.songKey&&AU.key&&AU.key!==G.songKey){g3End();return;}{const el=AU.el;if(el&&el.duration&&el.currentTime>el.duration-.35&&AU.key===G.songKey){g3End();return;}}
-  G.t+=dt;G.inv=Math.max(0,G.inv-dt);G.sp=Math.min(15,7.5+G.t*.07);const sp=G.sp*(G.board?1.2:1)*(1+G.drop*.35);
+  G.t+=dt;G.inv=Math.max(0,G.inv-dt);G.sp=Math.min(15,7.5+G.t*.07);const bk=Math.max(.85,Math.min(1.25,(b.known?b.bpm:124)/124)),sp=G.sp*bk*(G.board?1.2:1)*(1+G.drop*.35)*(1+.07*Math.exp(-b.ph*6)*(AU.el&&!AU.el.paused?1:0));
   const steer=G.grind?0:Math.max(-1,Math.min(1,G.tSteer+(G.keyR-G.keyL)));G.F=v3.n(v3.r(G.F,G.P,-steer*2.1*dt));
   G.lean+=(steer*(G.board?.32:.18)-G.lean)*Math.min(1,dt*6);G.popT=Math.max(0,G.popT-dt);
   G.gq=Math.max(0,G.gq-dt*3.5);if(Math.random()<dt*.18)G.gq=Math.max(G.gq,.45);   // af en toe een korte glitch
@@ -3166,10 +3189,13 @@ function g3Cam(e){const G=G3,R=G3R,P=G.P,Fs=G.Fs,h=G.h;
   const cf=v3.n(v3.s(tg,c)),cr=v3.n(v3.c(cf,P)),cu=v3.c(cr,cf);return {c,cf,cr,cu};}
 function g3Draw(now,camE,W,CA,K){const gl=G3.gl,G=G3,u=G3.u,c=$('g3c');if(!gl)return;g3Size();gl.viewport(0,0,c.width,c.height);
   G.Fs=v3.n(v3.l(G.Fs,G.F,Math.min(1,(G.dtl||.016)*5)));G.Fs=v3.n(v3.s(G.Fs,v3.m(G.P,v3.d(G.Fs,G.P))));
-  const cam=g3Cam(camE),b=gBeat(),T=now/1000;
+  const cam=g3Cam(camE),b=gBeat(),T=now/1000,mu=gMusic(b);
+  {const a=.035*Math.sin(mu[0]*Math.PI*2)*mu[1],ca=Math.cos(a),sa=Math.sin(a),cr=cam.cr,cu=cam.cu;   // camera wiegt mee per maat
+    cam.cr=[cr[0]*ca+cu[0]*sa,cr[1]*ca+cu[1]*sa,cr[2]*ca+cu[2]*sa];cam.cu=[cu[0]*ca-cr[0]*sa,cu[1]*ca-cr[1]*sa,cu[2]*ca-cr[2]*sa];}
+  gl.uniform4f(u.uMu,mu[0],mu[1],mu[2],mu[3]);
   if(G3.fresh){K=1;G3.fresh=0;}gl.blendColor(0,0,0,K);
   gl.uniform2f(u.uR,c.width,c.height);gl.uniform1f(u.uT,T%1000);gl.uniform1f(u.uB,Math.exp(-b.ph*5));gl.uniform1f(u.uBp,b.ph);gl.uniform1f(u.uHit,G.hit||0);
-  gl.uniform1f(u.uHue,(T*.02+(G.dist||0)*.004+(G.trip>0?T*.15:0))%1);gl.uniform1f(u.uFo,c.width<c.height?1.05:1.4);
+  gl.uniform1f(u.uHue,(T*.02+(G.dist||0)*.004+(G.trip>0?T*.15:0))%1);gl.uniform1f(u.uFo,(c.width<c.height?1.05:1.4)*(1+.045*mu[3]));
   gl.uniform1f(u.uW,W);gl.uniform1f(u.uCA,CA);gl.uniform1f(u.uDr,G.drop||0);gl.uniform1f(u.uTr,G.trip>0?Math.min(1,G.trip):0);gl.uniform1f(u.uHb,G.hb||0);gl.uniform1f(u.uGl,Math.min(1,G.gq||0));
   gl.uniform3fv(u.uC,cam.c);gl.uniform3fv(u.uCr,cam.cr);gl.uniform3fv(u.uCu,cam.cu);gl.uniform3fv(u.uCf,cam.cf);
   gl.uniform3fv(u.uP,v3.m(G.P,G3R+G.h));gl.uniform3fv(u.uPu,G.P);gl.uniform3fv(u.uPf,G.F);
