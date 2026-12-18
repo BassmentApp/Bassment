@@ -37,8 +37,12 @@ function mixAbort(){const s=MX.s;MX.s=null;AU.mixIn=null;if(!s||!s.el)return;con
 window.mixAdopted=r=>{const s=MX.s;if(s&&s.r===r){s.done=1;MX.s=null;}};
 // plan het volgende: alleen als de app het volgende nummer al gekozen heeft (NX) en het ook echt dat nummer zal nemen
 function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duration)||e.paused||!cur||cur.key!==o.key)return null;
- if(AU.fwd&&AU.fwd.length)return null;if(DIG.left>0&&e.currentTime>=30)return null;if(AU.hold||AU.cm)return null;
- const n=NX;if(!n||n.from!==o.key||!n.r||!hasStream(n.r)||n.r.key===o.key)return null;const i=n.r;
+ if(AU.fwd&&AU.fwd.length)return null;if(AU.hold||AU.cm)return null;
+ let n=NX;
+ // nog geen volgend nummer gekozen (of graven na bewaren): het mixen kiest het nu zelf, langs dezelfde weg als de app
+ if((!n||n.from!==o.key||!n.r||!hasStream(n.r))&&MX.pk!==o.key){MX.pk=o.key;const pl=pool().filter(r=>hasStream(r)&&r.key!==o.key);
+   const x=mlNext(pl)||digNext(pl)||recNext(pl,o)||choose(pl,true,o);if(x&&x.key!==o.key){NX=n={r:x,from:o.key};dlog('mix kiest zelf: '+tname(x));}}
+ if(!n||n.from!==o.key||!n.r||!hasStream(n.r)||n.r.key===o.key)return null;const i=n.r;
  const D=e.duration,t=e.currentTime,ro=e.playbackRate||1;
  if(okBpm(o)&&okBpm(i)&&o.beat0>=0){                  // op de tel
    const L=beatT(AU.rate||ro),b0=+o.beat0||0;let tb;
