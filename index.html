@@ -1870,6 +1870,7 @@ function match(r){
 }
 const lockOk=r=>r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(AU.lock/c-1)<=.16);   // haalbaar met het BPM-slot
 const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r)&&!recBlocked(r));
+  if(window.mixOk&&window.MX&&MX.on)return P.filter(mixOk);   // automatisch mixen aan: alleen nummers die mixbaar zijn
   if(AU.lock){const q=P.filter(lockOk);if(q.length)return q;}return P;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const G3TOUCHV=matchMedia('(pointer:coarse)').matches;
@@ -3371,4 +3372,4 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=113';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+if(TEST){const s=document.createElement('script');s.src='test.js?v=114';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
