@@ -62,6 +62,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .tabs button b{display:none}
 .g3{position:fixed;left:0;top:0;width:calc(100*var(--VW,1vw) / var(--z,1));height:calc(100*var(--VHd,1dvh) / var(--z,1));z-index:70;display:none;touch-action:none;user-select:none;-webkit-user-select:none}.g3.open{display:block}
 .g3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+html.gopen,html.gopen body{background:#000!important}body.gopen *{visibility:hidden}body.gopen #vw,body.gopen #vw *,body.gopen #g3,body.gopen #g3 *,body.gopen #toast,body.gopen #toast *{visibility:visible}body.gopen #vw{background:#000!important}body.gopen #vw .cvf,body.gopen #vw .cvbg,body.gopen #vw .vftl,body.gopen #vw .vfx{visibility:hidden}
 .g3hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease;text-shadow:0 0 6px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.6)}.g3hud.on{opacity:1}
 .g3sc{position:absolute;left:0;right:0;top:calc(60px + var(--SAT,env(safe-area-inset-top)));display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(255,255,255,.78);font-family:var(--mono);text-shadow:0 0 12px rgba(0,0,0,.8)}
 .g3sc b{font-size:1.5rem;line-height:1;font-weight:400;letter-spacing:.12em}.g3sc span{font-size:.7rem;letter-spacing:.3em}.g3bar{display:block;width:120px;height:2px;background:rgba(255,255,255,.18);margin-top:6px}.g3bar i{display:block;height:100%;width:0;background:rgba(255,255,255,.7)}#g3k{color:var(--acc);opacity:.85}
@@ -1400,7 +1401,7 @@ function startViz(cv,key){
   };
   const loop=now=>{fillPerf(inst,(now-(inst.lastL||now))/1000);inst.lastL=now;
     if(VZ.inst!==inst||!cv.isConnected){inst.run=false;return;}
-    if(GAME.on&&matchMedia('(pointer:coarse)').matches&&(inst.gf=(inst.gf||0)+1)%2){requestAnimationFrame(loop);return;}   // onder de game: gsm tekent de visuals om het andere beeld
+    if(GAME.on&&G3TOUCHV&&(inst.gf=(inst.gf||0)+1)%3){requestAnimationFrame(loop);return;}   // onder de game: gsm tekent de visuals om het andere beeld
     draw(now);
     const idle=(VZ.paused||VZ.amt<=0)&&now>inst.until;
     if(idle||calm&&now>inst.until){inst.run=false;return;}
@@ -1857,6 +1858,7 @@ const lockOk=r=>r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(AU.lock/c-1)<=
 const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r)&&!recBlocked(r));
   if(AU.lock){const q=P.filter(lockOk);if(q.length)return q;}return P;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const G3TOUCHV=matchMedia('(pointer:coarse)').matches;
 let WAIT=0;                       // aantal nummers dat bij deze filters nog op een afspeellink wacht
 const GENERIC=new Set(['electronic','electronica','experimental','dance','instrumental','alternative','beats','underground','club','music']);
 function choose(p,mustPlay,like){
@@ -3033,7 +3035,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
   float gt=floor(uT*16.),gy=floor(gl_FragCoord.y/uR.y*26.),gg=uGl*step(.74,hsh(vec2(gy,gt)));uv.x+=gg*(hsh(vec2(gy+3.,gt))-.5)*.1;
   vec3 ro=uC,rd=normalize(uv.x*uCr+uv.y*uCu+uFo*uCf);
   float t=.05;vec2 h=vec2(0.);vec3 gc=vec3(0.);float pg=0.;
-  for(int i=0;i<${matchMedia('(pointer:coarse)').matches?62:88};i++){vec3 p=ro+rd*t;h=map(p);
+  for(int i=0;i<${matchMedia('(pointer:coarse)').matches?52:88};i++){vec3 p=ro+rd*t;h=map(p);
     if(gOD<1.5)gc+=pal(gOH+uT*.2)*exp(-max(gOD,0.)*5.)*.02;
     pg+=exp(-max(gPD,0.)*10.)*.035;                       // wazige gloed rond het wezentje
     if(h.x<.002*t||t>62.)break;t+=h.x*.94;}
@@ -3103,7 +3105,7 @@ function g3Gl(){if(G3.gl)return G3.gl;const c=$('g3c'),gl=c.getContext('webgl',{
   G3.gl=gl;G3.sc=G3.sc||1;return gl;}
 const G3TOUCH=()=>matchMedia('(pointer:coarse)').matches;
 function g3Size(){const c=$('g3c');if(!c)return;const w=c.clientWidth,h=c.clientHeight,dp=Math.min(2,devicePixelRatio||1);
-  const bud=(G3TOUCH()?300000:950000)*G3.sc;let k=Math.min(dp,Math.sqrt(bud/Math.max(1,w*h)));k=Math.max(.3,k);
+  const bud=(G3TOUCH()?250000:950000)*G3.sc;let k=Math.min(dp,Math.sqrt(bud/Math.max(1,w*h)));k=Math.max(.3,k);
   const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));if(Math.abs(c.width-W)>W*.06||Math.abs(c.height-H)>H*.06||c.width<4){c.width=W;c.height=H;G3.fresh=1;}}
 addEventListener('resize',()=>{if(GAME.open)g3Size();});
 function g3Reset(keepPos){const P=keepPos&&G3.P?G3.P:[0,1,0],F=keepPos&&G3.F?G3.F:[0,0,1];Object.assign(G3,{P,F,Fs:F.slice(),h:0,vh:0,air:false,dj:true,board:false,trick:null,done:[],combo:1,score:0,hearts:3,inv:0,hit:0,
@@ -3314,12 +3316,15 @@ function g3Loop(now){if(!GAME.open)return;const G=G3,rdt=Math.min(.25,(now-(G.la
     if(a>.024&&G3.sc>.3){G3.sc*=a>.04?.7:.85;}else if(a<.0175&&G3.sc<1.5){G3.sc*=1.08;}}}
   if((G.hf=(G.hf||0)+1)%10===0&&G.mode==='play')g3Hud();
   requestAnimationFrame(g3Loop);}
+// tijdens de game: alleen beeld + game zichtbaar, de rest van de app weg (zwart erachter), pas als het vak helemaal open is
+let gHT=0;function gHide(on,ms){clearTimeout(gHT);const f=()=>{document.documentElement.classList.toggle('gopen',on);document.body.classList.toggle('gopen',on);};
+  if(on)gHT=setTimeout(()=>{if(GAME.open&&G3.mode!=='out')f();},ms||0);else f();}
 function gameOpen(){if(GAME.open)return;GAME.open=true;$('tX')&&$('tX').setAttribute('aria-pressed','true');
   const go2=()=>{const o=g3El();if(!g3Gl()){GAME.open=false;toast(tx('Deze game werkt niet op dit toestel (geen WebGL).'));$('tX')&&$('tX').setAttribute('aria-pressed','false');return;}
     G3.prevAmt=VZ.amtT??VZ.amt;
     const fromC=(VZ.amt||0)<60,dl=fromC?2.2:0;
     if((VZ.amt||0)<99.5)VZ.glE={t0:performance.now(),a:VZ.amt||0,d:fromC?3.6:2};   // cover vloeit traag en gelijkmatig over in de visuals
-    vGrow(true,fromC?2.6:1.8);
+    vGrow(true,fromC?2.6:1.8);gHide(true,(fromC?2.6:1.8)*1000+120);
     {const a=$('vA');if(a&&+a.value<100){a.value=100;a.dispatchEvent(new Event('input'));}}
     G3.objs=[];G3.P=null;g3Reset();G3.ph='intro';G3.mode='in';G3.mt=0;G3.m0=performance.now()+dl*1000;G3.last=0;
     // vaste camera vlak achter het wezentje: het stapt groot en wazig in beeld en loopt de visuals in
@@ -3327,10 +3332,10 @@ function gameOpen(){if(GAME.open)return;GAME.open=true;$('tX')&&$('tX').setAttri
     const gl=G3.gl;gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
     $('g3hud').classList.remove('on');g3Over(false);o.classList.add('open');g3Size();requestAnimationFrame(g3Loop);};
   if(tab!=='d'){go('d');requestAnimationFrame(()=>requestAnimationFrame(go2));}else go2();}
-function gameClose(now){if(!GAME.open||G3.mode==='out')return;GAME.on=false;if(VZ.inst&&VZ.inst.kick)VZ.inst.kick();
+function gameClose(now){if(!GAME.open||G3.mode==='out')return;GAME.on=false;gHide(false);if(VZ.inst&&VZ.inst.kick)VZ.inst.kick();
   $('g3hud').classList.remove('on');g3Over(false);Object.keys(G3PT).forEach(k=>delete G3PT[k]);G3.tSteer=0;G3.keyL=G3.keyR=0;
   if(now){g3Finish();return;}G3.mode='out';G3.mt=0;G3.m0=0;}
-function g3Finish(){GAME.open=false;GAME.on=false;const o=$('g3');if(o)o.classList.remove('open');$('tX')&&$('tX').setAttribute('aria-pressed','false');
+function g3Finish(){GAME.open=false;GAME.on=false;gHide(false);const o=$('g3');if(o)o.classList.remove('open');$('tX')&&$('tX').setAttribute('aria-pressed','false');
   if(G3.gl){G3.gl.clearColor(0,0,0,0);G3.gl.clear(G3.gl.COLOR_BUFFER_BIT);}
   if(VZ.inst&&VZ.inst.kick)VZ.inst.kick();
   VZ.glE=null;VZ.amtT=100;VZ.amt=100;{const a=$('vA');if(a&&+a.value!==100){a.value=100;a.dispatchEvent(new Event('input'));}}   // blijft helemaal trippy: geen hoes die erdoor glitcht
