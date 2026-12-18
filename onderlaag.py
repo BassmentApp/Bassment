@@ -64,8 +64,10 @@ IA_QUERY = ('collection:netlabels AND mediatype:audio AND subject:(breakbeat OR 
 AUDIUS_FALLBACK = 'https://discoveryprovider.audius.co'
 # Alleen club en trippy: releases met een van deze genres worden niet bewaard en niet gevolgd.
 # Zelfde lijst als OFFG/OKG in index.html. Eerst de uitzonderingen (OK_GENRE) uit de tag halen, dan testen.
-OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul")
-OK_GENRE = re.compile(r"cyberpunk|dreampunk|solarpunk|steampunk|vaporpunk|planet rock|breakgaze|abstract hip.?hop|instrumental hip.?hop")
+OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul|anime|vocaloid|\bidol\b|kawaii|nightcore|\bj.?core\b|lolicore|cutecore|^cute|uwu|denpa|otaku|weeb|vtuber|touhou|hentai|\bmoe\b|nichijou|dariacore|baconcore|shitcore|nerdcore|furry|cartoon|children|\bkids?\b|nursery|\bmemes?\b|parody|comedy|humou?r|funny|novelty|christmas|xmas|eurobeat|para ?para|video ?game|game music|game ost|chiptunes?|\b8.?bit|bitpop|happy hardcore|slowed|sped up")
+OK_GENRE = re.compile(r"cyberpunk|dreampunk|solarpunk|steampunk|vaporpunk|planet rock|breakgaze|abstract hip.?hop|instrumental hip.?hop|false idol|cola idol")
+# Anime, kinder-, kerst- en grapmuziek (cringe): ook op titel/artiest
+CRINGE_T = re.compile(r"anime|nightcore|kawaii|\buwu\b|hentai|vocaloid|hatsune|\bmiku\b|waifu|senpai|\bweeb|otaku|for kids|nursery|children'?s song|parody|funny moments|christmas|xmas|jingle bell|silent night|santa claus|cute girls|\bnyan|pokemon|chiptune|\b8.?bit\b", re.I)
 CLUB = re.compile(r"electr|idm|techno|house|break|jungle|drum.?(and|n|&).?bass|dnb|\bdub|downtempo|ambient|glitch|trip.?hop|"
                   r"synth|acid|\bbass|garage|footwork|trance|leftfield|minimal|rave|\bclub|dance|\bedm|darkwave|vaporwave|"
                   r"chiptune|\bebm|industrial|modular|sound design|abstract|lo-?fi beats|electronica|grime|dubstep|uk bass|"
@@ -93,6 +95,8 @@ MIX_TAGS = {'dj mix', 'djmix', 'cdjmix', 'mix', 'mixtape', 'mix tape', 'dj set',
 
 def is_mix(title, tags=()):
     t = str(title or '').lower()
+    if CRINGE_T.search(t):
+        return True
     if MIX_TITLE.search(t) or any(str(x).lower().strip() in MIX_TAGS for x in tags):
         return True
     for m in re.finditer(r"([a-z0-9']+)?[\s\-(\[.#]*\bmix\b", t):
@@ -129,7 +133,7 @@ def is_long(r):
 def not_club(r):
     """Bandcamp-release die niet bij club of trippy hoort: een uitgesloten genre, of tags zonder enig elektronisch genre."""
     tags = r.get('tags') or []
-    return off_genre(tags) or (bool(tags) and not dance(tags)) or is_mix(r.get('title'), tags)
+    return off_genre(tags) or (bool(tags) and not dance(tags)) or is_mix(r.get('title'), tags) or bool(CRINGE_T.search(str(r.get('artist') or '')))
 
 
 def mark_bad(label_url, n=1):
@@ -155,9 +159,9 @@ def purge_off_genre():
     bekijkt ze later volledig en ruimt ze dan op als het geen dansmuziek is."""
     n, bad = 0, {}
     run("DELETE FROM queue WHERE kind='mx'")
-    for x in q("SELECT key, title, tags, label_url, COALESCE(source,'bandcamp') source FROM releases"):
+    for x in q("SELECT key, title, artist, tags, label_url, COALESCE(source,'bandcamp') source FROM releases"):
         tags = json.loads(x['tags'] or '[]')
-        if x['source'] == 'mixcloud' or is_mix(x['title'], tags):      # alleen echte nummers, geen DJ-mixen
+        if x['source'] == 'mixcloud' or is_mix(x['title'], tags) or CRINGE_T.search(str(x['artist'] or '')):      # alleen echte nummers, geen DJ-mixen
             n += run('DELETE FROM releases WHERE key=?', (x['key'],))
             continue
         if x['source'] == 'audius':
