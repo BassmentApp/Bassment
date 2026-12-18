@@ -165,3 +165,22 @@ window.mixFx=fx;window.mixChain=chain;window.mixG=()=>MX.g;
 mixRun();
 // het nummer eindigt voor de wissel (bv. scheef gemeten): de app neemt het mengelement over als het al speelt
 })();
+
+/* Lang duwen op 'volgende' (CarPlay, vergrendelscherm, beginscherm, oortjes): een web-app krijgt daar geen eigen melding van.
+   De iPhone spoelt dan zelf vooruit: sneller afspelen of telkens een stapje vooruit. De app herkent dat en maakt er één sprong
+   van 30 s van (elke 2 s dat je blijft duwen nog eens 30 s). ONGETEST op echte iPhone/CarPlay: zie het logboek ('lang duwen'). */
+(()=>{const H={t:0,lt:0,lp:0};
+const jump=(el,from,why)=>{const now=performance.now();if(now-H.t<2000)return;H.t=now;
+  const d=isFinite(el.duration)?el.duration:1e9,to=Math.min(from+30,d-3);if(!(to>from))return;
+  AU.seekT=now;AU.tp=now;try{el.currentTime=to;}catch(e){}dlog('lang duwen: 30 s verder ('+why+')');try{msState();}catch(e){}};
+[AU.a,AU.b,AU.c,AU.d,AU.e].forEach(el=>{
+  el.addEventListener('timeupdate',()=>{if(el===AU.el&&!el.seeking){H.lt=el.currentTime;H.lp=performance.now();}});
+  // de iPhone speelt sneller af zolang je duwt: terug naar het gewone tempo en één sprong
+  el.addEventListener('ratechange',()=>{if(el!==AU.el||AU.gl)return;const now=performance.now();if(now-(AU.rateT||0)<2500)return;
+    const r=el.playbackRate,base=AU.rate||1;if(Math.abs(r-base)<.3)return;try{el.playbackRate=base;}catch(e){}
+    if(r>base)jump(el,el.currentTime,'snel vooruit');});
+  // of de iPhone springt telkens een stukje vooruit (alleen als de app niet open is: in de app spoel je zelf)
+  el.addEventListener('seeking',()=>{if(el!==AU.el||!document.hidden)return;const now=performance.now();
+    if(now-(AU.seekT||0)<1500||now-(AU.tp||0)<1500||now-H.t<2000)return;
+    const d=el.currentTime-H.lt;if(d>.5&&d<15&&now-H.lp<3000)jump(el,H.lt,'stapjes vooruit');});
+});})();
