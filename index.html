@@ -2178,7 +2178,7 @@ function nxPlan(){clearTimeout(nxT);NX=null;nxT=setTimeout(()=>{if(!cur||AU.fwd.
   const x=mlNext(p)||digNext(p)||recNext(p)||choose(p,true);if(!x||x.key===from)return;NX={r:x,from};
   if(x.cover){cvPre(x.cover);const i=new Image();i.src=x.cover;}},2500);}
 function nxTake(){const n=NX;NX=null;clearTimeout(nxT);if(!n||!cur||n.from!==cur.key||AU.fwd.length)return null;
-  if(DIG.left>0&&AU.el&&AU.key===cur.key&&AU.el.currentTime>=30)return null;   // lang beluisterd tijdens graven: opnieuw kiezen vanaf dit nummer
+  if(DIG.left>0&&AU.el&&AU.key===cur.key&&AU.el.currentTime>=30&&!(AU.mixIn&&AU.mixIn.key===n.r.key))return null;   // (behalve als automatisch mixen het al laat spelen) lang beluisterd tijdens graven: opnieuw kiezen vanaf dit nummer
   const r=n.r;return visible(r)&&match(r)&&hasStream(r)&&!recBlocked(r)&&r.key!==AU.key?r:null;}
 function setFilter(f){
   filter=f;showSeen=false;tab='d';
@@ -3366,4 +3366,4 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=109';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+if(TEST){const s=document.createElement('script');s.src='test.js?v=111';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
