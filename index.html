@@ -2242,7 +2242,7 @@ function endGo(){endStop();fltClear();AU.want=true;AU.fwd=[];NX=null;toast(tx('E
 function discover(v){
   const bar=fBar(),wire=fWire;
   const ai=filter&&filter.k==='a'&&MODE==='api'?'<div class="ai" id="ai"></div>':'';
-  if(!cur&&endSeries()){const n=Math.max(0,Math.ceil((ENDS.t-Date.now())/1000));
+  if(!cur&&endSeries()){if(!ENDS)return;const n=Math.max(0,Math.ceil((ENDS.t-Date.now())/1000));
     v.innerHTML=`${bar}${ai}<div class="empty"><b class="endh">${tx('Einde reeks')}</b><br>${tx('Geen nummers meer met deze filters. Over {0} s gaan de filters weg en speelt er weer willekeurige muziek.',`<span id="endS">${n}</span>`)}<br><br><button class="chip" id="endN">${tx('Nu verder')}</button></div>`;
     wire();$('endN').onclick=endGo;return;}
   if(!cur&&WAIT){const fl=!!(filter||GF||priceF||BF||YF);
