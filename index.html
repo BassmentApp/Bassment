@@ -257,7 +257,7 @@ if(TEST)(()=>{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,P
   S.getItem=function(k){if(this!==localStorage)return g.call(this,k);const v=g.call(this,P+k);if(v!==null)return v;return g.call(this,X+k)!==null?null:g.call(this,k);};
   S.setItem=function(k,v){if(this!==localStorage)return s.call(this,k,v);r.call(this,X+k);return s.call(this,P+k,v);};
   S.removeItem=function(k){if(this!==localStorage)return r.call(this,k);r.call(this,P+k);s.call(this,X+k,'1');};})();
-// haakjes voor test.js (doen niets in de gewone versie)
+// haakjes voor meer.js (worden daar ingevuld)
 let mlNext=()=>null,mlCard=()=>{},mlSaved=()=>{},mlSeen=()=>{},FANS=[];
 // Verhuizen naar een nieuw adres: het oude adres stuurt je bewaarde gegevens mee in de link (#mv=...). Hier komen ze binnen.
 (()=>{try{const h=location.hash;if(!h.startsWith('#mv='))return;
@@ -3295,4 +3295,5 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   if(VZ.grow!==1)return;VZ.grow=2;if(vw._g)Object.assign(vw.style,vw._g,{borderWidth:''});
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
-<script>if(TEST){const s=document.createElement('script');s.src='test.js?v=91';document.body.appendChild(s);}</script></body></html>
+<script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
+if(TEST){const s=document.createElement('script');s.src='test.js?v=100';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
