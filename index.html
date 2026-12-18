@@ -1125,8 +1125,8 @@ function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="whit
 function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
-      if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.006;TILT.bb+=(b-TILT.bb)*.006;
-      const cl=v=>Math.max(-1,Math.min(1,v));TILT.x+=(cl((g-TILT.bg)/35)-TILT.x)*.18;TILT.y+=(cl((b-TILT.bb)/35)-TILT.y)*.18;if(VZ.inst)VZ.inst.kick();});
+      if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.004;TILT.bb+=(b-TILT.bb)*.004;
+      const cl=v=>Math.max(-1,Math.min(1,v));TILT.x+=(cl((g-TILT.bg)/20)-TILT.x)*.2;TILT.y+=(cl((b-TILT.bb)/20)-TILT.y)*.2;   // v97: al bij ~20° volle uitslag (was 35°)if(VZ.inst)VZ.inst.kick();});
     addEventListener('devicemotion',e=>{if(!TILT.on)return;const a=e.acceleration||{},ax=a.x||0,ay=a.y||0,az=a.z||0,m=Math.hypot(ax,ay,az),now=performance.now();
       // schudden = minstens 2 harde stoten in tegengestelde richting binnen 0,7 s (een worp alleen is geen schudden)
       if(m>20){const pk=TILT.pk;while(pk.length&&now-pk[0][3]>1000)pk.shift();const l=pk[pk.length-1];   // echt schudden: 3 harde stoten heen-weer-heen binnen 1 s (schuiven telt niet)
@@ -1361,14 +1361,14 @@ function startViz(cv,key){
     inst.tp[2]+=(inst.tpT-inst.tp[2])*Math.min(1,dt*(inst.tpT>inst.tp[2]?6:1.5));   // draaikolk komt en ebt weg
     if(inst.mo[1]&&inst.mo[0]<1&&covOk)inst.mo[0]=Math.min(1,inst.mo[0]+dt/3.5);gl.uniform2f(U('MO'),inst.mo[0],inst.mo[1]&&covOk?1:0);
     // gsm kantelen: het beeld schuift en draait mee; schudden = drop (nieuwe loop)
-    inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*1.8);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*1.8);   // trager volgen = vloeiender
+    inst.tx=(inst.tx||0)+(TILT.x-(inst.tx||0))*Math.min(1,dt*2.6);inst.ty=(inst.ty||0)+(TILT.y-(inst.ty||0))*Math.min(1,dt*2.6);   // trager volgen = vloeiender
     if(TILT.shake&&performance.now()-TILT.shake<300&&performance.now()-(inst.shT||-1e9)>2500){inst.shT=performance.now();drop();}
     // gsm gooien/bewegen: het beeld vliegt in die richting weg (stroom) en verder weg (uitzoomen), daarna zakt het terug
     {const th=TILT.th;if(TILT.on&&th&&!th.used&&performance.now()-th.t>=150){th.used=true;const h=Math.hypot(th.x,th.y),g=Math.min(1,(th.m-2.2)/12)*.85+.15,f=inst.fv;
       if(h>1){f[0]+=th.x/h*g*2.6;f[1]+=th.y/h*g*2.6;const q=Math.hypot(f[0],f[1]);if(q>3){f[0]*=3/q;f[1]*=3/q;}}
       inst.zd=Math.max(-1.1,Math.min(.6,(inst.zd||0)-g*.55*(h/(th.m||1))+th.z/(th.m||1)*g*.7));inst.until=Math.max(inst.until,performance.now()+2500);}
       if(inst.zd){inst.zd*=Math.exp(-dt*.8);if(Math.abs(inst.zd)<.002)inst.zd=0;else inst.until=Math.max(inst.until,performance.now()+300);}}
-    gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.12);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
+    gl.uniform4f(U('S'),inst.S[0],inst.S[1],inst.S[2],inst.S[3]);gl.uniform1f(U('ROT'),inst.rot+inst.tx*.22);gl.uniform3f(U('TP'),inst.tp[0],inst.tp[1],inst.tp[2]);
     gl.uniform4f(U('LY'),inst.ly,VZ.layer,VZ.layer?.75:0,0);
     gl.uniform1f(U('ZT'),inst.zt);gl.uniform3f(U('CM'),covOk&&inst.cm?(t=>t*t*(3-2*t))(Math.max(0,Math.min(1,(99-VZ.amt)/45))):0,inst.cm,inst.cz);
     const o=inst.oj;gl.uniform4f(U('OJ'),o?Math.min(1,o.t*12):0,o?o.t:0,o?o.kind:0,o?o.dir:0);gl.uniform2f(U('GL'),inst.gl,Math.floor(inst.t*20));gl.uniform1f(U('MIX'),inst.mix);gl.uniform2f(U('SC'),inst.sa,inst.sb);gl.uniform4f(U('FX'),inst.fx[0],inst.fx[1],inst.fx[2],inst.fx[3]);
@@ -1376,13 +1376,13 @@ function startViz(cv,key){
       if(Math.hypot(f[0],f[1])>.02){inst.ox-=f[0]*(cv.width/cv.height)*dt*.3/inst.zm;inst.oy-=f[1]*dt*.3/inst.zm;inst.until=Math.max(inst.until,performance.now()+500);}}
     if(Math.abs(inst.av)>.02){inst.rot-=inst.av*.6*dt;inst.until=Math.max(inst.until,performance.now()+500);}   // in een cirkel gewreven = blijft in een cirkel draaien (tot dubbeltik)
     inst.sw*=Math.exp(-dt*2.5);   // wat je met je vingers doet blijft staan (tot dubbeltik)
-    gl.uniform2f(U('OFF'),inst.ox+inst.tx*.25/inst.zm,inst.oy-inst.ty*.25/inst.zm);{const f=inst.fv,v=Math.hypot(f[0],f[1]);inst.ft=(inst.ft||0)+dt*(1+v*2);gl.uniform4f(U('FV'),v>1e-4?f[0]/v:1,v>1e-4?f[1]/v:0,Math.min(.85,v*.4),inst.ft);}gl.uniform1f(U('ZM'),inst.zm*Math.exp(inst.zd||0));gl.uniform1f(U('SW'),inst.sw);
+    gl.uniform2f(U('OFF'),inst.ox+inst.tx*.45/inst.zm,inst.oy-inst.ty*.45/inst.zm);{const f=inst.fv,v=Math.hypot(f[0],f[1]);inst.ft=(inst.ft||0)+dt*(1+v*2);gl.uniform4f(U('FV'),v>1e-4?f[0]/v:1,v>1e-4?f[1]/v:0,Math.min(.85,v*.4),inst.ft);}gl.uniform1f(U('ZM'),inst.zm*Math.exp(inst.zd||0));gl.uniform1f(U('SW'),inst.sw);
     if(post){gl.bindFramebuffer(gl.FRAMEBUFFER,post.fb);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       gl.useProgram(post.pr);const P=post.U,x=inst.px,y=inst.py;
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.scn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.activeTexture(gl.TEXTURE0);
       inst.rp[2]+=dt;
       gl.uniform2f(P.R,cv.width,cv.height);gl.uniform1f(P.T,inst.t);gl.uniform1f(P.B,VZ.paused?0:VZ.Bs);
-      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.6?.4:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.012,x[2]+inst.tx*.025-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,(inst.pz||0)*rf);
+      const rf=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform4f(P.PX,rf*(x[0]||(Math.abs(inst.tx)+Math.abs(inst.ty)>.35?.45:Math.abs(inst.av)>.3?Math.min(.75,.35+Math.abs(inst.av)*.12):0)),x[1]+inst.ty*.02,x[2]+inst.tx*.04-inst.av*.6*Math.min(.05,dt)*(Math.abs(inst.av)>.3?1:0),x[3]);gl.uniform4f(P.PY,y[0],y[1],y[2],y[3]);gl.uniform3f(P.RP,inst.rp[0],inst.rp[1],inst.rp[2]);gl.uniform1f(P.PZ,(inst.pz||0)*rf);
 {const f=inst.fv,v=Math.hypot(f[0],f[1]),k=Math.min(4,dt*60),rf2=Math.min(1,(performance.now()-(inst.rsT||-1e9))/700);gl.uniform3f(P.FL,f[0]*k,f[1]*k,Math.min(.9,v*.55)*rf2);}
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.prv);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);
