@@ -163,7 +163,7 @@ main:has(#card) .vwrap{aspect-ratio:auto;flex:1 1 0;min-height:0}
 /* de speler (afspelen en spoelen) mag nooit wegvallen: eerst krimpt het beeld, dan de tekst */
 main:has(#card) .info{padding:8px 12px;flex:0 1 auto;min-height:0;overflow:hidden}main:has(#card) .info h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main:has(#card) .info p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main:has(#card) .tags{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:24px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}main:has(#card) .tags::-webkit-scrollbar{display:none}@media (hover:hover) and (pointer:fine){main:has(#card) .tags{cursor:grab}}main:has(#card) .tags>*{flex:none}main:has(#card) .info p{margin:4px 0 7px}
 main:has(#card) .card iframe{flex:none}main:has(#card) .btns{margin-top:0}
-.note,.empty{color:var(--muted);text-align:center;font-size:.85rem}.empty{padding:40px 10px;line-height:1.6;font-family:var(--mono);font-size:.78rem;text-transform:uppercase}
+.note,.empty{color:var(--muted);text-align:center;font-size:.85rem}.empty{padding:40px 10px;line-height:1.6;font-family:var(--mono);font-size:.78rem;text-transform:uppercase}.endh{display:block;font-family:var(--disp);font-size:1.9rem;color:var(--ink,#000);margin-bottom:10px;letter-spacing:-.01em}#endS{font-weight:700;color:var(--ink,#000)}
 .row{display:flex;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--ink);border-radius:0;padding:7px}
 .row .cv{width:56px;height:56px;border-radius:0;padding:0;border:2px solid var(--ink);position:relative;overflow:hidden;flex:none;background:var(--ink)}
 .row .cv img{width:100%;height:100%;object-fit:cover;display:block}.row .cv i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;font-style:normal;font-size:1.3rem}
@@ -562,6 +562,10 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 '{0} BPM vast: elk volgend nummer speelt op dit tempo':['{0} BPM locked: every next track plays at this tempo','{0} BPM verrouillé : chaque morceau suivant joue à ce tempo','{0} BPM fest: jeder nächste Track läuft in diesem Tempo','{0} BPM fijado: cada pista siguiente suena a este tempo','已锁定 {0} BPM：之后每首歌都按此速度播放'],
 'BPM-slot uit':['BPM lock off','Verrou BPM désactivé','BPM-Sperre aus','Bloqueo de BPM desactivado','BPM 锁定已关闭'],
 'Tempo van dit nummer onbekend: speelt normaal':['Tempo of this track unknown: plays normally','Tempo inconnu : lecture normale','Tempo dieses Tracks unbekannt: läuft normal','Tempo desconocido: suena normal','此曲速度未知：按原速播放'],
+'Einde reeks':['End of series','Fin de la série','Ende der Reihe','Fin de la serie','播放列表结束'],
+'Geen nummers meer met deze filters. Over {0} s gaan de filters weg en speelt er weer willekeurige muziek.':['No more tracks with these filters. In {0} s the filters are cleared and random music plays again.','Plus de morceaux avec ces filtres. Dans {0} s, les filtres disparaissent et de la musique aléatoire reprend.','Keine Titel mehr mit diesen Filtern. In {0} s werden die Filter entfernt und es läuft wieder Zufallsmusik.','No hay más canciones con estos filtros. En {0} s se quitan los filtros y vuelve a sonar música aleatoria.','这些筛选下已没有更多曲目。{0} 秒后将清除筛选并随机播放音乐。'],
+'Nu verder':['Continue now','Continuer maintenant','Jetzt weiter','Seguir ahora','立即继续'],
+'Einde reeks: filters weg, willekeurige muziek':['End of series: filters cleared, random music','Fin de la série : filtres effacés, musique aléatoire','Ende der Reihe: Filter entfernt, Zufallsmusik','Fin de la serie: filtros quitados, música aleatoria','播放列表结束：已清除筛选，随机播放'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -1611,7 +1615,7 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
   if(prev&&listened&&AU.el)digHeard(prev,full?999:AU.el.currentTime);
-  const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||mlNext(ap)||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x)return;
+  const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||mlNext(ap)||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x){if(fltOn()){if(AU.key)markSeen(AU.key);cur=null;if(tab==='d')render();endSeries();}return;}
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
   if(tab==='d')render();else{auLoad(x);npUi();nxPlan();}}
 [AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
@@ -2222,9 +2226,25 @@ function fWire(){$('bf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.t
     $('yf').onchange=e=>{const v=e.target.value;if(v==='eigen'){e.target.value=bk(YF);openYearSheet();}else setYr(v?v.split('-').map(Number):null);};
     $('gf').onchange=e=>{if(e.target.value==='*multi'){e.target.value=GF;return openTagSheet();}if(e.target.value==='*zoek'){e.target.value=GF;return openGenreType();}GF=e.target.value;localStorage.setItem('gf',GF);refilter(true);};
     if($('clr'))$('clr').onclick=()=>{if(filter&&filter.k==='t')return openTagSheet();filter=null;showSeen=false;refilter();};}
+// einde reeks: met filters geen nummers meer = melding, na 30 s filters weg en weer willekeurige muziek
+const fltOn=()=>!!(filter||GF||priceF||BF||YF);
+let ENDS=null;
+function fltClear(){filter=null;GF='';priceF=0;BF=null;YF=null;showSeen=false;['gf','pf','bf','yf'].forEach(k=>localStorage.removeItem(k));}
+function endSeries(){if(!fltOn())return false;if(ENDS)return true;
+  ENDS={t:Date.now()+30000,iv:setInterval(endTick,1000)};dlog('einde reeks');
+  if(document.hidden){endGo();return true;}   // vergrendeld/achtergrond: meteen verder, anders blijft het stil
+  toast(tx('Einde reeks'));return true;}
+function endStop(){if(ENDS){clearInterval(ENDS.iv);ENDS=null;}}
+function endTick(){if(!ENDS)return;if(!fltOn()||cur){endStop();return;}
+  const n=Math.max(0,Math.ceil((ENDS.t-Date.now())/1000)),e=$('endS');if(e)e.textContent=n;if(n<=0)endGo();}
+function endGo(){endStop();fltClear();AU.want=true;AU.fwd=[];NX=null;toast(tx('Einde reeks: filters weg, willekeurige muziek'));
+  next(false,true);if(tab!=='d'&&cur){auLoad(cur);npUi();nxPlan();}}
 function discover(v){
   const bar=fBar(),wire=fWire;
   const ai=filter&&filter.k==='a'&&MODE==='api'?'<div class="ai" id="ai"></div>':'';
+  if(!cur&&endSeries()){const n=Math.max(0,Math.ceil((ENDS.t-Date.now())/1000));
+    v.innerHTML=`${bar}${ai}<div class="empty"><b class="endh">${tx('Einde reeks')}</b><br>${tx('Geen nummers meer met deze filters. Over {0} s gaan de filters weg en speelt er weer willekeurige muziek.',`<span id="endS">${n}</span>`)}<br><br><button class="chip" id="endN">${tx('Nu verder')}</button></div>`;
+    wire();$('endN').onclick=endGo;return;}
   if(!cur&&WAIT){const fl=!!(filter||GF||priceF||BF||YF);
     v.innerHTML=`${bar}${ai}<div class="empty">${tx(fl?'{0} nummers met deze keuze wachten nog op hun muziek.':'{0} nummers wachten nog op hun muziek.',WAIT)}<br>${tx('De zoeker haalt die op de achtergrond op; elke paar uur komen er honderden bij.')}<br><br>${fl?`<button class="chip" id="allf">${tx('Filters wissen')}</button>`:''}</div>`;
     wire();if($('allf'))$('allf').onclick=()=>{filter=null;GF='';priceF=0;BF=null;YF=null;['gf','pf','bf','yf'].forEach(k=>localStorage.removeItem(k));next(false);};return;}
