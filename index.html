@@ -1120,9 +1120,9 @@ const VZ={hyp:false,layer:0,lock:false,amt:0,paused:false,mic:false,bpm:+(localS
 /* gsm kantelen en schudden: het beeld beweegt mee. De iPhone vraagt één keer toestemming (bij een tik op het beeld).
    Kantelen wordt gemeten t.o.v. hoe je de gsm de laatste seconden vasthield (traag meebewegend nulpunt). */
 const THROW=false;   // gooien/schuiven = beeld vliegt weg: UIT (gebruiker: haperde/glitchte)
-const TILT={on:localStorage.getItem('tilt')==='1',x:0,y:0,bg:null,bb:null,shake:0,lis:false,th:null,thT:0,pk:[]};
+const TILT={on:localStorage.getItem('tilt2')==='1',x:0,y:0,bg:null,bb:null,shake:0,lis:false,th:null,thT:0,pk:[]};
 function toast(m){const t=$('toast');if(!t)return;t.innerHTML='<span style="white-space:normal">'+esc(m)+'</span>';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),5000);}
-function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))return;
+function tiltOn(force){if(!TILT.on||window.TV||(TILT.lis||TILT.no)&&!force)return;
   const go=()=>{if(TILT.lis)return;TILT.lis=true;
     addEventListener('deviceorientation',e=>{if(!TILT.on||e.beta==null)return;const g=e.gamma,b=e.beta;
       if(TILT.bg==null){TILT.bg=g;TILT.bb=b;}TILT.bg+=(g-TILT.bg)*.004;TILT.bb+=(b-TILT.bb)*.004;
@@ -1135,7 +1135,9 @@ function tiltOn(force){if(!TILT.on||TILT.lis||window.TV||(TILT.no&&!force))retur
       const th=TILT.th;if(th&&!th.used&&now-th.t<150){if(ax*th.x+ay*th.y+az*th.z>0&&m>th.m){th.x=ax;th.y=ay;th.z=az;th.m=m;}}
       else if(THROW&&m>2.2&&now-TILT.thT>450){TILT.thT=now;TILT.th={x:ax,y:ay,z:az,m,t:now,used:false};if(VZ.inst){VZ.inst.until=Math.max(VZ.inst.until||0,now+600);VZ.inst.kick();}}});};
   const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
-  if(D&&typeof D.requestPermission==='function'){if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
+  if(D&&typeof D.requestPermission==='function'){
+    if(!force){go();return;}   // gewone tik: NOOIT een vraag tonen; alleen luisteren (werkt als de iPhone de toestemming nog kent). De vraag komt alleen bij het aanvinken in Instellingen.
+    if(TILT.ask)return;TILT.ask=true;   // iPhone: alleen binnen een echte tik (touchend/click), één vraag tegelijk
     D.requestPermission().then(st=>{TILT.ask=false;
       if(st==='granted'){go();if(M&&typeof M.requestPermission==='function')M.requestPermission().catch(()=>{});if(!TILT.ok){TILT.ok=1;toast(tx('Kantelen en schudden staan aan'));}}
       else{TILT.no=1;dlog('kantelen: geen toestemming');toast(tx('Geen toestemming voor beweging. Sluit de app helemaal, open ze opnieuw en tik op Toestaan.'));}})
@@ -2459,7 +2461,7 @@ const EARRES=true;   // altijd aan (geen schakelaar meer)
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
 const testBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ts2" style="width:auto;flex:none" ${TEST?'checked':''}> <span><b>${tx('Testversie')}</b><br><small>${tx('Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.')}</small></span></label>`;
 const carBox=()=>testBox()+tiltBox()+tvBox();
-function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
+function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt2',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
