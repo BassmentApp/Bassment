@@ -55,15 +55,16 @@ function fxGraph(){if(MX.g)return MX.g;const c=AU.det;if(!c||!c.createConvolver)
  lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
  cp.connect(mk);mk.connect(lim);lim.connect(c.destination);
  // galm: zelfgemaakte 'zaal' van 2,6 s (ruis die uitdooft, links en rechts verschillend, hoog dooft sneller), zonder bas
- const n=Math.floor(c.sampleRate*2.6),ir=c.createBuffer(2,n,c.sampleRate);
- for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let k=0;k<n;k++){const t=k/c.sampleRate,w=Math.random()*2-1;lp+=(w-lp)*(0.6-0.45*Math.min(1,t/2.6));d[k]=lp*Math.pow(1-t/2.6,2.6)*(t<.02?t/.02:1);}}
+ const IRL=VOLOK?2.6:1.8,n=Math.floor(c.sampleRate*IRL),ir=c.createBuffer(2,n,c.sampleRate);   // iPhone: kortere galm = minder rekenwerk
+ for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let k=0;k<n;k++){const t=k/c.sampleRate,w=Math.random()*2-1;lp+=(w-lp)*(0.6-0.45*Math.min(1,t/IRL));d[k]=lp*Math.pow(1-t/IRL,2.6)*(t<.02?t/.02:1);}}
  const vhp=c.createBiquadFilter(),conv=c.createConvolver(),vout=c.createGain();vhp.type='highpass';vhp.frequency.value=350;conv.buffer=ir;vout.gain.value=.6;
- vhp.connect(conv);conv.connect(vout);vout.connect(cp);
+ conv.connect(vout);vout.connect(cp);   // vhp→conv pas tijdens een mix (rev): de galm rekent anders altijd mee
  // echo op de tel (3/4 tel), elke herhaling dunner en donkerder, zonder bas
  const ehp=c.createBiquadFilter(),dl=c.createDelay(2),fb=c.createGain(),ft=c.createBiquadFilter(),fh=c.createBiquadFilter(),eout=c.createGain();
  ehp.type='highpass';ehp.frequency.value=300;ft.type='lowpass';ft.frequency.value=3500;fh.type='highpass';fh.frequency.value=250;fb.gain.value=.52;eout.gain.value=1;
  ehp.connect(dl);dl.connect(ft);ft.connect(fh);fh.connect(fb);fb.connect(dl);dl.connect(eout);eout.connect(cp);eout.connect(vhp);
- return MX.g={c,vin:vhp,ein:ehp,dl,master:cp};}
+ let ron=false;const rev=on=>{if(on===ron)return;ron=on;try{if(on)vhp.connect(conv);else vhp.disconnect(conv);}catch(e){}};
+ return MX.g={c,vin:vhp,ein:ehp,dl,master:cp,rev};}
 function chain(el){if(el._fx)return el._fx;const g=fxGraph();if(!g)return null;const c=g.c;
  let src;try{src=c.createMediaElementSource(el);}catch(e){dlog('effecten: '+e.message);return null;}
  const f=(t,fr)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=fr;return b;};
@@ -163,7 +164,7 @@ function shadow(){if(VOLOK||!MX.on||document.hidden)return;const e=AU.el,b=AU.b,
  if(!isDeck(e)||!r||e.paused||!AU.want||AU.cm||AU.call||(MX.s&&MX.s.loaded)||now-(MX.hT||0)<8000){if(MX.sh){try{b.pause();}catch(_){}MX.sh=null;}return;}   // tijdens en net na een mix: geen extra speler (minder werk voor de gsm)
  if(!MX.sh||MX.sh.key!==r.key||MX.sh.el!==e){MX.sh={key:r.key,el:e,t:now,sk:0};b.muted=true;
    if(b.src!==r.stream){b.src=r.stream;b.preload='auto';b.load();}b.onerror=null;b.playbackRate=e.playbackRate;b.play().catch(()=>{});return;}
- b.muted=true;
+ b.muted=true;if(b.preservesPitch!==false)try{b.preservesPitch=b.webkitPreservesPitch=b.mozPreservesPitch=false;}catch(_){}   // stil: geen 'master tempo' nodig (minder rekenwerk)
  if(b.paused){if(b.readyState>=2&&now-MX.sh.t>1500){MX.sh.t=now;b.play().catch(()=>{});}return;}
  if(b.readyState<2)return;
  const d=b.currentTime-e.currentTime;
@@ -175,8 +176,8 @@ function toPlain(why){if(VOLOK||!MX.on)return;const e=AU.el,b=AU.b,r=AU.r;
  if(MX.s&&!MX.s.done)mixAbort();if(MX.tail){try{MX.tail.el.pause();}catch(_){}MX.tail=null;}
  AU.tp=performance.now();const t=e.currentTime,sh=MX.sh;MX.sh=null;
  if(sh&&sh.key===r.key&&sh.el===e&&!b.paused&&b.readyState>=2&&Math.abs(b.currentTime-t)<.3){
-   b.playbackRate=e.playbackRate;b.muted=false;AU.el=b;try{e.pause();}catch(_){}dlog(why+': verder op gewone speler (zonder gat)');}
- else{b.muted=false;if(b.src!==r.stream){b.src=r.stream;b.load();}AU.el=b;b.playbackRate=e.playbackRate;
+   try{b.preservesPitch=b.webkitPreservesPitch=b.mozPreservesPitch=true;}catch(_){}b.playbackRate=e.playbackRate;b.muted=false;AU.el=b;try{e.pause();}catch(_){}dlog(why+': verder op gewone speler (zonder gat)');}
+ else{try{b.preservesPitch=b.webkitPreservesPitch=b.mozPreservesPitch=true;}catch(_){}b.muted=false;if(b.src!==r.stream){b.src=r.stream;b.load();}AU.el=b;b.playbackRate=e.playbackRate;
    const go=()=>{try{if(Math.abs(b.currentTime-t)>.3)b.currentTime=t;}catch(_){}};if(b.readyState>=1)go();else b.addEventListener('loadedmetadata',go,{once:true});
    b.play().then(()=>dlog(why+': verder op gewone speler')).catch(err=>dlog('gewone speler: '+(err&&err.name||err)));try{e.pause();}catch(_){}}
  try{auUi();}catch(_){}}
@@ -240,7 +241,7 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
  return null;}
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const lin=(a,b,x)=>a+(b-a)*Math.max(0,Math.min(1,x));
-function tick(){deckGuard();shadow();if(!MX.on){if(MX.s)mixAbort();banner(null);return;}
+function tick(){deckGuard();shadow();if(MX.g)MX.g.rev(!!((MX.s&&MX.s.loaded&&(MX.s.fO||MX.s.fI))||MX.tail||performance.now()-(MX.hT||-1e9)<7000));if(!MX.on){if(MX.s)mixAbort();banner(null);return;}
  const e=AU.el,s=MX.s;banner(s&&!s.done?s:null);
  if(NX&&NX.r&&mixOk(NX.r)&&MX.an[NX.r.key]===undefined&&AU.det)analyze(NX.r);   // drop van het volgende nummer alvast zoeken
  if(AU.r&&mixOk(AU.r)&&MX.an[AU.r.key]===undefined&&AU.det)analyze(AU.r);     // ook het nummer dat nu speelt
