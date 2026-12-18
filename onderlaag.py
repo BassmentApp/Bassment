@@ -64,10 +64,10 @@ IA_QUERY = ('collection:netlabels AND mediatype:audio AND subject:(breakbeat OR 
 AUDIUS_FALLBACK = 'https://discoveryprovider.audius.co'
 # Alleen club en trippy: releases met een van deze genres worden niet bewaard en niet gevolgd.
 # Zelfde lijst als OFFG/OKG in index.html. Eerst de uitzonderingen (OK_GENRE) uit de tag halen, dan testen.
-OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul|anime|vocaloid|\bidol\b|kawaii|nightcore|\bj.?core\b|lolicore|cutecore|^cute|uwu|denpa|otaku|weeb|vtuber|touhou|hentai|\bmoe\b|nichijou|dariacore|baconcore|shitcore|nerdcore|furry|cartoon|children|\bkids?\b|nursery|\bmemes?\b|parody|comedy|humou?r|funny|novelty|christmas|xmas|eurobeat|para ?para|video ?game|game music|game ost|chiptunes?|\b8.?bit|bitpop|happy hardcore|slowed|sped up")
+OFF_GENRE = re.compile(r"metal\b|metalcore|grindcore|\bgrind\b|cybergrind|digigrind|punk|\brock\b|deathrock|grunge|\bemo\b|screamo|post.?hardcore|hardcore punk|thrash|crust|sludge|stoner|^doom$|doom metal|\bfolk\b|americana|country|bluegrass|blues|gospel|christian|worship|\bsurf\b|\bska\b|singer.?songwriter|\bindie\b(?! dance)|indiepop|pop\b|\bpop|gaze\b|hip.?hop|\brap\b|^trap$|horrorcore|boom bap|^jazz$|free jazz|classical|orchestral|baroque|opera\b|a capella|chamber|^new wave$|\bglam\b|adult contemporary|neo soul|anime|vocaloid|\bidol\b|kawaii|nightcore|\bj.?core\b|lolicore|cutecore|^cute|uwu|denpa|otaku|weeb|vtuber|touhou|hentai|\bmoe\b|nichijou|dariacore|baconcore|shitcore|nerdcore|furry|cartoon|children|\bkids?\b|nursery|\bmemes?\b|parody|comedy|humou?r|funny|novelty|christmas|xmas|eurobeat|para ?para|happy hardcore|slowed|sped up")
 OK_GENRE = re.compile(r"cyberpunk|dreampunk|solarpunk|steampunk|vaporpunk|planet rock|breakgaze|abstract hip.?hop|instrumental hip.?hop|false idol|cola idol")
 # Anime, kinder-, kerst- en grapmuziek (cringe): ook op titel/artiest
-CRINGE_T = re.compile(r"anime|nightcore|kawaii|\buwu\b|hentai|vocaloid|hatsune|\bmiku\b|waifu|senpai|\bweeb|otaku|for kids|nursery|children'?s song|parody|funny moments|christmas|xmas|jingle bell|silent night|santa claus|cute girls|\bnyan|pokemon|chiptune|\b8.?bit\b", re.I)
+CRINGE_T = re.compile(r"anime|nightcore|kawaii|\buwu\b|hentai|vocaloid|hatsune|\bmiku\b|waifu|senpai|\bweeb|otaku|for kids|nursery|children'?s song|parody|funny moments|christmas|xmas|jingle bell|silent night|santa claus|cute girls|\bnyan", re.I)
 CLUB = re.compile(r"electr|idm|techno|house|break|jungle|drum.?(and|n|&).?bass|dnb|\bdub|downtempo|ambient|glitch|trip.?hop|"
                   r"synth|acid|\bbass|garage|footwork|trance|leftfield|minimal|rave|\bclub|dance|\bedm|darkwave|vaporwave|"
                   r"chiptune|\bebm|industrial|modular|sound design|abstract|lo-?fi beats|electronica|grime|dubstep|uk bass|"
@@ -95,7 +95,7 @@ MIX_TAGS = {'dj mix', 'djmix', 'cdjmix', 'mix', 'mixtape', 'mix tape', 'dj set',
 
 def is_mix(title, tags=()):
     t = str(title or '').lower()
-    if CRINGE_T.search(t):
+    if CRINGE_T.search(t) or game_off(t, tags):
         return True
     if MIX_TITLE.search(t) or any(str(x).lower().strip() in MIX_TAGS for x in tags):
         return True
@@ -109,8 +109,21 @@ def dance(tags):
     return any(DANCE.search(str(t).lower()) for t in tags)
 
 
+# Gamemuziek mag, maar alleen als het echt clubmuziek is (een clubgenre in de tags)
+GAME = re.compile(r"video ?game|game music|game ost|game soundtrack|videogame|chiptunes?|chip ?music|\b8.?bit|9bit|bitpop|micromusic|pokemon|nintendo|sega\b", re.I)
+CLUB = re.compile(r"techno|house|\belectro\b|electro funk|breaks|breakbeat|drum and bass|drum & bass|drum n bass|\bdnb\b|jungle|garage|bass music|uk bass|\bacid\b|footwork|juke|ghetto|\bclub\b|rave|gabber|dubstep|grime|trance|electroclash|bassline|hardcore techno|disco", re.I)
+
+
+def club(tags):
+    return any(CLUB.search(str(t)) for t in tags)
+
+
+def game_off(title, tags):
+    return (any(GAME.search(str(t)) for t in tags) or bool(GAME.search(str(title or '')))) and not club(tags)
+
+
 def off_genre(tags):
-    return any(OFF_GENRE.search(OK_GENRE.sub('', str(t).lower())) for t in tags)
+    return any(OFF_GENRE.search(OK_GENRE.sub('', str(t).lower())) for t in tags) or game_off('', tags)
 
 
 LONG, VERY_LONG = 15 * 60, 30 * 60
