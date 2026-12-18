@@ -62,7 +62,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .tabs button b{display:none}
 .g3{position:fixed;left:0;top:0;width:calc(100*var(--VW,1vw) / var(--z,1));height:calc(100*var(--VHd,1dvh) / var(--z,1));z-index:70;display:none;touch-action:none;user-select:none;-webkit-user-select:none}.g3.open{display:block}
 .g3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.g3hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease}.g3hud.on{opacity:1}
+.g3hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease;text-shadow:0 0 6px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.6)}.g3hud.on{opacity:1}
 .g3sc{position:absolute;left:0;right:0;top:calc(60px + var(--SAT,env(safe-area-inset-top)));display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(255,255,255,.78);font-family:var(--mono);text-shadow:0 0 12px rgba(0,0,0,.8)}
 .g3sc b{font-size:1.5rem;line-height:1;font-weight:400;letter-spacing:.12em}.g3sc span{font-size:.7rem;letter-spacing:.3em}.g3bar{display:block;width:120px;height:2px;background:rgba(255,255,255,.18);margin-top:6px}.g3bar i{display:block;height:100%;width:0;background:rgba(255,255,255,.7)}#g3k{color:var(--acc);opacity:.85}
 .g3pp{position:absolute;left:0;right:0;top:31%;display:flex;flex-direction:column-reverse;align-items:center;gap:4px}
@@ -513,7 +513,7 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'spatie of klik om opnieuw':['space or click to go again','espace ou clic pour rejouer','Leertaste oder Klick für nochmal','espacio o clic para repetir','空格或点击重来'],
 'Volgende':['Next','Suivant','Weiter','Siguiente','下一首'],
 'Testversie':['Test version','Version test','Testversion','Versión de prueba','测试版'],
-'Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.':['Try new features (More like this, digging via supporters, trail). Your real saved tracks and what the app learned stay untouched. Untick = back to the normal version.','Essaie de nouvelles fonctions (Plus comme ça, creuser via les supporters, parcours). Tes vrais morceaux et ce que l’app a appris restent intacts. Décocher = retour à la version normale.','Probiere neue Funktionen (Mehr davon, Graben über Supporter, Spur). Deine echten gespeicherten Titel und was die App gelernt hat bleiben unberührt. Abwählen = zurück zur normalen Version.','Prueba funciones nuevas (Más como este, cavar vía seguidores, rastro). Tus canciones guardadas reales y lo que aprendió la app no se tocan. Desmarcar = volver a la versión normal.','试用新功能（更多类似的、通过支持者深挖、足迹）。你真正保存的曲目和应用学到的内容不会被改动。取消勾选 = 回到普通版。'],
+'Probeer nieuwe functies voordat ze in de gewone versie komen. Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.':['Try new features before they reach the normal version. Your real saved tracks and what the app learned stay untouched. Untick = back to the normal version.','Essayez les nouveautés avant la version normale. Vos morceaux enregistrés et ce que l’app a appris restent intacts. Décocher = retour à la version normale.','Neue Funktionen testen, bevor sie in die normale Version kommen. Deine gespeicherten Titel und was die App gelernt hat bleiben unberührt. Abhaken = zurück zur normalen Version.','Prueba funciones nuevas antes de que lleguen a la versión normal. Tus canciones guardadas y lo que aprendió la app no cambian. Desmarcar = volver a la versión normal.','在正式版之前试用新功能。你保存的曲目和应用学到的内容不会改变。取消勾选 = 返回正式版。'],
 'vasthouden en schuiven = sturen · tik = springen · snelle veeg = trick · stilhouden = manual':['hold and slide = steer · tap = jump · quick flick = trick · hold still = manual','maintenir et glisser = diriger · toucher = sauter · glissement rapide = figure · rester immobile = manual','halten und schieben = lenken · tippen = springen · schnell wischen = Trick · stillhalten = Manual','mantener y deslizar = dirigir · tocar = saltar · deslizar rápido = truco · quieto = manual','按住滑动 = 转向 · 点击 = 跳 · 快速划 = 招式 · 按住不动 = manual'],
 '← → vasthouden = sturen · kort tikken = trick · spatie = springen · ↑ ↓ = tricks · S = manual':['hold ← → = steer · quick tap = trick · space = jump · ↑ ↓ = tricks · S = manual','maintenir ← → = diriger · tap court = figure · espace = sauter · ↑ ↓ = figures · S = manual','← → halten = lenken · kurz tippen = Trick · Leertaste = springen · ↑ ↓ = Tricks · S = Manual','mantener ← → = dirigir · toque corto = truco · espacio = saltar · ↑ ↓ = trucos · S = manual','按住 ← → = 转向 · 轻点 = 招式 · 空格 = 跳 · ↑ ↓ = 招式 · S = manual'],
 'Sluiten':['Close','Fermer','Schließen','Cerrar','关闭'],
@@ -566,6 +566,9 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Geen nummers meer met deze filters. Over {0} s gaan de filters weg en speelt er weer willekeurige muziek.':['No more tracks with these filters. In {0} s the filters are cleared and random music plays again.','Plus de morceaux avec ces filtres. Dans {0} s, les filtres disparaissent et de la musique aléatoire reprend.','Keine Titel mehr mit diesen Filtern. In {0} s werden die Filter entfernt und es läuft wieder Zufallsmusik.','No hay más canciones con estos filtros. En {0} s se quitan los filtros y vuelve a sonar música aleatoria.','这些筛选下已没有更多曲目。{0} 秒后将清除筛选并随机播放音乐。'],
 'Nu verder':['Continue now','Continuer maintenant','Jetzt weiter','Seguir ahora','立即继续'],
 'Einde reeks: filters weg, willekeurige muziek':['End of series: filters cleared, random music','Fin de la série : filtres effacés, musique aléatoire','Ende der Reihe: Filter entfernt, Zufallsmusik','Fin de la serie: filtros quitados, música aleatoria','播放列表结束：已清除筛选，随机播放'],
+'STIJL':['STYLE','STYLE','STIL','ESTILO','风格'],
+'Stijl van de wereld':['World style','Style du monde','Stil der Welt','Estilo del mundo','世界风格'],
+'Nacht':['Night','Nuit','Nacht','Noche','夜晚'],'Chroom':['Chrome','Chrome','Chrom','Cromo','铬'],'Diepzee':['Deep sea','Grands fonds','Tiefsee','Mar profundo','深海'],'Dageraad':['Dawn','Aube','Morgengrauen','Amanecer','黎明'],
 'Filters wissen':['Clear filters','Effacer les filtres','Filter löschen','Quitar filtros','清除所有筛选'],
 'Niets (meer) gevonden voor deze keuze.':['Nothing (more) found for this choice.','Plus rien trouvé pour ce choix.','Nichts (mehr) für diese Auswahl gefunden.','No se encontró nada (más) para esta selección.','此筛选下没有（更多）结果。'],
 'Niets meer in deze selectie.':['Nothing left in this selection.','Plus rien dans cette sélection.','Nichts mehr in dieser Auswahl.','No queda nada en esta selección.','此选择中已没有内容。'],
@@ -2479,7 +2482,7 @@ function saved(v){
 function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}</span><select id="${id}" aria-label="${tx('Munt')}">${opt(CURS.map(c=>[c[0],tx(c[1])]),CUR)}</select></label>`;}
 const EARRES=true;   // altijd aan (geen schakelaar meer)
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
-const testBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ts2" style="width:auto;flex:none" ${TEST?'checked':''}> <span><b>${tx('Testversie')}</b><br><small>${tx('Probeer nieuwe functies (Meer zoals deze, graven via supporters, spoor). Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.')}</small></span></label>`;
+const testBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ts2" style="width:auto;flex:none" ${TEST?'checked':''}> <span><b>${tx('Testversie')}</b><br><small>${tx('Probeer nieuwe functies voordat ze in de gewone versie komen. Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.')}</small></span></label>`;
 const carBox=()=>testBox()+tiltBox()+tvBox();
 function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt2',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
@@ -3074,15 +3077,15 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-uR)/uR.y;
   gl_FragColor=vec4(col*a,a);}`;
 const G3={};
 const G3SN=['Nacht','Synthwave','Chroom','Diepzee','Poster','Dageraad'];
-const G3ST=()=>TEST?(+localStorage.getItem('g3st')||0)%6:0;
+const G3ST=()=>(+localStorage.getItem('g3st')||0)%6;
 function g3El(){let o=$('g3');if(o)return o;o=document.createElement('div');o.id='g3';o.className='g3';
-  o.innerHTML=`<canvas id="g3c"></canvas><div class="g3hud" id="g3hud"><div class="ghud"><div class="gnp" id="gnp"></div><button id="gpp"></button><button id="gnx" aria-label="${tx('Volgende')}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z" fill="currentColor"/></svg></button>${TEST?'<button id="gst" style="font-size:.6rem;letter-spacing:.1em">STIJL</button>':''}<button id="gx" aria-label="${tx('Sluiten')}">✕</button></div>
+  o.innerHTML=`<canvas id="g3c"></canvas><div class="g3hud" id="g3hud"><div class="ghud"><div class="gnp" id="gnp"></div><button id="gpp"></button><button id="gnx" aria-label="${tx('Volgende')}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l9 7-9 7zM16 5h3v14h-3z" fill="currentColor"/></svg></button><button id="gst" style="font-size:.6rem;letter-spacing:.1em" aria-label="${tx('Stijl van de wereld')}">${tx('STIJL')}</button><button id="gx" aria-label="${tx('Sluiten')}">✕</button></div>
   <div class="g3sc"><b id="g3s">0</b><span class="g3bar"><i id="g3bi"></i></span><span id="g3k"></span></div><div class="g3pp" id="g3pp"></div><div class="g3m" id="g3m"></div><div class="g3hint" id="g3hint"></div></div>`;
   document.body.appendChild(o);
   const c=$('g3c');
   c.addEventListener('pointerdown',g3Down);c.addEventListener('pointermove',g3Move);c.addEventListener('pointerup',g3Up);c.addEventListener('pointercancel',g3Up);
   $('gx').onclick=e=>{e.stopPropagation();gameClose();};
-  if($('gst'))$('gst').onclick=e=>{e.stopPropagation();const n=(G3ST()+1)%6;localStorage.setItem('g3st',n);g3Pop(G3SN[n],1);};
+  if($('gst'))$('gst').onclick=e=>{e.stopPropagation();const n=(G3ST()+1)%6;localStorage.setItem('g3st',n);g3Pop(tx(G3SN[n]),1);};
   $('gpp').onclick=e=>{e.stopPropagation();auToggle();setTimeout(()=>g3Hud(true),60);};
   $('gnx').onclick=e=>{e.stopPropagation();autoNext(!!(AU.el&&AU.el.currentTime>=30));setTimeout(()=>g3Hud(true),300);};
   return o;}
