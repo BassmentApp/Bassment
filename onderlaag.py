@@ -47,6 +47,8 @@ MAX_RELEASES = 60000
 # en leest de wensen van de testapp (bewaarde platen, gouden supporters, kleine labels, compilaties).
 # Alles komt in een aparte kopie (data-test.json op de tak test-data); de gewone data.json blijft onaangeroerd.
 TEST = os.environ.get('ONDERLAAG_TEST') == '1'
+# sinds v100 ook in de gewone zoeker (zoeken.yml zet ONDERLAAG_SUP=1): supporters, collecties, wensen
+SUP = TEST or os.environ.get('ONDERLAAG_SUP') == '1'
 RM_DB = 'https://bassment-6a322-default-rtdb.firebaseio.com'
 SUP_SMALL = 30              # testversie: supporters volgen van releases met hoogstens zoveel supporters
 PRICE_RECHECK = 7 * 86400   # prijzen (gratis-acties!) elke week opnieuw controleren
@@ -756,7 +758,7 @@ def save_release(r, added=None):
 
 def save_extra(r):
     """Testversie: supporters en locatie van een release onthouden, en enkele supporters van kleine releases volgen."""
-    if not TEST or not r:
+    if not SUP or not r:
         return
     if r.get('loc'):
         run('INSERT OR REPLACE INTO rloc(key, loc) VALUES(?, ?)', (r['key'], r['loc'][:80]))
@@ -860,7 +862,7 @@ def do_bs(task):
 def read_wishes(now):
     """Testversie: wat de testapp vraagt (via de Firebase-database, als die aan staat): gouden supporters eerst
     volgen, supporters van bewaarde platen volgen, hele catalogus van kleine labels, eigen werk van artiesten."""
-    if not TEST or int(kv_get('wish_t', '0')) > now - 3600:
+    if not SUP or int(kv_get('wish_t', '0')) > now - 3600:
         return None
     kv_set('wish_t', str(now))
     try:
@@ -1165,7 +1167,7 @@ def dig(now):
 # De helft van de beurten gaat naar afspeellinks: zonder werkende link start de muziek niet vanzelf.
 TURNS = [('label',), ('st',), ('release',), ('st',), ('mb', 'au', 'ia'), ('st',), ('release',), ('st',),
          ('label',), ('st',), ('release',), ('st',), ('mb', 'au', 'ia'), ('st',), ('release',), ('st',)]
-if TEST:   # testversie: ook supporters (fan) en eigen werk van artiesten (bs) krijgen vaste beurten
+if SUP:   # supporters (fan) en eigen werk van artiesten (bs) krijgen vaste beurten
     TURNS = TURNS[:2] + [('fan', 'bs'), ('st',)] + TURNS[2:10] + [('fan', 'bs'), ('st',)] + TURNS[10:]
 STREAM_FRESH = 18 * 3600   # Bandcamp-afspeellinks werken ongeveer een dag: na 18 uur vernieuwen
 
@@ -1472,6 +1474,7 @@ def export_json(path):
            'artists': q('SELECT * FROM artist_info'), 'rates': rates(), 'bad_labels': q('SELECT * FROM bad_labels')}
     if TEST:
         out['test'] = 1
+    if SUP:
         out['fans'] = test_extras(rel)
     Path(path).write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
 
