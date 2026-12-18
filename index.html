@@ -1584,7 +1584,7 @@ function auToggle(){const first=!AU.unlocked;auUnlock();if(AU.ctx&&AU.ctx.state!
   if(first&&AU.an&&cur&&hasStream(cur)){AU.want=true;AU.key=null;auLoad(cur);return;}   // eerste tik: opnieuw laden mét echte beat
   AU.errs=[];AU.nx=[];AU.stop='';
   if(!AU.el){if(cur&&hasStream(cur)){AU.want=true;AU.key=null;auLoad(cur);}return;}
-  AU.sys=false;if(AU.el.paused){AU.want=true;AU.el.play().catch(()=>{});}else{AU.want=false;AU.el.pause();}auUi();}
+  AU.sys=false;if(AU.el.paused){AU.force=performance.now();if(AU.hold){AU.hold=0;clearTimeout(AU.holdT);}AU.want=true;AU.el.play().catch(()=>{});}else{AU.want=false;AU.el.pause();}auUi();}
 // eerste tik ergens in de app: geluid vrijgeven en het nummer van de kaart meteen starten
 document.addEventListener('pointerdown',e=>{if(AU.unlocked)return;if(e.target.closest('#pp,#np'))return;
   auUnlock();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});
@@ -1644,24 +1644,29 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
   AU.want=false;AU.sys=performance.now()-(AU.devX||-1e9)>15000;AU.sysT=performance.now();dlog('pauze door de gsm'+(AU.sys?'':' (toestel wisselde, blijft stil)'));}));
 [AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(window.RM&&RM.on){try{el.pause();}catch(e){}return;}if(el===AU.el&&el.src!==SILENT){dlog('speelt');
   // de iPhone zet de muziek na het gesprek zelf terug aan: dan weer 'willen spelen', en onze demping weg (als het gesprek echt voorbij is)
-  if(AU.sys&&!AU.want&&!AU.hold){AU.want=true;AU.sys=false;dlog('iPhone hervat zelf');}
-  if(!asBusy()&&AU.call&&!(AU.det&&AU.det.state==='interrupted')){AU.call=false;AU.callEnd=performance.now();dlog('onderbreking voorbij (iPhone hervat)');}
-  if(AU.cm&&!asBusy()){el.muted=false;AU.cm=false;if(AU.det&&AU.det.state!=='running')AU.det.resume().catch(()=>{});}}}));   // de iPhone hervat pas als het gesprek gedaan is: dan altijd geluid aan
+  const self=AU.sys&&!AU.want&&!AU.hold;
+  if(self){AU.want=true;AU.sys=false;dlog('iPhone hervat zelf');}
+  // hervat de iPhone zelf, dan is de onderbreking voorbij (de iPhone doet dat pas na het gesprek/Siri), ook als de sessie nog 'interrupted' meldt
+  if(AU.call&&(self||!isInt())){AU.call=false;AU.callEnd=performance.now();dlog('onderbreking voorbij (iPhone hervat)');}
+  if(AU.cm&&(self||!isInt()||performance.now()-(AU.force||0)<4000)){el.muted=false;AU.cm=false;if(AU.det&&AU.det.state!=='running')AU.det.resume().catch(()=>{});}}}));   // de iPhone hervat pas als het gesprek gedaan is: dan altijd geluid aan
 // Is er een onderbreking (gesprek, Siri)? De audiosessie (iOS 16.4+) of de stille context AU.det staat dan op 'interrupted'.
 const asBusy=()=>{const as=navigator.audioSession;return !!(as&&as.state==='interrupted');};
 // heeft de gsm een audiosessie (iOS 16.4+), dan geldt ALLEEN die: de stille context staat op iPhone ook zonder gesprek soms stil of 'interrupted' (na de achtergrond), en dan dacht de app ten onrechte dat je belde
 const HAS_AS=()=>!!(navigator.audioSession&&'state' in navigator.audioSession);
-const isInt=()=>HAS_AS()?asBusy():!!(AU.det&&AU.det.state==='interrupted');
-function detCheck(ev){const now=performance.now(),d=AU.det,busy=isInt();
+const detOk=()=>!!(AU.det&&AU.det.state==='running'&&AU.detAdv);   // stille context loopt echt: de iPhone gaf het geluid terug
+const isInt=()=>HAS_AS()?asBusy()&&!detOk():!!(AU.det&&AU.det.state==='interrupted');
+function detCheck(ev){const now=performance.now(),d=AU.det;let busy=isInt();
   if(d){const L=AU.dl;AU.detAdv=!!(L&&d.state==='running'&&d.currentTime-L.ct>0.05&&now-L.t<4000);AU.dl={t:now,ct:d.currentTime};}
   if(ev&&ev.type==='statechange')dlog('verandering: '+(ev.target===d?'context':'sessie'));
+  if(busy&&!AU.call&&now-(AU.force||-1e9)<30000)busy=false;   // je drukte net zelf op play: een (verouderde) 'interrupted' van de sessie telt niet
   if(busy&&!AU.call){AU.call=true;AU.callStart=now;dlog('onderbreking begint');
     // speelt de muziek nog: eerst alleen DEMPEN, niet pauzeren. Pauzeert de iPhone ze zelf (gewoon gesprek), dan zet de iPhone
     // ze na het gesprek ook zelf terug aan (ook als de app in de achtergrond slaapt). Een pauze door de app zou dat verhinderen.
     // Speelt ze na 2 s nog altijd (iPhone pauzeerde niet, bv. zelf bellen), dan pas zelf pauzeren.
     const el=AU.el;if(el&&!el.paused&&AU.want){el.muted=true;AU.cm=true;dlog('onderbreking: gedempt');
       setTimeout(()=>{if(isInt()&&el===AU.el&&!el.paused){AU.tp=performance.now();el.pause();AU.want=false;AU.sys=true;AU.sysT=performance.now();dlog('muziek stilgezet voor de onderbreking');}},2000);}}
-  if(busy)return;              // tijdens beltoon en gesprek nooit zelf iets aanzetten
+  if(busy){if(d&&d.resume&&d.state!=='running'&&now-(AU.callStart||now)>6000&&now-(AU.detRT||0)>2500){AU.detRT=now;d.resume().catch(()=>{});}   // alleen de stille context (geen muziek): lukt het, dan is het gesprek/Siri voorbij
+    return;}              // tijdens beltoon en gesprek nooit zelf muziek aanzetten
   if(AU.cm&&AU.el){AU.el.muted=false;AU.cm=false;}   // eigen demping weg zodra er geen onderbreking meer is
   if(AU.call){AU.call=false;AU.callEnd=now;dlog('onderbreking voorbij');resumeSys(900);return;}
   if(d&&d.state==='suspended'&&d.resume)d.resume().catch(()=>{});}
@@ -1674,12 +1679,16 @@ function resumeSys(ms,n=0){setTimeout(()=>{if(!AU.sys||!AU.el||!AU.el.paused)ret
 // Aan het bellen en je opent de app of drukt op play? Dan mag er niets spelen. Elke play gaat eerst langs deze controle:
 // de stille context AU.det (of de audiosessie) staat tijdens een gesprek op 'interrupted', of zijn klok staat stil.
 // Het nummer start meteen gedempt (zodat de iPhone de tik als toestemming telt); pas als er geen gesprek is, gaat het geluid aan.
-function callProbe(){return new Promise(res=>{if(asBusy())return res(false);if(HAS_AS())return setTimeout(()=>res(!asBusy()),300);const d=AU.det;if(!d)return res(true);
+function callProbe(){return new Promise(res=>{const d=AU.det;
+  if(HAS_AS()){if(!asBusy())return setTimeout(()=>res(!asBusy()||detOk()),300);if(!d)return res(false);
+    const c0=d.currentTime;try{if(d.state!=='running'&&d.resume)d.resume().catch(()=>{});}catch(e){}
+    return setTimeout(()=>res(!asBusy()||(d.state==='running'&&d.currentTime-c0>.1)),450);}   // sessie meldt nog 'interrupted': loopt de stille context weer, dan was die melding verouderd
+  if(!d)return res(true);
   let done=false;const fin=v=>{if(!done){done=true;res(v);}};const c0=d.currentTime;
   let p;try{p=d.state!=='running'&&d.resume?d.resume():null;}catch(e){p=null;}
   Promise.resolve(p).catch(()=>{}).then(()=>setTimeout(()=>fin(d.state!=='interrupted'),320));   // zonder audiosessie: alleen 'interrupted' = gesprek (een stille klok alleen is geen bewijs)
   setTimeout(()=>fin(d.state!=='interrupted'),1600);});}
-const callQuick=()=>HAS_AS()?!asBusy():(!AU.det||(AU.det.state==='running'&&AU.detAdv));
+const callQuick=()=>HAS_AS()?!isInt():(!AU.det||(AU.det.state==='running'&&AU.detAdv));
 function callHold(el){AU.tp=performance.now();try{el.pause();}catch(e){}el.muted=false;AU.want=false;
   if(!AU.hold){AU.hold=performance.now();dlog('play tijdens gesprek: tegengehouden');toast(tx('Je bent aan het bellen. De muziek start vanzelf na het gesprek.'));holdPoll(2000);}
   auUi();msState();}
@@ -1688,6 +1697,7 @@ function holdPoll(ms){clearTimeout(AU.holdT);AU.holdT=setTimeout(()=>{if(!AU.hol
   callProbe().then(ok=>{if(!AU.hold)return;if(!ok){holdPoll(2000);return;}
     AU.hold=0;dlog('gesprek voorbij: muziek start');const el=AU.el;if(!el||el.src===SILENT)return;AU.want=true;AU.sys=false;AU.tp=0;el.play().then(()=>auUi()).catch(()=>{});});},ms);}
 [AU.a,AU.b].forEach(el=>{const op=el.play.bind(el);el.play=function(){
+  if(performance.now()-(AU.force||0)<4000&&el.src!==SILENT){if(AU.cm){el.muted=false;AU.cm=false;}return op();}   // jij drukte zelf op play: altijd spelen
   if(el.muted||el.src===SILENT||callQuick())return op();
   el.muted=true;const pr=op();
   callProbe().then(ok=>{if(ok){el.muted=false;if(AU.hold){AU.hold=0;clearTimeout(AU.holdT);}}else callHold(el);});
@@ -1696,7 +1706,8 @@ function holdPoll(ms){clearTimeout(AU.holdT);AU.holdT=setTimeout(()=>{if(!AU.hol
 // Alleen na een echte onderbreking (gesprek, Siri). Stopte de muziek om een andere reden (CarPlay of oortjes los),
 // dan blijft ze stil tot jij op afspelen tikt.
 // play via vergrendelscherm, CarPlay of oortjes: ook nadat een andere app (Instagram, TikTok...) het geluid overnam
-function remotePlay(){AU.want=true;AU.sys=false;AU.call=false;AU.errs=[];AU.nx=[];AU.stop='';dlog('play via vergrendelscherm/auto/oortjes');
+function remotePlay(){AU.force=performance.now();AU.want=true;AU.sys=false;AU.call=false;AU.errs=[];AU.nx=[];AU.stop='';
+  if(AU.hold){AU.hold=0;clearTimeout(AU.holdT);}if(AU.cm&&AU.el){AU.el.muted=false;AU.cm=false;}dlog('play via vergrendelscherm/auto/oortjes');
   try{const as=navigator.audioSession;if(as)as.type='playback';}catch(e){}
   const d=AU.det;if(d&&d.state!=='running'&&d.resume)d.resume().then(()=>dlog('context terug aan')).catch(e=>dlog('context: '+(e&&e.name||e)));
   const el=AU.el;
@@ -1740,7 +1751,8 @@ function mediaSession(r){if(!('mediaSession' in navigator)||!r)return;
   const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   // afspelen vanuit de auto werkt ook als de app gestopt was (na laadfouten of zonder nummer)
   h('play',()=>{if(!ebTwice())remotePlay();});
-  h('pause',()=>{if(ebTwice())return;AU.want=false;AU.sys=false;if(AU.el)AU.el.pause();msState();});
+  h('pause',()=>{if(AU.cm&&AU.el&&!AU.el.paused){AU.el.muted=false;AU.cm=false;AU.call=false;AU.want=true;AU.force=performance.now();dlog('gedempt na onderbreking: geluid terug');msState();return;}
+    if(ebTwice())return;AU.want=false;AU.sys=false;if(AU.el)AU.el.pause();msState();});
   h('nexttrack',()=>{EB.t=0;AU.errs=[];AU.stop='';autoNext(!!(AU.el&&AU.el.currentTime>=30));});
   // ⏮ één keer = vorig nummer; twee keer snel = bewaren (★) zonder te skippen. De iPhone toont maar 3 knoppen, een eigen sterknop kan niet.
   h('previoustrack',()=>{if(!CARSAVE){prevTrack();return;}const now=Date.now();
