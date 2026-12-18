@@ -1537,7 +1537,7 @@ function volSet(v,keep){VOL=Math.max(0,Math.min(1,v));if(VOL>0)VOL0=VOL;[AU.a,AU
   if(r)r.style.setProperty('--vp',Math.round(VOL*100)+'%');}
 function volWire(){const r=$('pv'),b=$('vm');if(!r)return;r.oninput=()=>volSet(r.value/100);if(b)b.onclick=()=>volSet(VOL>0?0:VOL0);
   r.addEventListener('wheel',e=>{e.preventDefault();volSet(VOL+(e.deltaY<0?.05:-.05));},{passive:false});volSet(VOL,true);}
-const AU={a:new Audio(),b:new Audio(),el:null,key:null,ctx:null,an:null,buf:null,real:false,want:true,unlocked:false,fail:{},nocors:{},hist:[],sys:false,call:false,tp:0};
+const AU={a:new Audio(),b:new Audio(),c:new Audio(),el:null,key:null,ctx:null,an:null,buf:null,real:false,want:true,unlocked:false,fail:{},nocors:{},hist:[],sys:false,call:false,tp:0};
 AU.a.volume=AU.b.volume=VOL*VOL;
 AU.a.crossOrigin='anonymous';AU.a.preload='auto';AU.b.preload='auto';
 // werkt de afspeellink nog? Bandcamp zet de vervaldatum in de link (token=<tijd>_...), anders: een dag na ophalen
@@ -1576,7 +1576,15 @@ function auLoad(r){               // laadt het nummer van deze kaart (eerst met 
   if(AU.key===r.key)return;
   if(AU.key&&AU.hist[AU.hist.length-1]!==AU.key){AU.hist.push(AU.key);if(AU.hist.length>50)AU.hist.shift();}   // voor de terugknop
   AU.tp=performance.now();AU.sys=false;
-  [AU.a,AU.b].forEach(el=>{el.pause();});
+  const mi=AU.mixIn;AU.mixIn=null;
+  if(mi&&mi.key===r.key&&mi.el===AU.c&&!mi.el.paused){   // automatisch mixen: het volgende nummer speelt al op het derde element, overnemen zonder herladen
+    const inc=AU.c,old=AU.el;AU.c=AU.b;AU.b=inc;
+    if(AU.r&&AU.r!==r&&AU.r._o){Object.assign(AU.r,AU.r._o);delete AU.r._o;}
+    AU.key=r.key;AU.r=r;AU.real=false;AU.el=AU.b;AU.rate=lockRate(r);rateApply();mediaSession(r);
+    AU.b.onerror=()=>{if(AU.key!==r.key)return;AU.key=null;AU.el=null;if(!auGuard('link werkt niet: '+r.title,r))return;if(cur&&cur.key===r.key&&tab==='d'){if(AU.want)next(false,true);else playerArea();}};
+    [AU.a,AU.c].forEach(el=>{if(el!==AU.b){try{el.pause();}catch(e){}el.muted=false;}});if(old&&old!==AU.b){try{old.pause();}catch(e){}old.muted=false;}
+    try{volSet(VOL,true);}catch(e){}if(window.mixAdopted)mixAdopted(r);auUi();return;}
+  [AU.a,AU.b,AU.c].forEach(el=>{el.pause();});
   if(AU.r&&AU.r!==r&&AU.r._o){Object.assign(AU.r,AU.r._o);delete AU.r._o;}
   AU.key=r.key;AU.r=r;AU.real=false;AU.rate=lockRate(r);rateApply();setTimeout(()=>{if(TEMPO_OPEN)tempoUi();},0);mediaSession(r);
   const tryPlain=()=>{if(AU.key!==r.key)return;AU.el=AU.b;AU.real=false;AU.b.src=r.stream;AU.b.load();
@@ -1614,7 +1622,7 @@ function npUi(){listUi();const np=$('np');if(!np)return;const el=AU.el,r=AU.r;  
   const show=!!(el&&r&&(tab!=='d'||!cur||cur.key!==AU.key)&&(!el.paused||el.currentTime>0));
   np.hidden=!show;if(!show)return;np.innerHTML=ico(!el.paused,13)+' '+esc(tname(r)+' · '+r.artist);
   np.setAttribute('aria-label',tx(el.paused?'Muziek verder spelen':'Muziek pauzeren'));}
-[AU.a,AU.b].forEach(el=>['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)auUi();})));
+[AU.a,AU.b,AU.c].forEach(el=>['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)auUi();})));
 // nummer gedaan: meteen het volgende (ook met vergrendelde gsm), altijd eentje dat zelf kan spelen
 // Het nummer telt als "beluisterd" (komt in Bewaard onder Beluisterd), zodat je achteraf nog kan kiezen wat je ermee doet.
 function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(prev.key);fbTrack(prev.key,full?REC_W.seed.full:REC_W.seed.part);}
@@ -1622,7 +1630,7 @@ function autoNext(listened,full){const prev=AU.r;if(prev&&listened){heardAdd(pre
   const nx=nxTake(),f=fwdPop(),ap=f||nx?null:pool().filter(r=>hasStream(r)&&r.key!==AU.key),x=f||nx||mlNext(ap)||digNext(ap)||recNext(ap,prev)||choose(ap,true,prev);if(!x){if(fltOn()){if(AU.key)markSeen(AU.key);cur=null;if(tab==='d')render();endSeries();}return;}
   if(AU.key)markSeen(AU.key);cur=x;remember(x);AU.want=true;
   if(tab==='d')render();else{auLoad(x);npUi();nxPlan();}}
-[AU.a,AU.b].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('ended',()=>{if(el!==AU.el||el.src===SILENT)return;
   const now=Date.now();AU.nx=(AU.nx||[]).filter(t=>now-t<60000);AU.nx.push(now);      // vanzelf verder: hoogstens 6 per minuut
   if(AU.nx.length>6){AU.want=false;AU.stop=tx('Gepauzeerd');dlog('te snel door nummers: gestopt');auUi();return;}
   if(!(el.currentTime>20)){AU.key=null;AU.el=null;if(!auGuard('nummer stopte meteen: '+(AU.r?AU.r.title:''),AU.r))return;autoNext(false);return;}   // kapotte of lege mp3
@@ -1632,10 +1640,10 @@ $('view').addEventListener('input',e=>{const i=e.target.closest&&e.target.closes
 $('view').addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-sk]');if(!i)return;AU.rowDrag=null;const k=i.dataset.sk,f=i.value/1000,el=AU.el;
   if(k===AU.key&&el&&el.duration){AU.seekT=Date.now();try{el.currentTime=f*el.duration;}catch(_){}if(el.paused){AU.want=true;el.play().catch(()=>{});}return;}
   const r=byKey(k);if(!r)return;auUnlock();AU.want=true;AU.resumeFr={k,f};auLoad(r);auUi();});
-[AU.a,AU.b].forEach(el=>el.addEventListener('loadedmetadata',()=>{const q=AU.resumeFr;if(el===AU.el&&q&&q.k===AU.key){AU.resumeFr=null;if(el.duration&&q.f>0)try{el.currentTime=Math.min(q.f,.98)*el.duration;}catch(e){}}}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('loadedmetadata',()=>{const z=AU.resumeAt;if(el===AU.el&&z&&z.k===AU.key){AU.resumeAt=null;if(z.t<(el.duration||1e9)-5)try{el.currentTime=z.t;}catch(e){}}}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('timeupdate',()=>{if(el===AU.el&&el.currentTime>10&&(AU.errs&&AU.errs.length||AU.stop)){AU.errs=[];AU.stop='';}}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('loadedmetadata',()=>{if(el!==AU.el||el.src===SILENT||!AU.r)return;
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('loadedmetadata',()=>{const q=AU.resumeFr;if(el===AU.el&&q&&q.k===AU.key){AU.resumeFr=null;if(el.duration&&q.f>0)try{el.currentTime=Math.min(q.f,.98)*el.duration;}catch(e){}}}));
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('loadedmetadata',()=>{const z=AU.resumeAt;if(el===AU.el&&z&&z.k===AU.key){AU.resumeAt=null;if(z.t<(el.duration||1e9)-5)try{el.currentTime=z.t;}catch(e){}}}));
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('timeupdate',()=>{if(el===AU.el&&el.currentTime>10&&(AU.errs&&AU.errs.length||AU.stop)){AU.errs=[];AU.stop='';}}));
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('loadedmetadata',()=>{if(el!==AU.el||el.src===SILENT||!AU.r)return;
   if(isFinite(el.duration)&&el.duration>LONG_S){const k=AU.r.key;LONGK.add(k);try{localStorage.setItem('long2',JSON.stringify([...LONGK].slice(-3000)));}catch(e){}
     dlog('mix overgeslagen ('+Math.round(el.duration/60)+' min): '+AU.r.title);el.pause();autoNext(false);}}));
 // Logboek van wat de gsm met het geluid doet (Bronnen > Geluid-logboek): zo zien we op een echte iPhone wat er
@@ -1646,13 +1654,13 @@ function dlog(m){DLOG.push(new Date().toTimeString().slice(0,8)+' '+m+' ['+sesSt
   try{localStorage.setItem('dlog',JSON.stringify(DLOG));}catch(e){}}
 // Gepauzeerd door de gsm zelf (telefoongesprek, Siri, wekker...): niet meteen herstarten (dan speelt de muziek door
 // het gesprek), maar wel zodra de onderbreking voorbij is.
-[AU.a,AU.b].forEach(el=>el.addEventListener('pause',()=>{if(el!==AU.el||el.ended||el.src===SILENT)return;
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('pause',()=>{if(el!==AU.el||el.ended||el.src===SILENT)return;
   if(performance.now()-(AU.tp||0)<800)return;      // pauze door de app zelf (ander nummer laden)
   if(performance.now()-(AU.rateT||0)<2000&&AU.want){dlog('pauze door tempo-wissel: speelt verder');setTimeout(()=>{if(AU.want&&el===AU.el&&el.paused)el.play().catch(()=>{});},60);return;}   // iPhone stopt soms even bij een andere snelheid
   if(performance.now()-(AU.seekT||0)<3000&&AU.want){dlog('pauze tijdens spoelen: genegeerd');return;}
   if(!AU.want){dlog('pauze (door jou)');return;}
   AU.want=false;AU.sys=performance.now()-(AU.devX||-1e9)>15000;AU.sysT=performance.now();dlog('pauze door de gsm'+(AU.sys?'':' (toestel wisselde, blijft stil)'));}));
-[AU.a,AU.b].forEach(el=>el.addEventListener('play',()=>{if(window.RM&&RM.on){try{el.pause();}catch(e){}return;}if(el===AU.el&&el.src!==SILENT){dlog('speelt');
+[AU.a,AU.b,AU.c].forEach(el=>el.addEventListener('play',()=>{if(window.RM&&RM.on){try{el.pause();}catch(e){}return;}if(el===AU.el&&el.src!==SILENT){dlog('speelt');
   // de iPhone zet de muziek na het gesprek zelf terug aan: dan weer 'willen spelen', en onze demping weg (als het gesprek echt voorbij is)
   const self=AU.sys&&!AU.want&&!AU.hold;
   if(self){AU.want=true;AU.sys=false;dlog('iPhone hervat zelf');}
@@ -1706,7 +1714,7 @@ function holdPoll(ms){clearTimeout(AU.holdT);AU.holdT=setTimeout(()=>{if(!AU.hol
   if(performance.now()-AU.hold>60*60000){AU.hold=0;return;}
   callProbe().then(ok=>{if(!AU.hold)return;if(!ok){holdPoll(2000);return;}
     AU.hold=0;dlog('gesprek voorbij: muziek start');const el=AU.el;if(!el||el.src===SILENT)return;AU.want=true;AU.sys=false;AU.tp=0;el.play().then(()=>auUi()).catch(()=>{});});},ms);}
-[AU.a,AU.b].forEach(el=>{const op=el.play.bind(el);el.play=function(){
+[AU.a,AU.b,AU.c].forEach(el=>{const op=el.play.bind(el);el.play=function(){
   if(performance.now()-(AU.force||0)<4000&&el.src!==SILENT){if(AU.cm){el.muted=false;AU.cm=false;}return op();}   // jij drukte zelf op play: altijd spelen
   if(el.muted||el.src===SILENT||callQuick())return op();
   el.muted=true;const pr=op();
@@ -1796,7 +1804,7 @@ let msT=0;
 function msState(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,el=AU.el;
   try{ms.playbackState=el&&el.src!==SILENT?(el.paused?'paused':'playing'):'none';}catch(e){}
   try{if(el&&isFinite(el.duration)&&el.duration>0&&ms.setPositionState)ms.setPositionState({duration:el.duration,playbackRate:el.playbackRate||1,position:Math.min(el.currentTime,el.duration)});}catch(e){}}
-[AU.a,AU.b].forEach(el=>{['play','pause','loadedmetadata','ended','seeked'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)msState();}));
+[AU.a,AU.b,AU.c].forEach(el=>{['play','pause','loadedmetadata','ended','seeked'].forEach(ev=>el.addEventListener(ev,()=>{if(el===AU.el)msState();}));
   el.addEventListener('timeupdate',()=>{const n=Date.now();if(el===AU.el&&n-msT>5000){msT=n;msState();}});});
 // terug: na 5 seconden eerst naar het begin van dit nummer, anders het vorige nummer
 function prevTrack(direct){const el=AU.el;if(!direct&&el&&el.currentTime>5){if(AU.key)fbTrack(AU.key,REC_W.seed.replay);el.currentTime=0;if(el.paused){AU.want=true;el.play().catch(()=>{});}return;}
@@ -2488,8 +2496,8 @@ function curSel(id){return `<label class="cursel"><span>${tx('Toon prijzen in')}
 const EARRES=true;   // altijd aan (geen schakelaar meer)
 const earBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="er2" style="width:auto;flex:none" ${EARRES?'checked':''}> <span>${tx('Na het uittrekken van CarPlay: vanzelf verder spelen zodra je oortjes verbinden (binnen 10 min)')}<br><small>${tx('Uittrekken stopt de muziek altijd.')}</small></span></label>`;
 const testBox=()=>`<label class="box" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ts2" style="width:auto;flex:none" ${TEST?'checked':''}> <span><b>${tx('Testversie')}</b><br><small>${tx('Probeer nieuwe functies voordat ze in de gewone versie komen. Je echte bewaarde nummers en wat de app leerde blijven onaangeroerd. Uitvinken = terug naar de gewone versie.')}</small></span></label>`;
-const carBox=()=>testBox()+tiltBox()+tvBox();
-function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt3',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);}
+const carBox=()=>testBox()+(window.mixBox?mixBox():'')+tiltBox()+tvBox();
+function wireCar(){if($('ts2'))$('ts2').onchange=e=>testSet(e.target.checked);if($('tl2'))$('tl2').onchange=e=>{TILT.on=e.target.checked;localStorage.setItem('tilt3',TILT.on?'1':'0');if(!TILT.on){TILT.x=TILT.y=0;}else tiltOn(true);};if($('tv2'))$('tv2').onchange=e=>tvSet(e.target.checked);if(window.mixWire)mixWire();}
 function wireLang(){if($('lng'))$('lng').onchange=e=>setLang(e.target.value);}
 function wireCur(id){if($(id))$(id).onchange=e=>{CUR=e.target.value;localStorage.setItem('cur',CUR);render();};}
 function cartView(v){
@@ -2625,7 +2633,7 @@ function setLock(v){AU.lock=v>0?Math.round(v*10)/10:0;localStorage.setItem('bpml
 const tempoLbl=r=>{const pc=Math.round((AU.rate-1)*100),ps=pc?(pc>0?' +':' ')+pc+'%':'',lk='';
   return lk+(r&&r.bpm>0?Math.round(r.bpm*AU.rate)+' BPM'+ps+' ▾':tx('Tempo')+(ps||' 100%')+' ▾');};
 const pitchKeep=el=>{try{if(el.preservesPitch!==true){el.preservesPitch=true;}el.mozPreservesPitch=el.webkitPreservesPitch=true;}catch(e){}};   // één keer zetten: telkens opnieuw zetten kan haperen
-[AU.a,AU.b].forEach(pitchKeep);
+[AU.a,AU.b,AU.c].forEach(pitchKeep);
 function rateApply(){AU.gl=0;[AU.a,AU.b].forEach(el=>{try{pitchKeep(el);el.defaultPlaybackRate=AU.rate;el.playbackRate=AU.rate;}catch(e){}});
   localStorage.setItem('rate',AU.rate);msState();}
 // zacht glijden naar AU.rate: kleine stapjes per beeld (hoorbaar sliden), opslaan en vergrendelscherm pas als het er is
@@ -2636,7 +2644,7 @@ function rateGlide(){if(AU.gl)return;let last=performance.now(),wr=0;AU.gl=1;
     if(!done&&now-wr>=90)wr=now;
     if(done){AU.gl=0;AU.rateT=now;[AU.a,AU.b].forEach(el=>{try{el.defaultPlaybackRate=AU.rate;}catch(e){}});if(AU.want&&AU.el&&AU.el.paused&&AU.el.src&&AU.el.src!==SILENT)AU.el.play().catch(()=>{});localStorage.setItem('rate',AU.rate);msState();auUi();return;}
     requestAnimationFrame(step);};requestAnimationFrame(step);}
-[AU.a,AU.b].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{pitchKeep(el);if(!AU.gl&&Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
+[AU.a,AU.b,AU.c].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{pitchKeep(el);if(el===AU.el&&!AU.gl&&Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
 function setRate(v){AU.rate=Math.round(Math.min(1.16,Math.max(.84,v))*1000)/1000;rateGlide();
   const r=AU.r||cur;if(AU.lock&&r&&r.bpm>0){AU.lock=Math.round(r.bpm*AU.rate*10)/10;localStorage.setItem('bpmlock',AU.lock);}   // slot volgt je schuif
   const b=$('pb');if(b){b.textContent=tempoLbl(r||{});b.classList.toggle('on',AU.rate!==1||!!AU.lock);}tempoUi(true);}
@@ -2793,7 +2801,7 @@ const GAME={on:false,open:false,best:+localStorage.getItem('gbest')||0};   // GA
 const ICO_PAD='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 3.6a2.4 2.4 0 0 1-4.2 1L15 15H9l-1.9 2.6a2.4 2.4 0 0 1-4.2-1L2.1 13A5 5 0 0 1 7 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 10v4M5 12h4" stroke="currentColor" stroke-width="2"/><circle cx="15.5" cy="11" r="1.2" fill="currentColor"/><circle cx="18" cy="13" r="1.2" fill="currentColor"/></svg>';
 const ICO_TV='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="2"/></svg>';
 const CAST_OK=!!(window.WebKitPlaybackTargetAvailabilityEvent||('remote' in HTMLMediaElement.prototype&&/Android/i.test(navigator.userAgent)));
-[AU.a,AU.b].forEach(el=>{try{el.setAttribute('x-webkit-airplay','allow');}catch(e){}});
+[AU.a,AU.b,AU.c].forEach(el=>{try{el.setAttribute('x-webkit-airplay','allow');}catch(e){}});
 function castPick(){const el=AU.el||AU.b;dlog('naar tv/speaker gevraagd');
   try{if(el.webkitShowPlaybackTargetPicker)return el.webkitShowPlaybackTargetPicker();
     if(el.remote)el.remote.prompt().catch(e=>dlog('cast lukt niet: '+(e&&e.name||e)));}catch(e){dlog('cast lukt niet: '+(e&&e.name||e));}}
@@ -3356,4 +3364,4 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=100';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+if(TEST){const s=document.createElement('script');s.src='test.js?v=109';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
