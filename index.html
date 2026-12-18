@@ -1683,11 +1683,13 @@ function detCheck(ev){const now=performance.now(),d=AU.det;let busy=isInt();
     // Speelt ze na 2 s nog altijd (iPhone pauzeerde niet, bv. zelf bellen), dan pas zelf pauzeren.
     const el=AU.el;if(el&&!el.paused&&AU.want){el.muted=true;AU.cm=true;dlog('onderbreking: gedempt');
       setTimeout(()=>{if(isInt()&&el===AU.el&&!el.paused){AU.tp=performance.now();el.pause();AU.want=false;AU.sys=true;AU.sysT=performance.now();dlog('muziek stilgezet voor de onderbreking');}},2000);}}
-  if(busy){if(d&&d.resume&&d.state!=='running'&&now-(AU.callStart||now)>6000&&now-(AU.detRT||0)>2500){AU.detRT=now;d.resume().catch(()=>{});}   // alleen de stille context (geen muziek): lukt het, dan is het gesprek/Siri voorbij
+  // NOOIT in de achtergrond: een resume() tijdens het gesprek/Siri beëindigt voor WebKit de onderbreking 'zonder hervatten',
+  // en dan zet de iPhone de muziek na het gesprek niet meer zelf aan (je moest de app openen). Alleen met de app open.
+  if(busy){if(!document.hidden&&d&&d.resume&&d.state!=='running'&&now-(AU.callStart||now)>6000&&now-(AU.detRT||0)>2500){AU.detRT=now;d.resume().catch(()=>{});}   // alleen de stille context (geen muziek): lukt het, dan is het gesprek/Siri voorbij
     return;}              // tijdens beltoon en gesprek nooit zelf muziek aanzetten
   if(AU.cm&&AU.el){AU.el.muted=false;AU.cm=false;}   // eigen demping weg zodra er geen onderbreking meer is
   if(AU.call){AU.call=false;AU.callEnd=now;dlog('onderbreking voorbij');resumeSys(900);return;}
-  if(d&&d.state==='suspended'&&d.resume)d.resume().catch(()=>{});}
+  if(d&&d.state==='suspended'&&d.resume&&!asBusy()&&!document.hidden)d.resume().catch(()=>{});}
 // muziek terug aanzetten; lukt het niet meteen, nog drie keer proberen (en anders blijft een tik op de afspeelknop of het vergrendelscherm werken)
 function resumeSys(ms,n=0){setTimeout(()=>{if(!AU.sys||!AU.el||!AU.el.paused)return;
   if(performance.now()-(AU.devX||-1e9)<15000){dlog('niet hervatten: oortjes/CarPlay los');AU.sys=false;return;}
