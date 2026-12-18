@@ -91,16 +91,57 @@ window.mixOk=r=>!!(r&&corsOk(r.stream)&&r.bpm>0&&okBpm(r));
    basenergie. De drop = het eerste blok dat duidelijk luider is dan wat ervoor kwam. Zo start het nieuwe nummer op het
    juiste stuk: zijn drop valt precies op het moment dat het oude nummer weggaat. */
 MX.an={};
-function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;MX.an[r.key]=null;MX.busy=1;const c=AU.det,t0=performance.now();
- const done=v=>{MX.an[r.key]=v;MX.busy=0;dlog('drop '+(v&&v.drop!=null?'gevonden op '+v.drop.toFixed(1)+' s':'niet gevonden')+' ('+Math.round(performance.now()-t0)+' ms): '+tname(r));};
- fetch(r.stream,{headers:{Range:'bytes=0-1250000'}}).then(x=>x.arrayBuffer()).then(buf=>new Promise((ok,no)=>{const p=c.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);}))
- .then(ab=>{const sr=ab.sampleRate,L=ab.getChannelData(0),R2=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length,bt=60/r.bpm,b0=Math.max(0,+r.beat0||0),bl=16*bt;
+/* Echte beat meten (v115): het begin van het nummer (±1,2 MB) wordt gedecodeerd. Uit de bas (kick) halen we elke tel op
+   ~1 ms nauwkeurig: tempo en fase via een kam over alle tellen, daarna een rechte lijn door de gevonden kicks.
+   Zo krijgt elk nummer zijn echte BPM (niet die van de zoeker) en weten we waar de kick begint (ks) en waar de drop zit. */
+const ANK='mxan';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
+function anSave(k,v){ANC[k]=[v.bpm||0,v.b0||0,v.ks==null?-1:v.ks,v.drop==null?-1:v.drop];const ks=Object.keys(ANC);if(ks.length>400)delete ANC[ks[0]];try{localStorage.setItem(ANK,JSON.stringify(ANC));}catch(e){}}
+function anApply(r,v){if(!v||!(v.bpm>0))return;if(r._bpmZ==null){r._bpmZ=r.bpm;r._b0Z=r.beat0;}
+ r.bpm=Math.round(v.bpm*1000)/1000;r.beat0=v.b0;r._ks=v.ks;
+ if(AU.r===r&&AU.lock){const q=lockRate(r);if(Math.abs(q-AU.rate)>.0003){AU.rate=q;try{rateApply();}catch(e){}}}}
+function beatGrid(L,R2,sr,prior){
+ const hop=Math.max(32,Math.round(sr*.004)),hs=hop/sr,nF=Math.floor(L.length/hop);if(nF<2000)return null;
+ const a=Math.exp(-2*Math.PI*150/sr),env=new Float32Array(nF);let y1=0,y2=0,i=0;
+ for(let f=0;f<nF;f++){let q=0;for(let j=0;j<hop;j++,i++){const v=(L[i]+R2[i])*.5;y1=a*y1+(1-a)*v;y2=a*y2+(1-a)*y1;q+=y2*y2;}env[f]=Math.sqrt(q/hop);}
+ const on=new Float32Array(nF),sm=new Float32Array(nF);for(let f=1;f<nF;f++){const d=env[f]-env[f-1];on[f]=d>0?d:0;}
+ for(let f=1;f<nF-1;f++)sm[f]=on[f-1]*.5+on[f]+on[f+1]*.5;
+ const comb=P=>{const nb=Math.ceil(P);let best=-1,bp=0;for(let ph=0;ph<nb;ph++){let q=0,c=0;for(let t=ph;t<nF-1;t+=P){q+=sm[Math.round(t)];c++;}q/=c||1;if(q>best){best=q;bp=ph;}}return [best,bp];};
+ const lb=lockB(),lo=lb/1.17,hi=lb*1.17,pri=[prior,prior*2,prior/2].filter(x=>x>=lo&&x<=hi);
+ const score=bpm=>{const [q]=comb(60/bpm/hs);let w=1;pri.forEach(x=>{w=Math.max(w,1+.12*Math.exp(-Math.pow((bpm-x)/1.2,2)));});return q*w;};
+ let bb=0,bs=-1;for(let b=lo;b<=hi;b+=.1){const q=score(b);if(q>bs){bs=q;bb=b;}}
+ let fb=bb;bs=-1;for(let b=bb-.12;b<=bb+.12;b+=.005){const q=score(b);if(q>bs){bs=q;fb=b;}}
+ const P=60/fb/hs,ph=comb(P)[1];
+ // elke tel: de kick zoeken rond de voorspelde plek
+ const pts=[];for(let n=-Math.floor(ph/P);ph+n*P<nF-2;n++){const c=ph+n*P,w=Math.max(2,Math.round(P*.1));let m=-1,mf=1;
+   for(let f=Math.max(1,Math.round(c-w));f<=Math.min(nF-2,Math.round(c+w));f++)if(on[f]>m){m=on[f];mf=f;}
+   const u0=on[mf-1],u1=on[mf],u2=on[mf+1],den=u0-2*u1+u2;pts.push([n,mf+(den<0?.5*(u0-u2)/den:0),m]);}
+ const st=pts.map(p=>p[2]).sort((x,y)=>y-x),thr=.35*(st[Math.floor(st.length/4)]||0);
+ let A=ph,B=P,use=pts.filter(p=>p[2]>=thr&&p[2]>0&&Math.abs(p[1]-(A+B*p[0]))<3);
+ for(let it=0;it<3&&use.length>=16;it++){let sx=0,sy=0,sxx=0,sxy=0;const k=use.length;use.forEach(([n,t])=>{sx+=n;sy+=t;sxx+=n*n;sxy+=n*t;});
+   B=(k*sxy-sx*sy)/(k*sxx-sx*sx);A=(sy-B*sx)/k;use=use.filter(([n,t])=>Math.abs(t-(A+B*n))<2.5);}
+ if(use.length<16||!(B>0))return null;
+ let rs=0;use.forEach(([n,t])=>{rs+=(t-(A+B*n))**2;});rs=Math.sqrt(rs/use.length)*hs;
+ const bpm=60/(B*hs);if(bpm<lo||bpm>hi||rs>.012)return null;
+ // de eerste tel waarop de kick echt begint: 4 tellen na elkaar een duidelijke kick
+ const K=pts.map(p=>p[2]>=thr);let ksn=null;for(let q=0;q+3<pts.length;q++)if(K[q]&&K[q+1]&&K[q+2]&&K[q+3]){ksn=pts[q][0];break;}
+ const bt=B*hs;let b0=A*hs;while(b0-bt>=-.002)b0-=bt;while(b0<-.002)b0+=bt;b0=Math.max(0,b0);
+ return {bpm,b0,ks:ksn==null?null:Math.max(0,(A+B*ksn)*hs),bt,rs,n:use.length};}
+function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
+ const C=ANC[r.key];if(C){const v={bpm:C[0]||0,b0:C[1],ks:C[2]<0?null:C[2],drop:C[3]<0?null:C[3]};MX.an[r.key]=v;anApply(r,v);return;}
+ MX.an[r.key]=null;MX.busy=1;const c=AU.det,t0=performance.now();
+ const done=v=>{MX.an[r.key]=v;MX.busy=0;anApply(r,v);if(!v.err)anSave(r.key,v);
+   dlog('beat '+(v.bpm?v.bpm.toFixed(2)+' bpm (zoeker '+(r._bpmZ||r.bpm)+'), kick vanaf '+(v.ks!=null?v.ks.toFixed(2):'?')+' s':'niet gemeten')+', drop '+(v.drop!=null?v.drop.toFixed(1)+' s':'?')+' ('+Math.round(performance.now()-t0)+' ms): '+tname(r));};
+ fetch(r.stream,{headers:{Range:'bytes=0-1250000'}}).then(x=>x.arrayBuffer()).then(buf=>{if(buf.byteLength>1400000)buf=buf.slice(0,1250000);
+   return new Promise((ok,no)=>{const p=c.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);});})
+ .then(ab=>{const sr=ab.sampleRate,L=ab.getChannelData(0),R2=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
+   let G=null;try{G=beatGrid(L,R2,sr,+r.bpm||lockB());}catch(e){dlog('beat: '+e.message);}
+   const bt=G?G.bt:60/r.bpm,b0=G?(G.ks!=null?G.ks:G.b0):Math.max(0,+r.beat0||0),bl=16*bt;
    const a=Math.exp(-2*Math.PI*160/sr);let y=0;const E=[];let k=0,acc=0,cnt=0,edge=Math.floor((b0+bl)*sr);
    for(let i=Math.floor(b0*sr);i<n;i++){const v=(L[i]+R2[i])*.5;y=a*y+(1-a)*v;acc+=y*y;cnt++;if(i>=edge){E.push(acc/cnt);acc=0;cnt=0;k++;edge=Math.floor((b0+(k+1)*bl)*sr);}}
-   if(E.length<3)return done({drop:null});const mx=Math.max(...E);let d=-1;
-   for(let i=2;i<E.length;i++){const prev=Math.max(E[i-1],E[i-2]);if(E[i]>=.72*mx&&E[i]>=1.6*prev){d=i;break;}}
-   if(d<0){let best=1.45,bi=-1;for(let i=1;i<E.length;i++){const q=E[i]/(E[i-1]+1e-9);if(q>best&&E[i]>.5*mx){best=q;bi=i;}}d=bi;}
-   done({drop:d>0?b0+d*bl:null});})
+   let d=-1;if(E.length>=3){const mx=Math.max(...E);
+     for(let i=2;i<E.length;i++){const prev=Math.max(E[i-1],E[i-2]);if(E[i]>=.72*mx&&E[i]>=1.6*prev){d=i;break;}}
+     if(d<0){let best=1.45,bi=-1;for(let i=1;i<E.length;i++){const q=E[i]/(E[i-1]+1e-9);if(q>best&&E[i]>.5*mx){best=q;bi=i;}}d=bi;}}
+   done({drop:d>0?b0+d*bl:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null});})
  .catch(e=>done({drop:null,err:String(e&&e.name||e)}));}
 window.mixKeep=el=>!!(MX.tail&&MX.tail.el===el);   // het oude nummer loopt nog uit met galm: niet meteen stilzetten
 // iPhone vergrendeld: loopt het geluid via effecten en zet de gsm die stil, dan gewoon verder op de gewone speler
@@ -110,6 +151,57 @@ function deckGuard(){const el=AU.el;if(!document.hidden||!isDeck(el)||el.paused|
    b.play().then(()=>dlog('verder op gewone speler')).catch(e=>dlog('gewone speler: '+(e&&e.name||e)));};b.addEventListener('loadedmetadata',go);
  AU.el=b;try{el.pause();}catch(_){}}
 
+/* iPhone: app dicht mag de muziek niet stoppen (v115). Geluid via de effecten (WebAudio) valt op het beginscherm stil.
+   Daarom speelt de gewone speler AU.b hetzelfde nummer stil mee (schaduw, op dezelfde plek). Gaat de app dicht, dan wordt
+   de schaduw meteen hoorbaar en stopt de effectspeler: geen gat, niets herladen. App terug open = weer naar de effectspeler,
+   op dezelfde plek (zodat de volgende mix weer met galm en echo kan). */
+MX.sh=null;MX.back=null;
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+function shadow(){if(VOLOK||!MX.on||document.hidden)return;const e=AU.el,b=AU.b,r=AU.r,now=performance.now();
+ if(MX.back){backStep();return;}
+ if(e===b){if(MX.sh)MX.sh=null;backStart();return;}
+ if(!isDeck(e)||!r||e.paused||!AU.want||AU.cm||AU.call){if(MX.sh){try{b.pause();}catch(_){}MX.sh=null;}return;}
+ if(!MX.sh||MX.sh.key!==r.key||MX.sh.el!==e){MX.sh={key:r.key,el:e,t:now,sk:now};b.muted=true;
+   if(b.src!==r.stream){b.src=r.stream;b.preload='auto';b.load();}b.onerror=null;b.playbackRate=e.playbackRate;b.play().catch(()=>{});return;}
+ b.muted=true;
+ if(b.paused){if(b.readyState>=2&&now-MX.sh.t>1500){MX.sh.t=now;b.play().catch(()=>{});}return;}
+ if(b.readyState<2)return;
+ const d=b.currentTime-e.currentTime;
+ if(Math.abs(d)>.15){if(now-MX.sh.sk>1500){MX.sh.sk=now;try{b.currentTime=e.currentTime+.03;}catch(_){}}}
+ else{const rt=e.playbackRate*(1-clamp(d*1.2,.05));if(Math.abs(b.playbackRate-rt)>.002)b.playbackRate=rt;}}
+function toPlain(why){if(VOLOK||!MX.on)return;const e=AU.el,b=AU.b,r=AU.r;
+ if(MX.back){try{MX.back.d.pause();}catch(_){}MX.back=null;}
+ if(!isDeck(e)||!r||e.paused||AU.cm||AU.call)return;
+ if(MX.s&&!MX.s.done)mixAbort();if(MX.tail){try{MX.tail.el.pause();}catch(_){}MX.tail=null;}
+ AU.tp=performance.now();const t=e.currentTime,sh=MX.sh;MX.sh=null;
+ if(sh&&sh.key===r.key&&sh.el===e&&!b.paused&&b.readyState>=2&&Math.abs(b.currentTime-t)<.3){
+   b.playbackRate=e.playbackRate;b.muted=false;AU.el=b;try{e.pause();}catch(_){}dlog(why+': verder op gewone speler (zonder gat)');}
+ else{b.muted=false;if(b.src!==r.stream){b.src=r.stream;b.load();}AU.el=b;b.playbackRate=e.playbackRate;
+   const go=()=>{try{if(Math.abs(b.currentTime-t)>.3)b.currentTime=t;}catch(_){}};if(b.readyState>=1)go();else b.addEventListener('loadedmetadata',go,{once:true});
+   b.play().then(()=>dlog(why+': verder op gewone speler')).catch(err=>dlog('gewone speler: '+(err&&err.name||err)));try{e.pause();}catch(_){}}
+ try{auUi();}catch(_){}}
+function backStart(){const b=AU.b,r=AU.r;
+ if(!r||b.paused||!AU.want||MX.s||AU.cm||AU.call||!corsOk(r.stream)||!fxReady()||b.readyState<2)return;
+ if(!b.duration||b.duration-b.currentTime<20||performance.now()-(MX.bkT||0)<15000)return;MX.bkT=performance.now();
+ const d=AU.d.paused?AU.d:AU.e;if(!chain(d))return;
+ d.muted=false;d.volume=1;fx(d,Object.assign({},NEUTRAL,{dry:0}),.005);
+ if(d.src!==r.stream){d.src=r.stream;d.preload='auto';d.load();}d.playbackRate=b.playbackRate;
+ MX.back={d,key:r.key,t:performance.now(),st:0,ok:0};}
+function backStep(){const B=MX.back,b=AU.b,d=B.d,r=AU.r;
+ const stop=m=>{try{d.pause();}catch(_){}fx(d,NEUTRAL,.01);MX.back=null;if(m)dlog(m);};
+ if(!r||r.key!==B.key||AU.el!==b||b.paused||MX.s)return stop();
+ if(performance.now()-B.t>12000)return stop('terug naar de effecten lukt niet');
+ if(!B.st){if(d.readyState>=1){B.st=1;try{d.currentTime=b.currentTime+.35;}catch(_){}d.play().catch(()=>{});}return;}
+ if(d.paused||d.readyState<3)return;
+ const err=d.currentTime-b.currentTime;
+ if(Math.abs(err)>.3){try{d.currentTime=b.currentTime+.15;}catch(_){}B.ok=0;return;}
+ if(Math.abs(err)>.012){d.playbackRate=b.playbackRate*(1-clamp(err*1.5,.06));B.ok=0;return;}
+ if(++B.ok<4)return;
+ d.playbackRate=b.playbackRate;AU.tp=performance.now();fx(d,NEUTRAL,.003);b.muted=true;AU.el=d;
+ MX.sh={key:r.key,el:d,t:performance.now(),sk:performance.now()};MX.back=null;dlog('app open: terug op de effectspeler');try{auUi();}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)toPlain('app dicht');});
+window.addEventListener('pagehide',()=>toPlain('app dicht'));
+window.mixToPlain=toPlain;
 function mixAbort(){const s=MX.s;MX.s=null;AU.mixIn=null;if(!s||!s.el)return;const e=s.el;if(e!==AU.el){try{e.pause();}catch(_){}e.muted=false;try{e.volume=VOL*VOL;}catch(_){}}
  if(s.o&&s.o===AU.el){s.o.muted=false;try{if(!isDeck(s.o))s.o.volume=VOL*VOL;}catch(_){}fx(s.o,NEUTRAL,.3);}}
 window.mixAdopted=r=>{const s=MX.s;if(s&&s.r===r){s.done=1;MX.s=null;}};
@@ -125,24 +217,33 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
  const fO=isDeck(e)&&!!e._fx,fI=corsOk(i.stream)&&(VOLOK||!document.hidden)&&fxReady();
  const el=fI?(e===AU.d?AU.e:AU.d):AU.c;if(fI&&!chain(el))return null;
  if(okBpm(o)&&okBpm(i)&&o.beat0>=0){                  // op de tel
-   const L=beatT(AU.rate||ro),b0=+o.beat0||0,ph=PH*L;
+   if(isDeck(e)&&mixOk(o)){const Ao=MX.an[o.key];if(Ao===undefined){analyze(o);return null;}if(Ao===null)return null;}   // eerst de echte beat van het huidige nummer
+   const L=beatT(AU.rate||ro),b0=o._ks!=null?o._ks:(+o.beat0||0),ph=PH*L;   // frases tellen vanaf waar de kick begint
    const lg=fI||fO;let IN_=lg?32:IN,SW_=lg?64:SW,si=Math.max(0,+i.beat0||0);
    const ri=rateFor(i),Lb=60/lockB()*ri;               // één tel van het slot in seconden van het nieuwe nummer
    if(fI){const A=MX.an[i.key];if(A===undefined){analyze(i);return null;}if(A===null)return null;   // even wachten tot de drop gevonden is
-     if(A.drop!=null){for(const S of [64,32,16]){if(A.drop-S*Lb>=-.01){SW_=S;IN_=S/2;si=Math.max(0,A.drop-S*Lb);break;}}}}
+     // het nieuwe nummer start waar zijn kick begint (op de tel); zijn drop valt dan op de wissel
+     const ks=A.ks!=null?A.ks:si;
+     if(A.drop!=null&&A.drop>ks+12*Lb){const nb=Math.round((A.drop-ks)/Lb);if(nb<=64){si=ks;SW_=nb;}else{si=A.drop-64*Lb;SW_=64;}}
+     else if(A.drop!=null&&A.drop>=16*Lb){si=A.drop-16*Lb;SW_=16;}
+     else{si=ks;SW_=fO?64:32;}
+     si=Math.max(0,si);IN_=Math.max(8,Math.round(SW_/2));}
    const cut=!VOLOK&&!fO;                              // iPhone en het oude nummer kan niet zacht weg: wissel op de drop
    const need=(cut?SW_:(fO?SW_+OUT:SW_))*L;               // hoeveel tijd de overgang nodig heeft
    let tb=b0+Math.floor((D-.6-need-b0)/ph)*ph;        // laatste frase-begin waarna de hele overgang nog past
    if(!fI&&!fO&&!VOLOK){const k=Math.round((D-35-b0)/ph);tb=b0+Math.max(1,k)*ph;if(tb>D-4)tb-=ph;while(tb<t+3&&tb+ph<D-4)tb+=ph;}  // iPhone zonder effecten: harde wissel, frase het dichtst bij 35 s voor het einde
    if(tb<t+3)return null;
-   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,IN:IN_,SW:SW_};}
+   // vanaf het begin meespelen (stil) i.p.v. erin te springen: verspringen in een mp3 is vaak een fractie ernaast
+   const early=si/ri<55&&(tb-t)/ro>si/ri+4;
+   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,early,IN:IN_,SW:SW_};}
  if(VOLOK&&D>40){const tb=D-9;if(tb<t+3)return null;return {o,i,r:i,tb,ri:rateFor(i),si:0,beat:0,L:0,el:AU.c,fI:false,fO,cut:false,IN,SW};}   // zonder bpm: zachte overgang van 8 s
  return null;}
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const lin=(a,b,x)=>a+(b-a)*Math.max(0,Math.min(1,x));
-function tick(){deckGuard();if(!MX.on){if(MX.s)mixAbort();banner(null);return;}
+function tick(){deckGuard();shadow();if(!MX.on){if(MX.s)mixAbort();banner(null);return;}
  const e=AU.el,s=MX.s;banner(s&&!s.done?s:null);
  if(NX&&NX.r&&mixOk(NX.r)&&MX.an[NX.r.key]===undefined&&AU.det)analyze(NX.r);   // drop van het volgende nummer alvast zoeken
+ if(AU.r&&mixOk(AU.r)&&MX.an[AU.r.key]===undefined&&AU.det)analyze(AU.r);     // ook het nummer dat nu speelt
  if(MX.tail){const T=MX.tail;if(performance.now()>T.end||T.el===AU.el){if(T.el!==AU.el){try{T.el.pause();}catch(_){}fx(T.el,NEUTRAL,.01);}MX.tail=null;}}
  if(s&&!s.done){
    if(AU.r===s.i&&AU.el===s.el)return;
@@ -151,12 +252,12 @@ function tick(){deckGuard();if(!MX.on){if(MX.s)mixAbort();banner(null);return;}
    if(now<s.t0-1||(!s.started&&left<-.5)){dlog('mix: verspringen in het nummer, opnieuw plannen');mixAbort();return;}   // zelf verschoven
    s.t0=Math.max(s.t0,now);
    const x=s.el;
-   if(!s.loaded&&left<28){s.loaded=1;x.muted=!s.fI;try{x.volume=s.fI?1:(VOLOK?0:1);}catch(_){}if(s.fI)fx(x,{bass:-30,high:-8,hp:20,lp:20000,dry:0,send:0},.01);
+   if(!s.loaded&&left<(s.early?Math.max(28,s.si/s.ri+16):28)){s.loaded=1;x.muted=!s.fI;try{x.volume=s.fI?1:(VOLOK?0:1);}catch(_){}if(s.fI)fx(x,{bass:-30,high:-8,hp:20,lp:20000,dry:0,send:0},.01);
      x.src=s.i.stream;x.preload='auto';x.load();
      x.onerror=()=>{if(MX.s===s){if(s.fI)MX.nocors[hostOf(s.i.stream)]=1;dlog('mix: volgende laadt niet');mixAbort();}};
      try{x.preservesPitch=x.mozPreservesPitch=x.webkitPreservesPitch=true;}catch(_){}x.defaultPlaybackRate=x.playbackRate=s.ri;}
    const want=s.si+(now-s.tb)/ro*s.ri;                    // waar het volgende nu zou moeten zitten (sec van dat nummer)
-   if(!s.started&&left<PRE+.15&&want>=-.03){   // start pas als het nieuwe nummer echt op die plek kan zitten (niet vóór zijn begin)
+   if(!s.started&&want>=-.03&&(s.early||left<PRE+.15)){   // start pas als het nieuwe nummer echt op die plek kan zitten (niet vóór zijn begin)
 s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,want);}catch(_){}x.playbackRate=s.ri;x.play().catch(()=>{});
      s.st=performance.now();dlog('mix: volgende start stil @'+now.toFixed(1)+' wissel @'+s.tb.toFixed(1)+(s.fI?' (effecten in)':'')+(s.fO?' (effecten uit)':''));}
    if(s.started&&!x.paused){
@@ -164,8 +265,9 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
      if(o.paused&&performance.now()-s.st<1500){dlog('mix: maar één tegelijk, meteen wisselen');x.muted=false;try{x.volume=VOL*VOL;}catch(_){}fx(x,NEUTRAL,.05);hand(s,false);return;}
      const err=x.currentTime-Math.max(0,want);
      const quiet=left>0.05||(s.fI&&(now-s.tb)/s.L<2)||(!s.fI&&!VOLOK&&left>-.05);   // nog (bijna) niet te horen
-     if(quiet||Math.abs(err)>.25){if(Math.abs(err)>.06&&want>0)try{x.currentTime=want;}catch(_){}}           // nog stil of te ver ernaast: juist zetten
-     else x.playbackRate=s.ri*(1-Math.max(-.015,Math.min(.015,err*.6)));                         // hoorbaar: zacht bijsturen zoals een dj
+     if(Math.abs(err)>.25||(quiet&&!s.early&&Math.abs(err)>.06)){if(want>0)try{x.currentTime=want;}catch(_){}}           // te ver ernaast: juist zetten
+     else{const q=quiet?s.ri*(1-Math.max(-.05,Math.min(.05,err*1.2))):(Math.abs(err)>.008?s.ri*(1-Math.max(-.015,Math.min(.015,err*.6))):s.ri);   // stil: sneller bijsturen; hoorbaar: zacht zoals een dj, kleine verschillen laten
+       if(Math.abs(x.playbackRate-q)>.0015)x.playbackRate=q;}                                     // niet elke 40 ms een nieuwe snelheid (hapert op iPhone)
      if(left<=0){
        const v=VOL*VOL;
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
@@ -187,7 +289,7 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
  if(MX.s&&MX.s.done)MX.s=null;
  if(isDeck(e)&&!MX.s)fx(e,{},.1);                         // volume bijhouden
  if(!AU.want||!e||e.paused)return;
- if(e.duration&&e.duration-e.currentTime<75&&!MX.s){const p=plan();if(p){p.oe=e;p.t0=e.currentTime;MX.s=p;dlog('mix gepland: '+(p.beat?'op de tel':'zacht')+(p.fI||p.fO?' met effecten':'')+' @'+p.tb.toFixed(1)+'/'+e.duration.toFixed(0)+' over '+Math.round((p.tb-e.currentTime)/(e.playbackRate||1))+' s');}}}
+ if(e.duration&&e.duration-e.currentTime<110&&!MX.s){const p=plan();if(p){p.oe=e;p.t0=e.currentTime;MX.s=p;dlog('mix gepland: '+(p.beat?'op de tel':'zacht')+(p.fI||p.fO?' met effecten':'')+' @'+p.tb.toFixed(1)+'/'+e.duration.toFixed(0)+' over '+Math.round((p.tb-e.currentTime)/(e.playbackRate||1))+' s');}}}
 // balk onderaan: welk nummer er binnenkomt en hoe lang nog tot de drop
 function banner(s){let el=document.getElementById('mxBan');
  if(!s||!s.loaded||document.body.classList.contains('tv')){if(el)el.style.display='none';return;}
