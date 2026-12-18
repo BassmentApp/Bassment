@@ -11,7 +11,7 @@
 (()=>{
 const MX={on:localStorage.getItem('amix')==='1',bpm:+localStorage.getItem('amixbpm')||124,s:null,iv:0};window.MX=MX;
 const VOLOK=(()=>{try{const a=new Audio();a.volume=.5;return Math.abs(a.volume-.5)<.01;}catch(e){return false;}})();
-const PH=32,FADE=32,PRE=1.6;              // frase = 32 tellen, overgang 32 tellen, 1,6 s gedempt vooraf
+const PH=16,FADE=32,PRE=1.6;              // frase = 4 maten (16 tellen), zoals rekordbox telt
 Object.assign(TR,{
  'Automatisch mixen':['Auto mix','Mix automatique','Automatisch mixen','Mezcla automática','自动混音'],
  'De app mixt de nummers in elkaar zoals een dj: alles op hetzelfde tempo en op de tel. Het nieuwe nummer komt rustig binnen zonder bas; op de drop komt de bas erin en verdwijnt het oude nummer met galm en echo. Die effecten werken bij Internet Archive en Audius; Bandcamp laat geen bewerking toe, daar wordt het een gewone overgang (op iPhone een wissel op de tel).':['The app mixes tracks like a DJ: same tempo, on the beat. The new track comes in calmly without bass; at the drop the bass comes in and the old track fades away with reverb and echo. These effects work with Internet Archive and Audius; Bandcamp does not allow processing, there it is a plain transition (on iPhone a cut on the beat).','L’app enchaîne les morceaux comme un DJ : même tempo, sur le temps. Le nouveau morceau arrive doucement sans basses ; au drop les basses arrivent et l’ancien morceau disparaît avec réverb et écho. Ces effets fonctionnent avec Internet Archive et Audius ; Bandcamp n’autorise pas le traitement, ce sera une transition simple (sur iPhone une coupe sur le temps).','Die App mischt die Titel wie ein DJ: gleiches Tempo, auf dem Beat. Der neue Titel kommt ruhig ohne Bass herein; beim Drop kommt der Bass und der alte Titel verschwindet mit Hall und Echo. Diese Effekte funktionieren mit Internet Archive und Audius; Bandcamp erlaubt keine Bearbeitung, dort gibt es einen einfachen Übergang (auf dem iPhone einen Schnitt auf dem Beat).','La app mezcla las canciones como un DJ: mismo tempo, en el beat. La nueva canción entra suave sin graves; en el drop entran los graves y la anterior desaparece con reverb y eco. Estos efectos funcionan con Internet Archive y Audius; Bandcamp no permite procesar el audio, allí será una transición simple (en iPhone un corte en el beat).','应用像 DJ 一样混音：统一速度、对拍。新曲目先无低音平稳进入；到 drop 时低音进入，旧曲目带着混响和回声淡出。这些效果适用于 Internet Archive 和 Audius；Bandcamp 不允许处理音频，那里是普通过渡（iPhone 上在节拍上切换）。'],
@@ -160,15 +160,15 @@ const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
 function shadow(){if(VOLOK||!MX.on||document.hidden)return;const e=AU.el,b=AU.b,r=AU.r,now=performance.now();
  if(MX.back){backStep();return;}
  if(e===b){if(MX.sh)MX.sh=null;backStart();return;}
- if(!isDeck(e)||!r||e.paused||!AU.want||AU.cm||AU.call){if(MX.sh){try{b.pause();}catch(_){}MX.sh=null;}return;}
- if(!MX.sh||MX.sh.key!==r.key||MX.sh.el!==e){MX.sh={key:r.key,el:e,t:now,sk:now};b.muted=true;
+ if(!isDeck(e)||!r||e.paused||!AU.want||AU.cm||AU.call||(MX.s&&MX.s.loaded)||now-(MX.hT||0)<8000){if(MX.sh){try{b.pause();}catch(_){}MX.sh=null;}return;}   // tijdens en net na een mix: geen extra speler (minder werk voor de gsm)
+ if(!MX.sh||MX.sh.key!==r.key||MX.sh.el!==e){MX.sh={key:r.key,el:e,t:now,sk:0};b.muted=true;
    if(b.src!==r.stream){b.src=r.stream;b.preload='auto';b.load();}b.onerror=null;b.playbackRate=e.playbackRate;b.play().catch(()=>{});return;}
  b.muted=true;
  if(b.paused){if(b.readyState>=2&&now-MX.sh.t>1500){MX.sh.t=now;b.play().catch(()=>{});}return;}
  if(b.readyState<2)return;
  const d=b.currentTime-e.currentTime;
- if(Math.abs(d)>.15){if(now-MX.sh.sk>1500){MX.sh.sk=now;try{b.currentTime=e.currentTime+.03;}catch(_){}}}
- else{const rt=e.playbackRate*(1-clamp(d*1.2,.05));if(Math.abs(b.playbackRate-rt)>.002)b.playbackRate=rt;}}
+ if(Math.abs(b.playbackRate-e.playbackRate)>.001)b.playbackRate=e.playbackRate;
+ if(Math.abs(d)>.25&&now-MX.sh.sk>3000){MX.sh.sk=now;try{b.currentTime=e.currentTime+.03;}catch(_){}}}   // alleen grof gelijk houden: geen snelheidswissels
 function toPlain(why){if(VOLOK||!MX.on)return;const e=AU.el,b=AU.b,r=AU.r;
  if(MX.back){try{MX.back.d.pause();}catch(_){}MX.back=null;}
  if(!isDeck(e)||!r||e.paused||AU.cm||AU.call)return;
@@ -214,7 +214,7 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
    const x=mlNext(pl)||digNext(pl)||recNext(pl,o)||choose(pl,true,o);if(x&&x.key!==o.key){NX=n={r:x,from:o.key};dlog('mix kiest zelf: '+tname(x));}}
  if(!n||n.from!==o.key||!n.r||!hasStream(n.r)||n.r.key===o.key)return null;const i=n.r;
  const D=e.duration,t=e.currentTime,ro=e.playbackRate||1;
- const fO=isDeck(e)&&!!e._fx,fI=corsOk(i.stream)&&(VOLOK||!document.hidden)&&fxReady();
+ const fO=isDeck(e)&&!!e._fx,fI=fO&&corsOk(i.stream)&&(VOLOK||!document.hidden)&&fxReady();   // beide via de effecten of beide gewoon: zelfde vertraging (bluetooth)
  const el=fI?(e===AU.d?AU.e:AU.d):AU.c;if(fI&&!chain(el))return null;
  if(okBpm(o)&&okBpm(i)&&o.beat0>=0){                  // op de tel
    if(isDeck(e)&&mixOk(o)){const Ao=MX.an[o.key];if(Ao===undefined){analyze(o);return null;}if(Ao===null)return null;}   // eerst de echte beat van het huidige nummer
@@ -265,9 +265,14 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
      if(o.paused&&performance.now()-s.st<1500){dlog('mix: maar één tegelijk, meteen wisselen');x.muted=false;try{x.volume=VOL*VOL;}catch(_){}fx(x,NEUTRAL,.05);hand(s,false);return;}
      const err=x.currentTime-Math.max(0,want);
      const quiet=left>0.05||(s.fI&&(now-s.tb)/s.L<2)||(!s.fI&&!VOLOK&&left>-.05);   // nog (bijna) niet te horen
-     if(Math.abs(err)>.25||(quiet&&!s.early&&Math.abs(err)>.06)){if(want>0)try{x.currentTime=want;}catch(_){}}           // te ver ernaast: juist zetten
-     else{const q=quiet?s.ri*(1-Math.max(-.05,Math.min(.05,err*1.2))):(Math.abs(err)>.008?s.ri*(1-Math.max(-.015,Math.min(.015,err*.6))):s.ri);   // stil: sneller bijsturen; hoorbaar: zacht zoals een dj, kleine verschillen laten
-       if(Math.abs(x.playbackRate-q)>.0015)x.playbackRate=q;}                                     // niet elke 40 ms een nieuwe snelheid (hapert op iPhone)
+     // bijsturen zoals een dj aan de pitch: niet elke 40 ms (dat hapert op iPhone), maar af en toe één korte duw.
+     // Het verschil wordt gemiddeld over ~0,5 s (de klok van de speler verspringt in stapjes van enkele ms).
+     const pn=performance.now();s.eb=s.eb||[];s.eb.push(err);if(s.eb.length>12)s.eb.shift();
+     if(Math.abs(err)>.25||(quiet&&!s.early&&Math.abs(err)>.06)){if(want>0)try{x.currentTime=want;}catch(_){}s.eb=[];s.pz=0;}   // te ver ernaast: juist zetten
+     else if(s.pz){if(pn>s.pz){x.playbackRate=s.ri;s.pz=0;s.eb=[];s.lc=pn;}}                      // duw voorbij: terug op het juiste tempo
+     else if(s.eb.length>=10&&pn-(s.lc||0)>(quiet?600:4000)){const m=s.eb.slice().sort((a,b)=>a-b)[s.eb.length>>1],thr=quiet?.005:.015;
+       if(Math.abs(m)>thr){const mx=quiet?.04:.008,T=Math.max(.4,Math.min(quiet?1.5:4,Math.abs(m)/mx));
+         x.playbackRate=s.ri*(1-m/T);s.pz=pn+T*1000;}else s.lc=pn;}
      if(left<=0){
        const v=VOL*VOL;
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
@@ -299,7 +304,7 @@ function banner(s){let el=document.getElementById('mxBan');
  const key=r.key+head+tail;if(el._k!==key){el._k=key;el.innerHTML=(r.cover?`<img src="${esc(r.cover)}" style="width:34px;height:34px;object-fit:cover;flex:none">`:'')+
    `<span style="flex:1;min-width:0"><span style="text-transform:uppercase;letter-spacing:.06em">${esc(head)} · ${esc(tail)}</span><br><span style="color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(tname(r))} · ${esc(r.artist||'')}</span></span>`;}
  el.style.display='flex';}
-function hand(s,tail){s.done=1;const x=s.el,o=s.o;AU.mixIn={key:s.i.key,el:x};AU.tp=performance.now();MX.s=null;
+function hand(s,tail){s.done=1;MX.hT=performance.now();const x=s.el,o=s.o;AU.mixIn={key:s.i.key,el:x};AU.tp=performance.now();MX.s=null;
  if(tail)MX.tail={el:o,end:performance.now()+400};          // de galm rinkelt in de effecten zelf verder uit
  try{autoNext(true,false);}catch(e){dlog('mix fout: '+e.message);}
  // de kaart laadt soms pas een tel later (render): auLoad neemt dan het mengelement over. Gebeurt dat niet, opruimen.
