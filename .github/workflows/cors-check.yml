@@ -1,0 +1,31 @@
+name: cors-check
+on: {push: {branches: ['claude/cors-check-*']}}
+permissions: {contents: write}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - > cors.txt <<'P'
+          import json,urllib.request
+          d=json.load(open('data.json'))['releases']
+          urls=[]
+          for s in ('bandcamp','audius','archive'):
+            n=0
+            for r in d:
+              u=r.get('stream') or ''
+              if (r.get('source') or 'bandcamp').startswith(s) and u:
+                if u.startswith('~'):u='https://t4.bcbits.com/stream/'+u[1:]
+                urls.append((s,u));n+=1
+                if n>=3:break
+          for s,u in urls:
+            for m in ('GET','OPTIONS'):
+              try:
+                q=urllib.request.Request(u,method=m,headers={'Origin':'https://bassmentapp.github.io','Range':'bytes=0-1','User-Agent':'Mozilla/5.0','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'range'})
+                h=urllib.request.urlopen(q,timeout=20)
+                print(s,m,h.status,h.geturl()[:50],{k:v for k,v in h.headers.items() if 'access' in k.lower() or k.lower() in('content-type','timing-allow-origin','server')})
+              except Exception as e:print(s,m,'ERR',str(e)[:150])
+          P
+          cat cors.txt
+          git config user.name bot; git config user.email bot@users.noreply.github.com; git add cors.txt; git commit -m cors; git push
