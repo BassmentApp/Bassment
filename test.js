@@ -27,7 +27,7 @@ Object.assign(TR,{
 window.mixBox=()=>`<div class="box"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mx1" style="width:auto;flex:none" ${MX.on?'checked':''}> <span><b>${tx('Automatisch mixen')}</b><br><small>${tx('De app mixt de nummers in elkaar zoals een dj: alles op hetzelfde tempo en op de tel. Het nieuwe nummer komt rustig binnen zonder bas; op de drop komt de bas erin en verdwijnt het oude nummer met galm en echo. Die effecten werken bij Internet Archive en Audius; Bandcamp laat geen bewerking toe, daar wordt het een gewone overgang (op iPhone een wissel op de tel).')}</small></span></label>
  <div id="mxs" style="margin-top:10px;${MX.on?'':'display:none'}"><b>${tx('Tempo van de mix')}: <span id="mxv">${MX.bpm}</span> BPM</b><input type="range" id="mx2" min="80" max="180" step="1" value="${MX.bpm}" style="width:100%;margin-top:6px"></div></div>`;
 window.mixWire=()=>{const c=$('mx1'),r=$('mx2');if(!c)return;
- c.onchange=()=>{MX.on=c.checked;localStorage.setItem('amix',MX.on?'1':'0');$('mxs').style.display=MX.on?'':'none';
+ c.onchange=()=>{MX.on=c.checked;amixCls();localStorage.setItem('amix',MX.on?'1':'0');$('mxs').style.display=MX.on?'':'none';
    NX=null;try{nxPlan();}catch(_){}
    if(MX.on){setLock(MX.bpm);toast(tx('Automatisch mixen aan: {0} BPM',MX.bpm));}else{mixAbort();setLock(0);toast(tx('Automatisch mixen uit'));}mixRun();};
  r.oninput=()=>{$('mxv').textContent=r.value;};
@@ -38,7 +38,7 @@ const rateFor=r=>lockRate(r);
 const okBpm=r=>r&&r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(lockB()/c-1)<=.16);
 // lengte van één tel van het slot, in seconden van het nummer zelf (bij snelheid rt)
 const beatT=rt=>60/lockB()*rt;
-const IN=16,SW=32,OUT=8;                  // tellen: nieuw nummer zacht binnen (0-16), baswissel op de drop (32), oud nummer weg met galm (32-40)
+const IN=16,SW=32,OUT=16;                 // tellen: nieuw nummer zacht binnen, baswissel op de drop (SW), oud nummer dooft 16 tellen uit in galm
 
 /* ---- Eigen effecten (WebAudio): galm, echo op de tel, bas-/hoog-EQ en filters. Alleen voor bronnen die bewerken
    toelaten (Internet Archive, Audius); Bandcamp verbiedt het (geen CORS), daar blijft het een gewone mix. ---- */
@@ -57,11 +57,11 @@ function fxGraph(){if(MX.g)return MX.g;const c=AU.det;if(!c||!c.createConvolver)
  // galm: zelfgemaakte 'zaal' van 2,6 s (ruis die uitdooft, links en rechts verschillend, hoog dooft sneller), zonder bas
  const IRL=VOLOK?2.6:1.8,n=Math.floor(c.sampleRate*IRL),ir=c.createBuffer(2,n,c.sampleRate);   // iPhone: kortere galm = minder rekenwerk
  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let k=0;k<n;k++){const t=k/c.sampleRate,w=Math.random()*2-1;lp+=(w-lp)*(0.6-0.45*Math.min(1,t/IRL));d[k]=lp*Math.pow(1-t/IRL,2.6)*(t<.02?t/.02:1);}}
- const vhp=c.createBiquadFilter(),conv=c.createConvolver(),vout=c.createGain();vhp.type='highpass';vhp.frequency.value=350;conv.buffer=ir;vout.gain.value=.6;
+ const vhp=c.createBiquadFilter(),conv=c.createConvolver(),vout=c.createGain();vhp.type='highpass';vhp.frequency.value=350;conv.buffer=ir;vout.gain.value=.42;
  conv.connect(vout);vout.connect(cp);   // vhp→conv pas tijdens een mix (rev): de galm rekent anders altijd mee
  // echo op de tel (3/4 tel), elke herhaling dunner en donkerder, zonder bas
  const ehp=c.createBiquadFilter(),dl=c.createDelay(2),fb=c.createGain(),ft=c.createBiquadFilter(),fh=c.createBiquadFilter(),eout=c.createGain();
- ehp.type='highpass';ehp.frequency.value=300;ft.type='lowpass';ft.frequency.value=3500;fh.type='highpass';fh.frequency.value=250;fb.gain.value=.52;eout.gain.value=1;
+ ehp.type='highpass';ehp.frequency.value=300;ft.type='lowpass';ft.frequency.value=3500;fh.type='highpass';fh.frequency.value=250;fb.gain.value=.48;eout.gain.value=.7;
  ehp.connect(dl);dl.connect(ft);ft.connect(fh);fh.connect(fb);fb.connect(dl);dl.connect(eout);eout.connect(cp);eout.connect(vhp);
  let ron=false;const rev=on=>{if(on===ron)return;ron=on;try{if(on)vhp.connect(conv);else vhp.disconnect(conv);}catch(e){}};
  return MX.g={c,vin:vhp,ein:ehp,dl,master:cp,rev};}
@@ -88,6 +88,9 @@ window.mixLoad=(r,plain)=>{if(!MX.on||!r||!corsOk(r.stream)||(!VOLOK&&document.h
  if(AU.want)el.play().catch(()=>{});return true;};
 // mixbaar = bron die bewerken toelaat (Internet Archive, Audius) en een gemeten tempo dat het slot haalt
 window.mixOk=r=>!!(r&&corsOk(r.stream)&&r.bpm>0&&okBpm(r));
+// zo dicht mogelijk bij het mix-tempo (minder versnellen = properder geluid): eerst ±3%, anders ±6%, ±10%, anders alles
+window.mixNear=q=>{const d=r=>Math.abs(lockRate(r)-1);for(const m of [.03,.06,.1]){const n=q.filter(r=>d(r)<=m);if(n.length>=6)return n;}return q;};
+const amixCls=()=>{try{document.documentElement.classList.toggle('amix',!!MX.on);}catch(e){}};amixCls();
 /* Waar zit de drop? Het begin van het nieuwe nummer (±1,2 MB) wordt gedecodeerd; per blok van 16 tellen meten we de
    basenergie. De drop = het eerste blok dat duidelijk luider is dan wat ervoor kwam. Zo start het nieuwe nummer op het
    juiste stuk: zijn drop valt precies op het moment dat het oude nummer weggaat. */
@@ -236,7 +239,7 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
    if(tb<t+3)return null;
    // vanaf het begin meespelen (stil) i.p.v. erin te springen: verspringen in een mp3 is vaak een fractie ernaast
    const early=si/ri<55&&(tb-t)/ro>si/ri+4;
-   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,early,IN:IN_,SW:SW_};}
+   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,early,IN:IN_,SW:SW_,k:ri/(rateFor(o)||ro)};}   // k = tempoverhouding nieuw/oud: blijft gelijk als je de tempo-schuif verschuift
  if(VOLOK&&D>40){const tb=D-9;if(tb<t+3)return null;return {o,i,r:i,tb,ri:rateFor(i),si:0,beat:0,L:0,el:AU.c,fI:false,fO,cut:false,IN,SW};}   // zonder bpm: zachte overgang van 8 s
  return null;}
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -257,7 +260,8 @@ function tick(){deckGuard();shadow();if(MX.g)MX.g.rev(!!((MX.s&&MX.s.loaded&&(MX
      x.src=s.i.stream;x.preload='auto';x.load();
      x.onerror=()=>{if(MX.s===s){if(s.fI)MX.nocors[hostOf(s.i.stream)]=1;dlog('mix: volgende laadt niet');mixAbort();}};
      try{x.preservesPitch=x.mozPreservesPitch=x.webkitPreservesPitch=true;}catch(_){}x.defaultPlaybackRate=x.playbackRate=s.ri;}
-   const want=s.si+(now-s.tb)/ro*s.ri;                    // waar het volgende nu zou moeten zitten (sec van dat nummer)
+   if(s.k){s.ri=ro*s.k;}                                   // tempo-schuif verschoven tijdens de mix: het nieuwe nummer volgt mee (anders dubbel/naast elkaar)
+   const want=s.si+(now-s.tb)*(s.k||s.ri/ro);              // waar het volgende nu zou moeten zitten (sec van dat nummer)
    if(!s.started&&want>=-.03&&(s.early||left<PRE+.15)){   // start pas als het nieuwe nummer echt op die plek kan zitten (niet vóór zijn begin)
 s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,want);}catch(_){}x.playbackRate=s.ri;x.play().catch(()=>{});
      s.st=performance.now();dlog('mix: volgende start stil @'+now.toFixed(1)+' wissel @'+s.tb.toFixed(1)+(s.fI?' (effecten in)':'')+(s.fO?' (effecten uit)':''));}
@@ -271,6 +275,7 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
      const pn=performance.now();s.eb=s.eb||[];s.eb.push(err);if(s.eb.length>12)s.eb.shift();
      if(Math.abs(err)>.25||(quiet&&!s.early&&Math.abs(err)>.06)){if(want>0)try{x.currentTime=want;}catch(_){}s.eb=[];s.pz=0;}   // te ver ernaast: juist zetten
      else if(s.pz){if(pn>s.pz){x.playbackRate=s.ri;s.pz=0;s.eb=[];s.lc=pn;}}                      // duw voorbij: terug op het juiste tempo
+     else if(Math.abs(x.playbackRate-s.ri)>.0015){x.playbackRate=s.ri;s.eb=[];}                    // tempo van het oude nummer veranderde: meteen mee
      else if(s.eb.length>=10&&pn-(s.lc||0)>(quiet?600:4000)){const m=s.eb.slice().sort((a,b)=>a-b)[s.eb.length>>1],thr=quiet?.005:.015;
        if(Math.abs(m)>thr){const mx=quiet?.04:.008,T=Math.max(.4,Math.min(quiet?1.5:4,Math.abs(m)/mx));
          x.playbackRate=s.ri*(1-m/T);s.pz=pn+T*1000;}else s.lc=pn;}
@@ -279,14 +284,16 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
        const b=(now-s.tb)/s.L,IN=s.IN,SW=s.SW;          // tellen sinds het wisselpunt
        // het nieuwe nummer: zacht binnen zonder bas (en wat minder hoog), op de drop komt de bas erin
-       if(s.fI)fx(x,{dry:Math.sin(Math.min(1,b/IN)*Math.PI/2),bass:b<SW-.25?-30:0,high:lin(-6,0,b/IN)},b>=SW-.5&&b<SW+.5?.015:.08);
+       if(s.fI)fx(x,{dry:b<SW-.25?.72*Math.sin(Math.min(1,b/IN)*Math.PI/2):1,bass:b<SW-.25?-30:0,high:lin(-6,0,b/IN)},b>=SW-.5&&b<SW+.5?.015:.08);
        else if(VOLOK){x.muted=false;try{x.volume=v*Math.sin(Math.min(1,b/IN)*Math.PI/2);}catch(_){}}
        else if(b>=SW-.02){x.muted=false;}
-       // het oude nummer: tot de drop zakken bas en laag stilaan en komt er wat galm bij; net voor de drop gaat de laatste
-       // tel in de echo (echo-worp), op de drop is de bas weg en verdwijnt het met galm, echo en filters
-       if(s.fO){const q=(b-SW)/OUT;
-         fx(o,{bass:b<SW-.25?lin(0,-6,(b-SW+8)/8):-40,hp:b<SW?lin(20,110,(b-SW+8)/8):lin(110,900,q),lp:b<SW?20000:lin(20000,3000,q),high:b<SW?0:lin(0,-10,q),
-           dry:b<SW?1:Math.cos(Math.min(1,q)*Math.PI/2),send:b<SW-4?0:(b<SW?lin(0,.35,(b-SW+4)/4):lin(.35,.6,q)),echo:b>=SW-1&&b<SW+1?1:0},b>=SW-1.5&&b<SW+1.5?.015:.08);
+       // het oude nummer: vanaf het begin van het aftellen vloeit het stilaan weg: galm en (in de tweede helft) echo
+       // groeien mee, bas en laag zakken, het wordt wat zachter. Net voor de drop een echo-worp; op de drop is de bas weg
+       // en dooft het in 16 tellen zacht uit in galm en echo.
+       if(s.fO){const q=Math.min(1,(b-SW)/OUT),c=Math.max(0,Math.min(1,b/SW)),c2=Math.max(0,Math.min(1,(b-SW/2)/(SW/2)));
+         fx(o,{bass:b<SW-.25?lin(0,-3,c):-40,hp:b<SW?lin(20,45,c):lin(140,900,q),lp:b<SW?20000:lin(20000,3200,q),high:b<SW?lin(0,-3,c):lin(-3,-12,q),
+           dry:b<SW?lin(1,.75,c):.75*Math.cos(q*Math.PI/2),send:b<SW?.32*Math.pow(c,1.3):lin(.32,.5,q),
+           echo:b>=SW-1&&b<SW+1?.7:(b<SW?.28*c2:lin(.35,0,q))},b>=SW-1.5&&b<SW+1.5?.015:.12);
          try{MX.g.dl.delayTime.setTargetAtTime(Math.min(1.9,s.L/ro*.75),MX.g.c.currentTime,.05);}catch(_){}
          if(b>=SW+OUT){hand(s,true);return;}}
        else if(VOLOK){try{o.volume=v*Math.cos(Math.max(0,Math.min(1,(b-(SW-IN))/IN))*Math.PI/2);}catch(_){}if(b>=SW){hand(s,false);return;}}
