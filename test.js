@@ -98,8 +98,8 @@ MX.an={};
 /* Echte beat meten (v115): het begin van het nummer (±1,2 MB) wordt gedecodeerd. Uit de bas (kick) halen we elke tel op
    ~1 ms nauwkeurig: tempo en fase via een kam over alle tellen, daarna een rechte lijn door de gevonden kicks.
    Zo krijgt elk nummer zijn echte BPM (niet die van de zoeker) en weten we waar de kick begint (ks) en waar de drop zit. */
-const ANK='mxan';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
-function anSave(k,v){ANC[k]=[v.bpm||0,v.b0||0,v.ks==null?-1:v.ks,v.drop==null?-1:v.drop];const ks=Object.keys(ANC);if(ks.length>400)delete ANC[ks[0]];try{localStorage.setItem(ANK,JSON.stringify(ANC));}catch(e){}}
+const ANK='mxan2';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
+function anSave(k,v){ANC[k]=[v.bpm||0,v.b0||0,v.ks==null?-1:v.ks,v.drop==null?-1:v.drop,v.kick==null?-1:v.kick];const ks=Object.keys(ANC);if(ks.length>400)delete ANC[ks[0]];try{localStorage.setItem(ANK,JSON.stringify(ANC));}catch(e){}}
 function anApply(r,v){if(!v||!(v.bpm>0))return;if(r._bpmZ==null){r._bpmZ=r.bpm;r._b0Z=r.beat0;}
  r.bpm=Math.round(v.bpm*1000)/1000;r.beat0=v.b0;r._ks=v.ks;
  if(AU.r===r&&AU.lock){const q=lockRate(r);if(Math.abs(q-AU.rate)>.0003){AU.rate=q;try{rateApply();}catch(e){}}}}
@@ -130,8 +130,37 @@ function beatGrid(L,R2,sr,prior){
  const K=pts.map(p=>p[2]>=thr);let ksn=null;for(let q=0;q+3<pts.length;q++)if(K[q]&&K[q+1]&&K[q+2]&&K[q+3]){ksn=pts[q][0];break;}
  const bt=B*hs;let b0=A*hs;while(b0-bt>=-.002)b0-=bt;while(b0<-.002)b0+=bt;b0=Math.max(0,b0);
  return {bpm,b0,ks:ksn==null?null:Math.max(0,(A+B*ksn)*hs),bt,rs,n:use.length};}
+// maat en frase (v119): waar valt tel 1 van de maat en het begin van een frase (4 maten)?
+// Per tel de energie in laag/midden/hoog. Een nieuwe maat of frase is waar de klank verandert (iets komt erbij of valt weg):
+// elke verandering telt als één stem voor haar plek in de maat (mod 4) en in de frase (mod 16). Clap/snare op tel 2 en 4 helpt.
+// Geeft de tijd van het frasebegin op of vlak vóór de plek waar de kick begint.
+function barPhase(L,R2,sr,G){if(!G||!(G.bt>0))return null;
+ const bt=G.bt,b0=G.b0,nB=Math.floor((L.length/sr-b0)/bt)-1;if(nB<40)return null;
+ const a1=Math.exp(-2*Math.PI*150/sr),a2=Math.exp(-2*Math.PI*1000/sr),a3=Math.exp(-2*Math.PI*5000/sr);
+ const eL=new Float64Array(nB),eM=new Float64Array(nB),eH=new Float64Array(nB),cM=new Float64Array(nB);
+ let y1=0,y2=0,m=0,h=0;const step=(v)=>{y1=a1*y1+(1-a1)*v;y2=a1*y2+(1-a1)*y1;m=a2*m+(1-a2)*v;h=a3*h+(1-a3)*v;};
+ for(let i=Math.max(0,Math.floor((b0-bt)*sr));i<Math.floor(b0*sr);i++)step((L[i]+R2[i])*.5);
+ for(let n=0;n<nB;n++){const i0=Math.floor((b0+n*bt)*sr),i1=Math.floor((b0+(n+1)*bt)*sr),iq=i0+((i1-i0)>>2);let l=0,mm=0,hh=0,cq=0;
+   for(let i=i0;i<i1;i++){step((L[i]+R2[i])*.5);const md=h-y2,hi=(L[i]+R2[i])*.5-h,cl=h-m;l+=y2*y2;mm+=md*md;hh+=hi*hi;if(i<iq)cq+=cl*cl;}
+   const k=i1-i0||1;eL[n]=l/k;eM[n]=mm/k;eH[n]=hh/k;cM[n]=Math.log(cq/k+1e-10);}
+ // ruisvloer: stille stukken niet laten meetellen als grote sprongen
+ const fl=e=>{const s=Array.from(e).sort((x,y)=>x-y);return Math.max(1e-9,s[Math.floor(s.length*.9)]*1e-3);};
+ const F=[eL,eM,eH].map(e=>{const f0=fl(e);return Array.from(e,x=>Math.log(x+f0));});
+ const nov=(n,w)=>{let d=0;for(const f of F){let A=0,B=0;for(let j=0;j<w;j++){A+=f[n-1-j];B+=f[n+j];}d+=Math.min(3,Math.abs(B-A)/w);}return d;};
+ const d=new Float64Array(nB);for(let n=4;n+4<=nB;n++)d[n]=nov(n,4);
+ const V4=[0,0,0,0],V16=new Array(16).fill(0);let tot=0;
+ for(let n=6;n+6<=nB;n++){const v=d[n];if(v<.25||v<d[n-1]||v<d[n+1]||v<d[n-2]||v<d[n+2])continue;const w=Math.sqrt(v);V4[n%4]+=w;V16[n%16]+=w;tot+=w;}
+ // clap/snare op tel 2 en 4: midden-hoog vooraan in de tel, t.o.v. de buren
+ let cb=0,cc=0;for(let n=1;n+1<nB;n++){const x=cM[n]-(cM[n-1]+cM[n+1])/2;cb+=n%2?x:-x;cc++;}cb/=cc||1;   // >0: clap op oneven tellen
+ const sc4=V4.map((v,p)=>v/(tot||1)*4+(Math.abs(cb)>.3?Math.sign(cb)*(p%2===0?1:-1)*Math.min(.8,Math.abs(cb)*.4):0));
+ let best=-1e9,bq=0;for(let q=0;q<16;q++){const s=sc4[q%4]*2+V16[q]/(tot||1)*4+(q===0?.05:0);if(s>best){best=s;bq=q;}}
+ const r4=[...sc4].sort((x,y)=>y-x),conf=r4[0]-r4[1];
+ const ksn=G.ks!=null?Math.max(0,Math.round((G.ks-b0)/bt)):0;
+ let n=ksn-((ksn-bq)%16+16)%16;                                          // frasebegin op of vóór de kick
+ if(n<0){n=ksn-((ksn-bq)%4+4)%4;if(n<0)n+=4;}                            // geen hele frase ervoor: dan de maat
+ return {ph:b0+n*bt,q:bq,conf,cb,n};}
 function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
- const C=ANC[r.key];if(C){const v={bpm:C[0]||0,b0:C[1],ks:C[2]<0?null:C[2],drop:C[3]<0?null:C[3]};MX.an[r.key]=v;anApply(r,v);return;}
+ const C=ANC[r.key];if(C){const v={bpm:C[0]||0,b0:C[1],ks:C[2]<0?null:C[2],drop:C[3]<0?null:C[3],kick:C[4]==null||C[4]<0?null:C[4]};MX.an[r.key]=v;anApply(r,v);return;}
  MX.an[r.key]=null;MX.busy=1;const c=AU.det,t0=performance.now();
  const done=v=>{MX.an[r.key]=v;MX.busy=0;anApply(r,v);if(!v.err)anSave(r.key,v);
    dlog('beat '+(v.bpm?v.bpm.toFixed(2)+' bpm (zoeker '+(r._bpmZ||r.bpm)+'), kick vanaf '+(v.ks!=null?v.ks.toFixed(2):'?')+' s':'niet gemeten')+', drop '+(v.drop!=null?v.drop.toFixed(1)+' s':'?')+' ('+Math.round(performance.now()-t0)+' ms): '+tname(r));};
@@ -139,13 +168,17 @@ function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
    return new Promise((ok,no)=>{const p=c.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);});})
  .then(ab=>{const sr=ab.sampleRate,L=ab.getChannelData(0),R2=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
    let G=null;try{G=beatGrid(L,R2,sr,+r.bpm||lockB());}catch(e){dlog('beat: '+e.message);}
-   const bt=G?G.bt:60/r.bpm,b0=G?(G.ks!=null?G.ks:G.b0):Math.max(0,+r.beat0||0),bl=16*bt;
-   const a=Math.exp(-2*Math.PI*160/sr);let y=0;const E=[];let k=0,acc=0,cnt=0,edge=Math.floor((b0+bl)*sr);
-   for(let i=Math.floor(b0*sr);i<n;i++){const v=(L[i]+R2[i])*.5;y=a*y+(1-a)*v;acc+=y*y;cnt++;if(i>=edge){E.push(acc/cnt);acc=0;cnt=0;k++;edge=Math.floor((b0+(k+1)*bl)*sr);}}
-   let d=-1;if(E.length>=3){const mx=Math.max(...E);
-     for(let i=2;i<E.length;i++){const prev=Math.max(E[i-1],E[i-2]);if(E[i]>=.72*mx&&E[i]>=1.6*prev){d=i;break;}}
-     if(d<0){let best=1.45,bi=-1;for(let i=1;i<E.length;i++){const q=E[i]/(E[i-1]+1e-9);if(q>best&&E[i]>.5*mx){best=q;bi=i;}}d=bi;}}
-   done({drop:d>0?b0+d*bl:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null});})
+   const kick=G?G.ks:null;                            // waar de kick echt begint
+   if(G)try{const P=barPhase(L,R2,sr,G);if(P&&P.conf>=.5){dlog('maat: tel 1 op '+P.ph.toFixed(2)+' s (kick '+(G.ks!=null?G.ks.toFixed(2):'?')+', zeker '+P.conf.toFixed(1)+')');G.ks=P.ph;}}catch(e){dlog('maat: '+e.message);}
+   // drop: per maat (niet per 16 tellen) de grootste sprong in de bas; 8 tellen erna t.o.v. 8 tellen ervoor
+   const bt=G?G.bt:60/r.bpm,b0=G?(G.ks!=null?G.ks:G.b0):Math.max(0,+r.beat0||0);
+   const a=Math.exp(-2*Math.PI*160/sr);let y=0;const E=[];let k=0,acc=0,cnt=0,edge=Math.floor((b0+bt)*sr);
+   for(let i=Math.floor(b0*sr);i<n;i++){const v=(L[i]+R2[i])*.5;y=a*y+(1-a)*v;acc+=y*y;cnt++;if(i>=edge){E.push(acc/cnt);acc=0;cnt=0;k++;edge=Math.floor((b0+(k+1)*bt)*sr);}}
+   const mean=(i,j)=>{let q=0;for(let z=i;z<j;z++)q+=E[z];return q/(j-i);},post=i=>mean(i,i+8),ratio=i=>post(i)/(mean(i-8,i)+1e-12);
+   let d=-1;if(E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));
+     for(let i=8;i+8<=E.length;i+=4)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;for(let j=i+4;j<=i+8&&j+8<=E.length;j+=4)if(ratio(j)>ratio(d))d=j;break;}   // de echte sprong, niet een maat te vroeg
+     if(d<0){let best=1.45;for(let i=8;i+8<=E.length;i+=4){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}}
+   done({drop:d>0?b0+d*bt:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null,kick});})
  .catch(e=>done({drop:null,err:String(e&&e.name||e)}));}
 window.mixKeep=el=>!!(MX.tail&&MX.tail.el===el);   // het oude nummer loopt nog uit met galm: niet meteen stilzetten
 // iPhone vergrendeld: loopt het geluid via effecten en zet de gsm die stil, dan gewoon verder op de gewone speler
@@ -221,15 +254,15 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
  const fO=isDeck(e)&&!!e._fx,fI=fO&&corsOk(i.stream)&&(VOLOK||!document.hidden)&&fxReady();   // beide via de effecten of beide gewoon: zelfde vertraging (bluetooth)
  const el=fI?(e===AU.d?AU.e:AU.d):AU.c;if(fI&&!chain(el))return null;
  if(okBpm(o)&&okBpm(i)&&o.beat0>=0){                  // op de tel
-   if(isDeck(e)&&mixOk(o)){const Ao=MX.an[o.key];if(Ao===undefined){analyze(o);return null;}if(Ao===null)return null;}   // eerst de echte beat van het huidige nummer
-   const L=beatT(AU.rate||ro),b0=o._ks!=null?o._ks:(+o.beat0||0),ph=PH*L;   // frases tellen vanaf waar de kick begint
+   if(mixOk(o)){const Ao=MX.an[o.key];if(Ao===undefined){analyze(o);return null;}if(Ao===null)return null;}   // eerst de echte beat van het huidige nummer
+   const Ao=MX.an[o.key],L=beatT(AU.rate||ro),b0=Ao&&Ao.drop!=null?Ao.drop:(o._ks!=null?o._ks:(+o.beat0||0)),ph=PH*L;   // frases tellen vanaf de drop (begin van een frase), anders vanaf tel 1 waar de kick begint
    const lg=fI||fO;let IN_=lg?32:IN,SW_=lg?64:SW,si=Math.max(0,+i.beat0||0);
    const ri=rateFor(i),Lb=60/lockB()*ri;               // één tel van het slot in seconden van het nieuwe nummer
-   if(fI){const A=MX.an[i.key];if(A===undefined){analyze(i);return null;}if(A===null)return null;   // even wachten tot de drop gevonden is
+   if(fI||mixOk(i)){const A=MX.an[i.key];if(A===undefined){analyze(i);return null;}if(A===null)return null;   // even wachten tot tel 1 en de drop gevonden zijn
      // het nieuwe nummer start waar zijn kick begint (op de tel); zijn drop valt dan op de wissel
-     const ks=A.ks!=null?A.ks:si;
-     if(A.drop!=null&&A.drop>ks+12*Lb){const nb=Math.round((A.drop-ks)/Lb);if(nb<=64){si=ks;SW_=nb;}else{si=A.drop-64*Lb;SW_=64;}}
-     else if(A.drop!=null&&A.drop>=16*Lb){si=A.drop-16*Lb;SW_=16;}
+     // de drop is het begin van een frase: tel vanaf de drop terug in hele frases (16 tellen) tot vóór de kick
+     const ks=A.ks!=null?A.ks:si,kick=A.kick!=null?A.kick:ks;
+     if(A.drop!=null&&A.drop>=16*Lb-.05){let m=1;while(m<4&&A.drop-16*m*Lb>kick+.05&&A.drop-16*(m+1)*Lb>=-.02)m++;si=A.drop-16*m*Lb;SW_=16*m;}
      else{si=ks;SW_=fO?64:32;}
      si=Math.max(0,si);IN_=Math.max(8,Math.round(SW_/2));}
    const cut=!VOLOK&&!fO;                              // iPhone en het oude nummer kan niet zacht weg: wissel op de drop
