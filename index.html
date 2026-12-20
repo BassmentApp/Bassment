@@ -235,6 +235,7 @@ html.rotL,html.rotR{--VH:1vw;--VHd:1vw;--VW:1vh;background:var(--bg)}
 html.rotL{--SAT:env(safe-area-inset-left);--SAB:env(safe-area-inset-right)}html.rotR{--SAT:env(safe-area-inset-right);--SAB:env(safe-area-inset-left)}
 html.rotL body,html.rotR body{position:fixed;left:0;top:0;width:100vh;height:100vw;transform-origin:0 0;margin:0}
 html.rotL body{transform:translateY(100vh) rotate(-90deg)}html.rotR body{transform:translateX(100vw) rotate(90deg)}
+html.amix #bf,html.amix #pb,html.amix #tempo{display:none!important}   /* automatisch mixen: geen BPM in Ontdek */
 </style></head><body><main>
 <header><h1>Bassment</h1><button class="np" id="np" hidden aria-label="Muziek pauzeren"></button><span class="hr"><span class="count" id="cnt"></span></span></header>
 <div id="view"></div>
@@ -748,7 +749,8 @@ const inMine=r=>{const v=CUR?toCur(r.price,r.currency,CUR):null;return v==null?(
 const isFree=r=>r.price_kind==='free'||r.price_kind==='nyp';
 const sold=r=>r.price_kind==='soldout';
 const priceTxt=r=>r.source==='mixcloud'?tx('gratis luisteren'):r.source==='audius'?(r.price_kind==='free'?tx('gratis download'):tx('gratis luisteren')):r.price_kind==='free'?tx('gratis'):r.price_kind==='nyp'?tx('naam je prijs'):r.price_kind==='min'?tx('vanaf {0}',amt(r.price,r.currency)):r.price_kind==='fixed'?amt(r.price,r.currency):sold(r)?tx('uitverkocht'):tx('prijs onbekend');
-const bpmOk=r=>{if(!BF)return true;const b=r.bpm;if(!(b>0))return false;return [b,b*2,b/2].some(x=>x>=BF[0]-.5&&x<=BF[1]+.5);};
+const bpmOk=r=>{if(!BF||(window.MX&&MX.on))return true;   // automatisch mixen: tempo komt uit Instellingen
+  const b=r.bpm;if(!(b>0))return false;return [b,b*2,b/2].some(x=>x>=BF[0]-.5&&x<=BF[1]+.5);};
 const BPMS=[[null,'BPM'],[[60,99],'onder 100'],[[100,115],'100–115'],[[115,125],'115–125'],[[120,125],'120–125'],[[125,130],'125–130'],[[130,135],'130–135'],[[130,140],'130–140'],[[140,140],'140'],[[140,150],'140–150'],[[150,170],'150–170'],[[170,180],'170–180'],['eigen','Eigen bereik…']];
 const bk=v=>!v?'':v==='eigen'?'eigen':v[0]+'-'+v[1];
 function bpmOpts(){const k=bk(BF),o=BPMS.map(x=>[bk(x[0]),x[1]]);if(BF&&!o.some(x=>x[0]===k))o.splice(1,0,[k,'']);
@@ -1870,7 +1872,7 @@ function match(r){
 }
 const lockOk=r=>r.bpm>0&&[r.bpm,r.bpm*2,r.bpm/2].some(c=>Math.abs(AU.lock/c-1)<=.16);   // haalbaar met het BPM-slot
 const pool=()=>{const P=R.filter(r=>visible(r)&&(showSeen||!SEEN.has(r.key))&&priceOk(r)&&bpmOk(r)&&yrOk(r)&&gfOk(r)&&match(r)&&!recBlocked(r));
-  if(window.mixOk&&window.MX&&MX.on)return P.filter(mixOk);   // automatisch mixen aan: alleen nummers die mixbaar zijn
+  if(window.mixOk&&window.MX&&MX.on){const q=P.filter(mixOk);return window.mixNear?mixNear(q):q;}   // automatisch mixen aan: alleen mixbare nummers, zo dicht mogelijk bij het tempo
   if(AU.lock){const q=P.filter(lockOk);if(q.length)return q;}return P;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const G3TOUCHV=matchMedia('(pointer:coarse)').matches;
@@ -2648,8 +2650,8 @@ function rateApply(){AU.gl=0;AUR().forEach(el=>{try{pitchKeep(el);el.defaultPlay
 function rateGlide(){if(AU.gl)return;let last=performance.now(),wr=0;AU.gl=1;
   const step=()=>{if(!AU.gl)return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;let done=true;
     AUR().forEach(el=>{const c=el.playbackRate||1,d=AU.rate-c;if(Math.abs(d)<.0008){if(c!==AU.rate)try{AU.rateT=now;el.playbackRate=AU.rate;}catch(e){}return;}done=false;
-      if(now-wr<90)return;const n=c+Math.sign(d)*Math.min(Math.abs(d),Math.max(.006,Math.abs(d)*Math.min(1,dt*6)),.02);AU.rateT=now;try{el.playbackRate=n;}catch(e){}});
-    if(!done&&now-wr>=90)wr=now;
+      if(now-wr<220)return;const n=c+Math.sign(d)*Math.min(Math.abs(d),Math.max(.01,Math.abs(d)*.6),.035);AU.rateT=now;try{el.playbackRate=n;}catch(e){}});
+    if(!done&&now-wr>=220)wr=now;
     if(done){AU.gl=0;AU.rateT=now;AUR().forEach(el=>{try{el.defaultPlaybackRate=AU.rate;}catch(e){}});if(AU.want&&AU.el&&AU.el.paused&&AU.el.src&&AU.el.src!==SILENT)AU.el.play().catch(()=>{});localStorage.setItem('rate',AU.rate);msState();auUi();return;}
     requestAnimationFrame(step);};requestAnimationFrame(step);}
 [AU.a,AU.b,AU.c,AU.d,AU.e].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{pitchKeep(el);if(el===AU.el&&!AU.gl&&Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
@@ -3372,4 +3374,4 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=117';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+if(TEST){const s=document.createElement('script');s.src='test.js?v=118';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
