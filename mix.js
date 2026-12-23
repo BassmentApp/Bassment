@@ -9,6 +9,7 @@
    derde element over zonder herladen (AU.mixIn). Geen galm/filters: Bandcamp laat geen geluidsbewerking toe (geen CORS). */
 (()=>{
 const MX={on:localStorage.getItem('amix')==='1',bpm:+localStorage.getItem('amixbpm')||124,s:null,iv:0};window.MX=MX;
+const RB=typeof TEST!=='undefined'&&!!TEST;MX.RB=RB;   // testversie (v121): vaste beatgrid zoals Rekordbox: tel 1 = eerste kick, daarna gewoon tellen op de bpm
 const VOLOK=(()=>{try{const a=new Audio();a.volume=.5;return Math.abs(a.volume-.5)<.01;}catch(e){return false;}})();
 const PH=16,FADE=32,PRE=1.6;              // frase = 4 maten (16 tellen), zoals rekordbox telt
 Object.assign(TR,{
@@ -97,7 +98,7 @@ MX.an={};
 /* Echte beat meten (v115): het begin van het nummer (±1,2 MB) wordt gedecodeerd. Uit de bas (kick) halen we elke tel op
    ~1 ms nauwkeurig: tempo en fase via een kam over alle tellen, daarna een rechte lijn door de gevonden kicks.
    Zo krijgt elk nummer zijn echte BPM (niet die van de zoeker) en weten we waar de kick begint (ks) en waar de drop zit. */
-const ANK='mxan2';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
+const ANK=RB?'mxan3':'mxan2';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
 function anSave(k,v){ANC[k]=[v.bpm||0,v.b0||0,v.ks==null?-1:v.ks,v.drop==null?-1:v.drop,v.kick==null?-1:v.kick];const ks=Object.keys(ANC);if(ks.length>400)delete ANC[ks[0]];try{localStorage.setItem(ANK,JSON.stringify(ANC));}catch(e){}}
 function anApply(r,v){if(!v||!(v.bpm>0))return;if(r._bpmZ==null){r._bpmZ=r.bpm;r._b0Z=r.beat0;}
  r.bpm=Math.round(v.bpm*1000)/1000;r.beat0=v.b0;r._ks=v.ks;
@@ -128,7 +129,8 @@ function beatGrid(L,R2,sr,prior){
  // de eerste tel waarop de kick echt begint: 4 tellen na elkaar een duidelijke kick
  const K=pts.map(p=>p[2]>=thr);let ksn=null;for(let q=0;q+3<pts.length;q++)if(K[q]&&K[q+1]&&K[q+2]&&K[q+3]){ksn=pts[q][0];break;}
  const bt=B*hs;let b0=A*hs;while(b0-bt>=-.002)b0-=bt;while(b0<-.002)b0+=bt;b0=Math.max(0,b0);
- return {bpm,b0,ks:ksn==null?null:Math.max(0,(A+B*ksn)*hs),bt,rs,n:use.length};}
+ let k1=null;for(let q=0;q+1<pts.length;q++)if(K[q]&&K[q+1]){k1=pts[q][0];break;}   // Rekordbox: de eerste kick (twee na elkaar, zodat één losse tik niet telt)
+ return {bpm,b0,ks:ksn==null?null:Math.max(0,(A+B*ksn)*hs),k1:k1==null?null:Math.max(0,(A+B*k1)*hs),bt,rs,n:use.length};}
 // maat en frase (v119): waar valt tel 1 van de maat en het begin van een frase (4 maten)?
 // Per tel de energie in laag/midden/hoog. Een nieuwe maat of frase is waar de klank verandert (iets komt erbij of valt weg):
 // elke verandering telt als één stem voor haar plek in de maat (mod 4) en in de frase (mod 16). Clap/snare op tel 2 en 4 helpt.
@@ -167,14 +169,19 @@ function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
    return new Promise((ok,no)=>{const p=c.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);});})
  .then(ab=>{const sr=ab.sampleRate,L=ab.getChannelData(0),R2=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
    let G=null;try{G=beatGrid(L,R2,sr,+r.bpm||lockB());}catch(e){dlog('beat: '+e.message);}
+   if(RB&&G&&G.k1!=null){G.ks=G.k1;dlog('beatgrid: tel 1 = eerste kick op '+G.k1.toFixed(3)+' s, '+G.bpm.toFixed(2)+' bpm');}   // vaste beatgrid: geen gok, gewoon tellen vanaf de eerste kick
    const kick=G?G.ks:null;                            // waar de kick echt begint
-   if(G)try{const P=barPhase(L,R2,sr,G);if(P&&P.conf>=.5){dlog('maat: tel 1 op '+P.ph.toFixed(2)+' s (kick '+(G.ks!=null?G.ks.toFixed(2):'?')+', zeker '+P.conf.toFixed(1)+')');G.ks=P.ph;}}catch(e){dlog('maat: '+e.message);}
+   if(G&&!RB)try{const P=barPhase(L,R2,sr,G);if(P&&P.conf>=.5){dlog('maat: tel 1 op '+P.ph.toFixed(2)+' s (kick '+(G.ks!=null?G.ks.toFixed(2):'?')+', zeker '+P.conf.toFixed(1)+')');G.ks=P.ph;}}catch(e){dlog('maat: '+e.message);}
    // drop: per maat (niet per 16 tellen) de grootste sprong in de bas; 8 tellen erna t.o.v. 8 tellen ervoor
    const bt=G?G.bt:60/r.bpm,b0=G?(G.ks!=null?G.ks:G.b0):Math.max(0,+r.beat0||0);
    const a=Math.exp(-2*Math.PI*160/sr);let y=0;const E=[];let k=0,acc=0,cnt=0,edge=Math.floor((b0+bt)*sr);
    for(let i=Math.floor(b0*sr);i<n;i++){const v=(L[i]+R2[i])*.5;y=a*y+(1-a)*v;acc+=y*y;cnt++;if(i>=edge){E.push(acc/cnt);acc=0;cnt=0;k++;edge=Math.floor((b0+(k+1)*bt)*sr);}}
    const mean=(i,j)=>{let q=0;for(let z=i;z<j;z++)q+=E[z];return q/(j-i);},post=i=>mean(i,i+8),ratio=i=>post(i)/(mean(i-8,i)+1e-12);
-   let d=-1;if(E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));
+   let d=-1;
+   if(RB&&E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));   // Rekordbox: de drop valt op een frase (16 tellen vanaf de eerste kick), anders op 8
+     for(const st of [16,8]){for(let i=st;i+8<=E.length;i+=st)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;break;}if(d>0)break;}
+     if(d<0){let best=1.45;for(let i=16;i+8<=E.length;i+=16){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}}
+   else if(E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));
      for(let i=8;i+8<=E.length;i+=4)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;for(let j=i+4;j<=i+8&&j+8<=E.length;j+=4)if(ratio(j)>ratio(d))d=j;break;}   // de echte sprong, niet een maat te vroeg
      if(d<0){let best=1.45;for(let i=8;i+8<=E.length;i+=4){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}}
    done({drop:d>0?b0+d*bt:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null,kick});})
@@ -254,7 +261,7 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
  const el=fI?(e===AU.d?AU.e:AU.d):AU.c;if(fI&&!chain(el))return null;
  if(okBpm(o)&&okBpm(i)&&o.beat0>=0){                  // op de tel
    if(mixOk(o)){const Ao=MX.an[o.key];if(Ao===undefined){analyze(o);return null;}if(Ao===null)return null;}   // eerst de echte beat van het huidige nummer
-   const Ao=MX.an[o.key],L=beatT(AU.rate||ro),b0=Ao&&Ao.drop!=null?Ao.drop:(o._ks!=null?o._ks:(+o.beat0||0)),ph=PH*L;   // frases tellen vanaf de drop (begin van een frase), anders vanaf tel 1 waar de kick begint
+   const Ao=MX.an[o.key],L=beatT(AU.rate||ro),b0=!RB&&Ao&&Ao.drop!=null?Ao.drop:(o._ks!=null?o._ks:(+o.beat0||0)),ph=PH*L;   // frases tellen vanaf de drop (begin van een frase), anders vanaf tel 1 waar de kick begint
    const lg=fI||fO;let IN_=lg?32:IN,SW_=lg?64:SW,si=Math.max(0,+i.beat0||0);
    const ri=rateFor(i),Lb=60/lockB()*ri;               // één tel van het slot in seconden van het nieuwe nummer
    if(fI||mixOk(i)){const A=MX.an[i.key];if(A===undefined){analyze(i);return null;}if(A===null)return null;   // even wachten tot tel 1 en de drop gevonden zijn
