@@ -10,8 +10,8 @@
 (()=>{const W=()=>window.MX&&typeof AU!=='undefined'&&AU.a;
  const go=()=>{if(!W())return setTimeout(go,300);
   const box=document.createElement('div');box.id='bgrid';
-  box.style.cssText='position:fixed;left:6px;right:6px;top:calc(var(--SAT,0px) + 50px);z-index:61;background:#0b0b0d;border:2px solid #000;display:none;pointer-events:none';
-  const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;height:84px';box.appendChild(cv);document.body.appendChild(box);
+  box.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:5;background:rgba(8,8,10,.82);display:none;pointer-events:none';   // onderaan in het beeldvak: de filters blijven bereikbaar
+  const cv=document.createElement('canvas');cv.style.cssText='position:static!important;display:block;width:100%!important;height:58px!important;cursor:default';box.appendChild(cv);
   const H={};   // per speler: analyser + geschiedenis
   const tap=el=>{const x=el&&el._fx;if(!x||!MX.g)return null;if(el._bg)return el._bg;const c=MX.g.c;
     const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=150;const an=c.createAnalyser();an.fftSize=512;
@@ -26,7 +26,7 @@
       if(!el.paused){b.an.getFloatTimeDomainData(b.buf);let q=0;for(let i=0;i<b.buf.length;i++)q+=b.buf[i]*b.buf[i];q=Math.sqrt(q/b.buf.length);
         const c=MX.g.c,lat=(c.baseLatency||0)+(c.outputLatency||0)+256/c.sampleRate;b.h.push([now-lat*rt,q]);b.mx=Math.max(b.mx*.9995,q);}
       while(b.h.length&&b.h[0][0]<now-BACK*rt-.2)b.h.shift();
-      g.fillStyle='#3fa7ff';for(const [t,q] of b.h){const x=X(t),hq=Math.min(1,q/b.mx)*(hh-6);g.fillRect(x,y+hh/2-hq/2,2,hq);}}
+      g.fillStyle='#3fa7ff';for(const [t,q] of b.h){const x=X(t),hq=Math.min(1,q/b.mx)*(hh-12);g.fillRect(x,y+12+(hh-12)/2-hq/2,2,hq);}}
     // beatgrid
     const bpm=+r.bpm,k0=r._ks!=null?+r._ks:null;
     if(bpm>0&&k0!=null){const bt=60/bpm,n0=Math.ceil((now-BACK*rt-k0)/bt),n1=Math.floor((now+AHEAD*rt-k0)/bt);
@@ -36,14 +36,15 @@
       lbl+=n>=0?'  maat '+(Math.floor(n/4)+1)+'.'+(n%4+1)+'  frase '+(Math.floor(n/16)+1):'  vóór de eerste kick';
       lbl+='  '+bpm.toFixed(2)+' bpm';}
     else lbl+='  (geen beatgrid: '+(r.stream&&!/archive\.org|audius/.test(r.stream)?'Bandcamp, niet te meten':'nog niet gemeten')+')';
-    g.fillStyle='#c6ff3d';g.font='bold 11px monospace';g.fillText(lbl,4,y+11);};
-  const loop=()=>{requestAnimationFrame(loop);
-    const on=MX.on&&AU.r&&AU.el&&!document.hidden&&!(typeof GAME!=='undefined'&&GAME.open);box.style.display=on?'':'none';if(!on)return;
-    const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=84;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+    g.fillStyle='#c6ff3d';g.font='bold 10px monospace';g.fillText(lbl,4,y+10);};
+  let lt=0;const loop=(ts)=>{requestAnimationFrame(loop);if(ts-lt<33)return;lt=ts;   // 30 beelden per seconde is genoeg
+    const vw=document.getElementById('vw');if(vw&&box.parentNode!==vw){vw.appendChild(box);}
+    const on=!!(vw&&MX.on&&AU.r&&AU.el&&!document.hidden&&!(typeof GAME!=='undefined'&&GAME.open)&&!vw.classList.contains('fill'));box.style.display=on?'':'none';if(!on)return;
+    const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=58;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
     const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
     const s=MX.s&&!MX.s.done?MX.s:null;
-    row(g,0,40,AU.el,AU.r,'A',w);
-    if(s&&s.started)row(g,44,40,s.el,s.i,'B (volgende)',w);else{g.fillStyle='#151519';g.fillRect(0,44,w,40);g.fillStyle='#777';g.font='11px monospace';g.fillText(s?'B: volgende komt eraan…':'B: nog geen mix',4,58);}
+    row(g,0,28,AU.el,AU.r,'A',w);
+    if(s&&s.started)row(g,30,28,s.el,s.i,'B',w);else{g.fillStyle='#151519';g.fillRect(0,30,w,28);g.fillStyle='#888';g.font='10px monospace';g.fillText(s?'B: volgende komt eraan…':'B: nog geen mix',4,42);}
     g.fillStyle='#fff';g.fillRect(PH*w-1,0,2,h);};
   loop();};
  go();})();
