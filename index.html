@@ -1539,7 +1539,53 @@ function volSet(v,keep){VOL=Math.max(0,Math.min(1,v));if(VOL>0)VOL0=VOL;[AU.a,AU
   if(r)r.style.setProperty('--vp',Math.round(VOL*100)+'%');}
 function volWire(){const r=$('pv'),b=$('vm');if(!r)return;r.oninput=()=>volSet(r.value/100);if(b)b.onclick=()=>volSet(VOL>0?0:VOL0);
   r.addEventListener('wheel',e=>{e.preventDefault();volSet(VOL+(e.deltaY<0?.05:-.05));},{passive:false});volSet(VOL,true);}
-const AU={a:new Audio(),b:new Audio(),c:new Audio(),d:new Audio(),e:new Audio(),el:null,key:null,ctx:null,an:null,buf:null,real:false,want:true,unlocked:false,fail:{},nocors:{},hist:[],sys:false,call:false,tp:0};
+/* Testversie (v122): speler die het hele nummer eerst binnenhaalt en ontleedt (WebAudio-buffer) i.p.v. te streamen.
+   Zelfde API als een <audio> (src, play, pause, currentTime, playbackRate, volume, muted, events), zodat de app niets merkt.
+   Voordelen voor het mixen: de tijd komt van de klok van het geluid zelf (geen schatting zoals bij VBR-mp3's op iPhone),
+   twee nummers starten op het sample samen (geen bijsturen = geen trager/sneller), internet speelt geen rol meer tijdens het
+   spelen, en geen 'master tempo'-rekenwerk (minder haperen). Nadeel: sneller afspelen verandert de toonhoogte een beetje. */
+class BufEl extends EventTarget{
+ constructor(){super();this.isBuf=1;this._src='';this.buf=null;this._pos=0;this._t0=0;this._rate=1;this.paused=true;this.ended=false;this.readyState=0;this.duration=NaN;
+   this._vol=1;this._mut=false;this.preservesPitch=true;this.crossOrigin=null;this.preload='auto';this.onerror=null;this.error=null;this.defaultPlaybackRate=1;this.node=null;this._gen=0;this._lg=0;this._sn=null;this._tu=0;this._loadP=null;}
+ _c(){return AU.det;}
+ out(){if(!this.node){this.node=this._c().createGain();this._g();}return this.node;}
+ _g(){if(this.node)this.node.gain.value=this._mut?0:this._vol;}
+ get volume(){return this._vol}set volume(v){this._vol=Math.max(0,Math.min(1,+v||0));this._g();}
+ get muted(){return this._mut}set muted(v){this._mut=!!v;this._g();}
+ get src(){return this._src}set src(u){this._load(u);}
+ load(){}setAttribute(){}removeAttribute(){}
+ get currentTime(){if(this.paused||!this._sn)return Math.max(0,this._pos);const t=this._pos+(this._c().currentTime-this._t0)*this._rate;return Math.max(0,Math.min(this.duration||1e9,t));}
+ set currentTime(t){t=Math.max(0,+t||0);const on=!this.paused;if(on)this._stop();this._pos=this.duration>0?Math.min(t,this.duration):t;this.ended=false;if(on)this._start();this._ev('seeking');this._ev('seeked');this._ev('timeupdate');}
+ get playbackRate(){return this._rate}
+ set playbackRate(r){r=+r||1;if(Math.abs(r-this._rate)<1e-6)return;if(!this.paused&&this._sn){const c=this._c(),now=c.currentTime;this._pos+=(now-this._t0)*this._rate;this._t0=now;try{this._sn.playbackRate.setValueAtTime(r,now);}catch(e){this._sn.playbackRate.value=r;}}this._rate=r;this._ev('ratechange');}
+ play(){if(!this.buf){if(this._loadP){this._want=1;return this._loadP.then(()=>this._want&&this.paused?this.play():undefined);}return Promise.reject(new DOMException('geen bron','NotSupportedError'));}
+   if(!this.paused)return Promise.resolve();const c=this._c();if(c.state!=='running')c.resume().catch(()=>{});
+   if(AU.el===this&&AU.rate>0)this._rate=AU.rate;
+   if(this.ended||this._pos>=this.duration-.01){this._pos=0;this.ended=false;}this.paused=false;this._start();this._ev('play');this._ev('playing');return Promise.resolve();}
+ // op het sample precies starten: op AudioContext-tijd 'when' zit het nummer op 'off' (mag negatief: dan begint het later)
+ playAt(when,off){if(!this.buf)return false;if(!this.paused)this._stop();this._pos=off;this.ended=false;this.paused=false;this._start(when);this._ev('play');return true;}
+ pause(){this._want=0;if(this.paused)return;this._pos=this.currentTime;this._stop();this.paused=true;this._ev('pause');}
+ _start(when){const c=this._c(),s=c.createBufferSource();s.buffer=this.buf;s.playbackRate.value=this._rate;s.connect(this.out());
+   const t=Math.max(c.currentTime+.005,when||0);let off=this._pos,st=t;if(off<0){st=t-off/this._rate;off=0;}
+   try{s.start(st,Math.min(off,this.buf.duration));}catch(e){}this._t0=t;
+   const g=++this._gen;s.onended=()=>{if(g!==this._gen||this.paused)return;this._pos=this.duration;this.paused=true;this.ended=true;this._sn=null;clearInterval(this._tu);this._ev('timeupdate');this._ev('pause');this._ev('ended');};
+   this._sn=s;clearInterval(this._tu);this._tu=setInterval(()=>{if(!this.paused)this._ev('timeupdate');},250);}
+ _stop(){this._gen++;clearInterval(this._tu);if(this._sn){try{this._sn.stop();}catch(e){}try{this._sn.disconnect();}catch(e){}this._sn=null;}}
+ _ev(n){const e=new Event(n);this.dispatchEvent(e);const h=this['on'+n];if(typeof h==='function')try{h.call(this,e);}catch(_){}}
+ _load(u){this._stop();this.paused=true;this.ended=false;this._pos=0;this._src=u||'';this.buf=null;this.readyState=0;this.duration=NaN;this.error=null;this._want=0;const g=++this._lg;this._loadP=null;
+   if(!u||u===location.href)return;
+   if(/^data:/.test(u)){const c=this._c();if(!c)return;this.buf=c.createBuffer(1,441,44100);this.duration=this.buf.duration;this.readyState=4;return;}
+   this._loadP=BufEl.get(u).then(ab=>{if(g!==this._lg)return;this.buf=ab;this.duration=ab.duration;this.readyState=4;
+       ['durationchange','loadedmetadata','loadeddata','canplay','canplaythrough'].forEach(n=>this._ev(n));},
+     e=>{if(g!==this._lg)return;this.error={code:4,message:String(e&&e.message||e)};this._ev('error');});}
+ // het hele bestand binnenhalen en ontleden; hoogstens 3 nummers in het geheugen (nu, volgende, vorige)
+ static get(u){const C=BufEl.C||(BufEl.C=new Map());if(C.has(u)){const p=C.get(u);C.delete(u);C.set(u,p);return p;}
+   const p=fetch(u).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer();})
+     .then(b=>new Promise((ok,no)=>{const q=AU.det.decodeAudioData(b,ok,no);if(q&&q.then)q.then(ok,no);}))
+     .then(ab=>window.bufHook?Promise.resolve(window.bufHook(u,ab)).catch(()=>{}).then(()=>ab):ab);
+   p.catch(()=>C.delete(u));C.set(u,p);while(C.size>3)C.delete(C.keys().next().value);return p;}
+}
+const AU={a:new Audio(),b:new Audio(),c:new Audio(),d:TEST?new BufEl():new Audio(),e:TEST?new BufEl():new Audio(),el:null,key:null,ctx:null,an:null,buf:null,real:false,want:true,unlocked:false,fail:{},nocors:{},hist:[],sys:false,call:false,tp:0};
 AU.a.volume=AU.b.volume=VOL*VOL;
 AU.a.crossOrigin='anonymous';AU.a.preload='auto';AU.b.preload='auto';
 [AU.d,AU.e].forEach(x=>{x.crossOrigin='anonymous';x.preload='auto';});   // spelers met effecten (automatisch mixen, alleen bronnen die bewerken toelaten)
@@ -3374,5 +3420,5 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-{const s=document.createElement('script');s.src='mix.js?v=121';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=121';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+{const s=document.createElement('script');s.src='mix.js?v=122';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
+if(TEST){const s=document.createElement('script');s.src='test.js?v=122';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>

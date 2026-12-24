@@ -66,7 +66,7 @@ function fxGraph(){if(MX.g)return MX.g;const c=AU.det;if(!c||!c.createConvolver)
  let ron=false;const rev=on=>{if(on===ron)return;ron=on;try{if(on)vhp.connect(conv);else vhp.disconnect(conv);}catch(e){}};
  return MX.g={c,vin:vhp,ein:ehp,dl,master:cp,rev};}
 function chain(el){if(el._fx)return el._fx;const g=fxGraph();if(!g)return null;const c=g.c;
- let src;try{src=c.createMediaElementSource(el);}catch(e){dlog('effecten: '+e.message);return null;}
+ let src;try{src=el.isBuf?el.out():c.createMediaElementSource(el);}catch(e){dlog('effecten: '+e.message);return null;}   // bufferspeler (test): heeft zelf een uitgang
  const f=(t,fr)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=fr;return b;};
  const ls=f('lowshelf',200),hs=f('highshelf',5000),hp=f('highpass',20),lp=f('lowpass',20000),dry=c.createGain(),out=c.createGain(),send=c.createGain(),esend=c.createGain();
  hp.Q.value=lp.Q.value=.75;send.gain.value=0;esend.gain.value=0;out.gain.value=VOL*VOL;
@@ -87,7 +87,7 @@ window.mixLoad=(r,plain)=>{if(!MX.on||!r||!corsOk(r.stream)||(!VOLOK&&document.h
  el.onerror=()=>{if(AU.key!==r.key||AU.el!==el)return;MX.nocors[hostOf(r.stream)]=1;dlog('effecten: bron weigert, gewoon spelen');plain();};
  if(AU.want)el.play().catch(()=>{});return true;};
 // mixbaar = bron die bewerken toelaat (Internet Archive, Audius) en een gemeten tempo dat het slot haalt
-window.mixOk=r=>!!(r&&corsOk(r.stream)&&r.bpm>0&&okBpm(r));
+window.mixOk=r=>!!(r&&corsOk(r.stream)&&r.bpm>0&&okBpm(r)&&(!RB||Math.abs(lockRate(r)-1)<=.06));   // test: bufferspeler verandert de toonhoogte mee, dus hoogstens 6%
 // zo dicht mogelijk bij het mix-tempo (minder versnellen = properder geluid): eerst ±3%, anders ±6%, ±10%, anders alles
 window.mixNear=q=>{const d=r=>Math.abs(lockRate(r)-1);for(const m of [.03,.06,.1]){const n=q.filter(r=>d(r)<=m);if(n.length>=6)return n;}return q;};
 const amixCls=()=>{try{document.documentElement.classList.toggle('amix',!!MX.on);}catch(e){}};amixCls();
@@ -130,6 +130,9 @@ function beatGrid(L,R2,sr,prior){
  const K=pts.map(p=>p[2]>=thr);let ksn=null;for(let q=0;q+3<pts.length;q++)if(K[q]&&K[q+1]&&K[q+2]&&K[q+3]){ksn=pts[q][0];break;}
  const bt=B*hs;let b0=A*hs;while(b0-bt>=-.002)b0-=bt;while(b0<-.002)b0+=bt;b0=Math.max(0,b0);
  let k1=null;for(let q=0;q+1<pts.length;q++)if(K[q]&&K[q+1]){k1=pts[q][0];break;}   // Rekordbox: de eerste kick (twee na elkaar, zodat één losse tik niet telt)
+ // kick al vanaf het allereerste begin (geen stijging te meten): even sterke bas op de tel ervoor = ook een kick
+ const pk=c=>{let m=0;for(let f=Math.max(0,Math.round(c-1));f<=Math.min(nF-1,Math.round(c+P*.15));f++)m=Math.max(m,env[f]);return m;};
+ if(k1!=null)while(A+B*(k1-1)>=-2&&pk(A+B*(k1-1))>=.6*pk(A+B*k1))k1--;
  return {bpm,b0,ks:ksn==null?null:Math.max(0,(A+B*ksn)*hs),k1:k1==null?null:Math.max(0,(A+B*k1)*hs),bt,rs,n:use.length};}
 // maat en frase (v119): waar valt tel 1 van de maat en het begin van een frase (4 maten)?
 // Per tel de energie in laag/midden/hoog. Een nieuwe maat of frase is waar de klank verandert (iets komt erbij of valt weg):
@@ -160,14 +163,17 @@ function barPhase(L,R2,sr,G){if(!G||!(G.bt>0))return null;
  let n=ksn-((ksn-bq)%16+16)%16;                                          // frasebegin op of vóór de kick
  if(n<0){n=ksn-((ksn-bq)%4+4)%4;if(n<0)n+=4;}                            // geen hele frase ervoor: dan de maat
  return {ph:b0+n*bt,q:bq,conf,cb,n};}
-function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
+function analyze(r){if(MX.RB&&typeof BufEl!=='undefined'){anBuf(r);return;}   // test: het hele nummer (zelfde bestand als de speler)
+if(MX.an[r.key]!==undefined||MX.busy)return;
  const C=ANC[r.key];if(C){const v={bpm:C[0]||0,b0:C[1],ks:C[2]<0?null:C[2],drop:C[3]<0?null:C[3],kick:C[4]==null||C[4]<0?null:C[4]};MX.an[r.key]=v;anApply(r,v);return;}
  MX.an[r.key]=null;MX.busy=1;const c=AU.det,t0=performance.now();
  const done=v=>{MX.an[r.key]=v;MX.busy=0;anApply(r,v);if(!v.err)anSave(r.key,v);
    dlog('beat '+(v.bpm?v.bpm.toFixed(2)+' bpm (zoeker '+(r._bpmZ||r.bpm)+'), kick vanaf '+(v.ks!=null?v.ks.toFixed(2):'?')+' s':'niet gemeten')+', drop '+(v.drop!=null?v.drop.toFixed(1)+' s':'?')+' ('+Math.round(performance.now()-t0)+' ms): '+tname(r));};
  fetch(r.stream,{headers:{Range:'bytes=0-1250000'}}).then(x=>x.arrayBuffer()).then(buf=>{if(buf.byteLength>1400000)buf=buf.slice(0,1250000);
    return new Promise((ok,no)=>{const p=c.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no);});})
- .then(ab=>{const sr=ab.sampleRate,L=ab.getChannelData(0),R2=ab.numberOfChannels>1?ab.getChannelData(1):L,n=L.length;
+ .then(ab=>anBody(r,ab,done))
+ .catch(e=>done({drop:null,err:String(e&&e.name||e)}));}
+function anBody(r,ab,done){const sr=ab.sampleRate,N=Math.min(ab.length,Math.floor(150*sr)),L=ab.getChannelData(0).subarray(0,N),R2=ab.numberOfChannels>1?ab.getChannelData(1).subarray(0,N):L,n=L.length;   // hoogstens de eerste 150 s
    let G=null;try{G=beatGrid(L,R2,sr,+r.bpm||lockB());}catch(e){dlog('beat: '+e.message);}
    if(RB&&G&&G.k1!=null){G.ks=G.k1;dlog('beatgrid: tel 1 = eerste kick op '+G.k1.toFixed(3)+' s, '+G.bpm.toFixed(2)+' bpm');}   // vaste beatgrid: geen gok, gewoon tellen vanaf de eerste kick
    const kick=G?G.ks:null;                            // waar de kick echt begint
@@ -178,14 +184,24 @@ function analyze(r){if(MX.an[r.key]!==undefined||MX.busy)return;
    for(let i=Math.floor(b0*sr);i<n;i++){const v=(L[i]+R2[i])*.5;y=a*y+(1-a)*v;acc+=y*y;cnt++;if(i>=edge){E.push(acc/cnt);acc=0;cnt=0;k++;edge=Math.floor((b0+(k+1)*bt)*sr);}}
    const mean=(i,j)=>{let q=0;for(let z=i;z<j;z++)q+=E[z];return q/(j-i);},post=i=>mean(i,i+8),ratio=i=>post(i)/(mean(i-8,i)+1e-12);
    let d=-1;
-   if(RB&&E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));   // Rekordbox: de drop valt op een frase (16 tellen vanaf de eerste kick), anders op 8
-     for(const st of [16,8]){for(let i=st;i+8<=E.length;i+=st)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;break;}if(d>0)break;}
-     if(d<0){let best=1.45;for(let i=16;i+8<=E.length;i+=16){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}}
+   if(RB&&E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i++)mx=Math.max(mx,post(i));   // drop per tel zoeken (een drop valt altijd op het begin van een frase)
+     for(let i=8;i+8<=E.length;i++)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;for(let j=i+1;j<=i+8&&j+8<=E.length;j++)if(ratio(j)>ratio(d))d=j;break;}
+     if(d<0){let best=1.45;for(let i=8;i+8<=E.length;i++){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}
+     // tel 1 van de grid: terugtellen vanaf de drop in frases van 16 tellen, tot aan de eerste kick (een roffel of opmaat ervoor telt dan niet mee)
+     if(d>0&&G){let m=0;while(d-16*(m+1)>=-.6)m++;const ks=b0+(d-16*m)*bt;if(Math.abs(ks-G.ks)>.02)dlog('beatgrid: tel 1 verschoven naar '+ks.toFixed(3)+' s (16·'+m+' tellen voor de drop)');G.ks=ks;}}
    else if(E.length>=24){let mx=0;for(let i=8;i+8<=E.length;i+=4)mx=Math.max(mx,post(i));
      for(let i=8;i+8<=E.length;i+=4)if(post(i)>=.72*mx&&ratio(i)>=1.6){d=i;for(let j=i+4;j<=i+8&&j+8<=E.length;j+=4)if(ratio(j)>ratio(d))d=j;break;}   // de echte sprong, niet een maat te vroeg
      if(d<0){let best=1.45;for(let i=8;i+8<=E.length;i+=4){const q=ratio(i);if(q>best&&post(i)>.5*mx){best=q;d=i;}}}}
-   done({drop:d>0?b0+d*bt:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null,kick});})
- .catch(e=>done({drop:null,err:String(e&&e.name||e)}));}
+   done({drop:d>0?b0+d*bt:null,bpm:G?G.bpm:0,b0:G?G.b0:null,ks:G?G.ks:null,kick});}
+// test (v122): ontleden op de buffer die de speler zelf gebruikt; meteen na het binnenhalen, nog vóór het nummer start
+function anBuf(r){if(MX.an[r.key]!==undefined)return;const C=ANC[r.key];if(C){const v={bpm:C[0]||0,b0:C[1],ks:C[2]<0?null:C[2],drop:C[3]<0?null:C[3],kick:C[4]==null||C[4]<0?null:C[4]};MX.an[r.key]=v;anApply(r,v);return;}
+ MX.an[r.key]=null;BufEl.get(r.stream).then(ab=>{if(MX.an[r.key]===null)anNow(r,ab);}).catch(e=>{MX.an[r.key]={drop:null,err:String(e&&e.message||e)};});}
+function anNow(r,ab){const t0=performance.now();
+ const done=v=>{MX.an[r.key]=v;anApply(r,v);if(!v.err)anSave(r.key,v);
+   dlog('beat '+(v.bpm?v.bpm.toFixed(2)+' bpm (zoeker '+(r._bpmZ||r.bpm)+'), tel 1 op '+(v.ks!=null?v.ks.toFixed(3):'?')+' s':'niet gemeten')+', drop '+(v.drop!=null?v.drop.toFixed(1)+' s':'?')+' ('+Math.round(performance.now()-t0)+' ms, hele nummer): '+tname(r));};
+ try{anBody(r,ab,done);}catch(e){done({drop:null,err:String(e&&e.message||e)});}}
+window.bufHook=(u,ab)=>{const L=[AU.r,NX&&NX.r,MX.s&&MX.s.i,cur].filter(Boolean);let r=L.find(x=>x.stream===u);if(!r&&typeof R!=='undefined')r=R.find(x=>x.stream===u);
+ if(r&&!(MX.an[r.key]&&MX.an[r.key].bpm>0))anNow(r,ab);};
 window.mixKeep=el=>!!(MX.tail&&MX.tail.el===el);   // het oude nummer loopt nog uit met galm: niet meteen stilzetten
 // iPhone vergrendeld: loopt het geluid via effecten en zet de gsm die stil, dan gewoon verder op de gewone speler
 function deckGuard(){const el=AU.el;if(!document.hidden||!isDeck(el)||el.paused||!AU.det||AU.det.state==='running'||AU.call||AU.cm)return;
@@ -301,7 +317,12 @@ function tick(){deckGuard();shadow();if(MX.g)MX.g.rev(!!((MX.s&&MX.s.loaded&&(MX
      try{x.preservesPitch=x.mozPreservesPitch=x.webkitPreservesPitch=true;}catch(_){}x.defaultPlaybackRate=x.playbackRate=s.ri;}
    if(s.k){s.ri=ro*s.k;}                                   // tempo-schuif verschoven tijdens de mix: het nieuwe nummer volgt mee (anders dubbel/naast elkaar)
    const want=s.si+(now-s.tb)*(s.k||s.ri/ro);              // waar het volgende nu zou moeten zitten (sec van dat nummer)
-   if(!s.started&&want>=-.03&&(s.early||left<PRE+.15)){   // start pas als het nieuwe nummer echt op die plek kan zitten (niet vóór zijn begin)
+   // bufferspelers (test): op het sample precies starten, op de klok van het geluid; daarna nooit meer bijsturen
+   if(!s.started&&x.isBuf&&o.isBuf&&x.buf&&left<(s.early?Math.max(20,s.si/s.ri+6):PRE+2)){const c=AU.det,lead=.12,when=c.currentTime+lead;
+     const sw=c.currentTime+(s.tb-now)/ro,off=s.si-(sw-when)*s.ri;   // wisselmoment op de klok, en waar het nieuwe nummer dan moet zitten
+     s.started=1;s.exact=1;AU.tp=performance.now();x.muted=false;x.playbackRate=s.ri;x.playAt(when,off);s.st=performance.now();
+     dlog('mix: volgende start op het sample @'+now.toFixed(2)+' (wissel '+s.tb.toFixed(2)+', nieuw op '+off.toFixed(3)+' s)');}
+   if(!s.started&&!(x.isBuf&&o.isBuf)&&want>=-.03&&(s.early||left<PRE+.15)){   // start pas als het nieuwe nummer echt op die plek kan zitten (niet vóór zijn begin)
 s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,want);}catch(_){}x.playbackRate=s.ri;x.play().catch(()=>{});
      s.st=performance.now();dlog('mix: volgende start stil @'+now.toFixed(1)+' wissel @'+s.tb.toFixed(1)+(s.fI?' (effecten in)':'')+(s.fO?' (effecten uit)':''));}
    if(s.started&&!x.paused){
@@ -311,13 +332,15 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
      const quiet=left>0.05||(s.fI&&(now-s.tb)/s.L<2)||(!s.fI&&!VOLOK&&left>-.05);   // nog (bijna) niet te horen
      // bijsturen zoals een dj aan de pitch: niet elke 40 ms (dat hapert op iPhone), maar af en toe één korte duw.
      // Het verschil wordt gemiddeld over ~0,5 s (de klok van de speler verspringt in stapjes van enkele ms).
+     if(s.exact){if(Math.abs(x.playbackRate-s.ri)>.0015){const c=AU.det,w=c.currentTime+.05;x.playbackRate=s.ri;x.playAt(w,s.si+(o.currentTime+(w-c.currentTime)*ro-s.tb)*(s.k||s.ri/ro));}}   // tempo veranderd: opnieuw exact zetten
+     else{
      const pn=performance.now();s.eb=s.eb||[];s.eb.push(err);if(s.eb.length>12)s.eb.shift();
      if(Math.abs(err)>.25||(quiet&&!s.early&&Math.abs(err)>.06)){if(want>0)try{x.currentTime=want;}catch(_){}s.eb=[];s.pz=0;}   // te ver ernaast: juist zetten
      else if(s.pz){if(pn>s.pz){x.playbackRate=s.ri;s.pz=0;s.eb=[];s.lc=pn;}}                      // duw voorbij: terug op het juiste tempo
      else if(Math.abs(x.playbackRate-s.ri)>.0015){x.playbackRate=s.ri;s.eb=[];}                    // tempo van het oude nummer veranderde: meteen mee
      else if(s.eb.length>=10&&pn-(s.lc||0)>(quiet?600:4000)){const m=s.eb.slice().sort((a,b)=>a-b)[s.eb.length>>1],thr=quiet?.005:.015;
        if(Math.abs(m)>thr){const mx=quiet?.04:.008,T=Math.max(.4,Math.min(quiet?1.5:4,Math.abs(m)/mx));
-         x.playbackRate=s.ri*(1-m/T);s.pz=pn+T*1000;}else s.lc=pn;}
+         x.playbackRate=s.ri*(1-m/T);s.pz=pn+T*1000;}else s.lc=pn;}}
      if(left<=0){
        const v=VOL*VOL;
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
