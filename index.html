@@ -1558,7 +1558,7 @@ class BufEl extends EventTarget{
  set currentTime(t){t=Math.max(0,+t||0);const on=!this.paused;if(on)this._stop();this._pos=this.duration>0?Math.min(t,this.duration):t;this.ended=false;if(on)this._start();this._ev('seeking');this._ev('seeked');this._ev('timeupdate');}
  get playbackRate(){return this._rate}
  set playbackRate(r){r=+r||1;if(Math.abs(r-this._rate)<1e-6)return;if(!this.paused&&this._sn){const c=this._c(),now=c.currentTime;this._pos+=(now-this._t0)*this._rate;this._t0=now;try{this._sn.playbackRate.setValueAtTime(r,now);}catch(e){this._sn.playbackRate.value=r;}}this._rate=r;this._ev('ratechange');}
- play(){if(!this.buf){if(this._loadP){this._want=1;return this._loadP.then(()=>this._want&&this.paused?this.play():undefined);}return Promise.reject(new DOMException('geen bron','NotSupportedError'));}
+ play(){if(!this.buf){if(this._loadP){this._want=1;const lp=this._loadP;return lp.then(()=>{if(this._loadP!==lp||!this.buf)throw new DOMException('laden mislukt','NotSupportedError');return this._want&&this.paused?this.play():undefined;});}return Promise.reject(new DOMException('geen bron','NotSupportedError'));}
    if(!this.paused)return Promise.resolve();const c=this._c();if(c.state!=='running')c.resume().catch(()=>{});
    if(AU.el===this&&AU.rate>0)this._rate=AU.rate;
    if(this.ended||this._pos>=this.duration-.01){this._pos=0;this.ended=false;}this.paused=false;this._start();this._ev('play');this._ev('playing');return Promise.resolve();}
@@ -1577,7 +1577,7 @@ class BufEl extends EventTarget{
    if(/^data:/.test(u)){const c=this._c();if(!c)return;this.buf=c.createBuffer(1,441,44100);this.duration=this.buf.duration;this.readyState=4;return;}
    this._loadP=BufEl.get(u).then(ab=>{if(g!==this._lg)return;this.buf=ab;this.duration=ab.duration;this.readyState=4;
        ['durationchange','loadedmetadata','loadeddata','canplay','canplaythrough'].forEach(n=>this._ev(n));},
-     e=>{if(g!==this._lg)return;this.error={code:4,message:String(e&&e.message||e)};this._ev('error');});}
+     e=>{if(g!==this._lg)return;this._loadP=null;this._want=0;this.error={code:4,message:String(e&&e.message||e)};this._ev('error');});}
  // het hele bestand binnenhalen en ontleden; hoogstens 3 nummers in het geheugen (nu, volgende, vorige)
  static get(u){const C=BufEl.C||(BufEl.C=new Map());if(C.has(u)){const p=C.get(u);C.delete(u);C.set(u,p);return p;}
    const p=fetch(u).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer();})
@@ -2687,7 +2687,9 @@ const lockRate=r=>{if(!AU.lock||!r||!(r.bpm>0))return 1;let best=1,d=9;[r.bpm,r.
 function setLock(v){AU.lock=v>0?Math.round(v*10)/10:0;localStorage.setItem('bpmlock',AU.lock||'');if(AU.lock){AU.rate=lockRate(AU.r||cur);rateApply();}auUi();tempoUi();}
 const tempoLbl=r=>{const pc=Math.round((AU.rate-1)*100),ps=pc?(pc>0?' +':' ')+pc+'%':'',lk='';
   return lk+(r&&r.bpm>0?Math.round(r.bpm*AU.rate)+' BPM'+ps+' ▾':tx('Tempo')+(ps||' 100%')+' ▾');};
-const pitchKeep=el=>{try{if(el.preservesPitch!==true){el.preservesPitch=true;}el.mozPreservesPitch=el.webkitPreservesPitch=true;}catch(e){}};   // één keer zetten: telkens opnieuw zetten kan haperen
+// test (v123): GEEN master tempo meer: het toonhoogte-behoud van de iPhone kraakt hoorbaar bij trager/sneller; gewoon versnellen (zoals een draaitafel) klinkt zuiver
+const PKEEP=!TEST;
+const pitchKeep=el=>{try{if(el.preservesPitch!==PKEEP){el.preservesPitch=PKEEP;}el.mozPreservesPitch=el.webkitPreservesPitch=PKEEP;}catch(e){}};   // één keer zetten: telkens opnieuw zetten kan haperen
 [AU.a,AU.b,AU.c,AU.d,AU.e].forEach(pitchKeep);
 const AUR=()=>[AU.a,AU.b].concat(AU.el&&AU.el!==AU.a&&AU.el!==AU.b?[AU.el]:[]);   // spelers waarop het tempo geldt
 function rateApply(){AU.gl=0;AUR().forEach(el=>{try{pitchKeep(el);el.defaultPlaybackRate=AU.rate;el.playbackRate=AU.rate;}catch(e){}});
@@ -2696,8 +2698,8 @@ function rateApply(){AU.gl=0;AUR().forEach(el=>{try{pitchKeep(el);el.defaultPlay
 function rateGlide(){if(AU.gl)return;let last=performance.now(),wr=0;AU.gl=1;
   const step=()=>{if(!AU.gl)return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;let done=true;
     AUR().forEach(el=>{const c=el.playbackRate||1,d=AU.rate-c;if(Math.abs(d)<.0008){if(c!==AU.rate)try{AU.rateT=now;el.playbackRate=AU.rate;}catch(e){}return;}done=false;
-      if(now-wr<220)return;const n=c+Math.sign(d)*Math.min(Math.abs(d),Math.max(.01,Math.abs(d)*.6),.035);AU.rateT=now;try{el.playbackRate=n;}catch(e){}});
-    if(!done&&now-wr>=220)wr=now;
+      if(now-wr<(PKEEP?220:45))return;const n=c+Math.sign(d)*(PKEEP?Math.min(Math.abs(d),Math.max(.01,Math.abs(d)*.6),.035):Math.min(Math.abs(d),.004));AU.rateT=now;try{el.playbackRate=n;}catch(e){}});
+    if(!done&&now-wr>=(PKEEP?220:45))wr=now;
     if(done){AU.gl=0;AU.rateT=now;AUR().forEach(el=>{try{el.defaultPlaybackRate=AU.rate;}catch(e){}});if(AU.want&&AU.el&&AU.el.paused&&AU.el.src&&AU.el.src!==SILENT)AU.el.play().catch(()=>{});localStorage.setItem('rate',AU.rate);msState();auUi();return;}
     requestAnimationFrame(step);};requestAnimationFrame(step);}
 [AU.a,AU.b,AU.c,AU.d,AU.e].forEach(el=>['loadedmetadata','play'].forEach(ev=>el.addEventListener(ev,()=>{pitchKeep(el);if(el===AU.el&&!AU.gl&&Math.abs(el.playbackRate-AU.rate)>.001)rateApply();})));
@@ -3420,5 +3422,5 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-{const s=document.createElement('script');s.src='mix.js?v=122';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=122';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+{const s=document.createElement('script');s.src='mix.js?v=123';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
+if(TEST){const s=document.createElement('script');s.src='test.js?v=123';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
