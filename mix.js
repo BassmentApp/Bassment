@@ -98,7 +98,7 @@ MX.an={};
 /* Echte beat meten (v115): het begin van het nummer (±1,2 MB) wordt gedecodeerd. Uit de bas (kick) halen we elke tel op
    ~1 ms nauwkeurig: tempo en fase via een kam over alle tellen, daarna een rechte lijn door de gevonden kicks.
    Zo krijgt elk nummer zijn echte BPM (niet die van de zoeker) en weten we waar de kick begint (ks) en waar de drop zit. */
-const ANK=RB?'mxan3':'mxan2';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
+const ANK=RB?'mxan4':'mxan2';let ANC={};try{ANC=JSON.parse(localStorage.getItem(ANK)||'{}')||{};}catch(e){}
 function anSave(k,v){ANC[k]=[v.bpm||0,v.b0||0,v.ks==null?-1:v.ks,v.drop==null?-1:v.drop,v.kick==null?-1:v.kick];const ks=Object.keys(ANC);if(ks.length>400)delete ANC[ks[0]];try{localStorage.setItem(ANK,JSON.stringify(ANC));}catch(e){}}
 function anApply(r,v){if(!v||!(v.bpm>0))return;if(r._bpmZ==null){r._bpmZ=r.bpm;r._b0Z=r.beat0;}
  r.bpm=Math.round(v.bpm*1000)/1000;r.beat0=v.b0;r._ks=v.ks;
@@ -120,10 +120,22 @@ function beatGrid(L,R2,sr,prior){
    for(let f=Math.max(1,Math.round(c-w));f<=Math.min(nF-2,Math.round(c+w));f++)if(on[f]>m){m=on[f];mf=f;}
    const u0=on[mf-1],u1=on[mf],u2=on[mf+1],den=u0-2*u1+u2;pts.push([n,mf+(den<0?.5*(u0-u2)/den:0),m]);}
  const st=pts.map(p=>p[2]).sort((x,y)=>y-x),thr=.35*(st[Math.floor(st.length/4)]||0);
- let A=ph,B=P,use=pts.filter(p=>p[2]>=thr&&p[2]>0&&Math.abs(p[1]-(A+B*p[0]))<3);
+ let A=ph,B=P;if(RB){const dv=pts.filter(p=>p[2]>=thr&&p[2]>0).map(p=>p[1]-(ph+P*p[0])).sort((x,y)=>x-y);if(dv.length)A=ph+dv[dv.length>>1];}   // eerst het raster op de mediaan van de kicks leggen
+ let use=pts.filter(p=>p[2]>=thr&&p[2]>0&&Math.abs(p[1]-(A+B*p[0]))<3);
  for(let it=0;it<3&&use.length>=16;it++){let sx=0,sy=0,sxx=0,sxy=0;const k=use.length;use.forEach(([n,t])=>{sx+=n;sy+=t;sxx+=n*n;sxy+=n*t;});
    B=(k*sxy-sx*sy)/(k*sxx-sx*sx);A=(sy-B*sx)/k;use=use.filter(([n,t])=>Math.abs(t-(A+B*n))<2.5);}
  if(use.length<16||!(B>0))return null;
+ // test (v124): de kick preciezer plaatsen. De steilste stijging van een zwaar gefilterde bas valt bij een lange sub-kick
+ // later dan bij een korte kick: twee nummers stonden daardoor 10-30 ms naast elkaar. Nu per kick het moment waarop de
+ // bas (fijn, per 0,5 ms) de helft van zijn piek haalt; daar opnieuw een rechte lijn door.
+ if(RB)try{const a1=Math.exp(-2*Math.PI*150/sr),a2=Math.exp(-2*Math.PI*35/sr),w0=Math.round(Math.min(.11,.3*B*hs)*sr),w1=Math.round(.05*sr),st=Math.max(1,Math.round(sr*.0005)),R=[];
+   for(const [n,t] of use){const c=Math.round((A+B*n)*hop),i0=c-w0,i1=c+w1;if(i0<0||i1>=L.length)continue;
+     let y=0,y2=0,pk=0,pi=-1;const ev=[];for(let i=i0;i<i1;i++){const v=(L[i]+R2[i])*.5;y=a1*y+(1-a1)*Math.abs(v);y2=a2*y2+(1-a2)*y;if((i-i0)%st===0){ev.push(y2);if(i>c-Math.round(.08*sr)&&y2>pk){pk=y2;pi=ev.length-1;}}}
+     if(pi<1||pk<=0)continue;let base=pk;for(let z=0;z<pi;z++)if(ev[z]<base)base=ev[z];let k=pi;const th=base+(pk-base)*.3;while(k>0&&ev[k]>th)k--;
+     const fr=k+(ev[k+1]>ev[k]?(th-ev[k])/(ev[k+1]-ev[k]):0);R.push([n,(i0+fr*st)/hop]);}
+   // alleen de vaste verschuiving overnemen (mediaan), niet elke kick apart: echte nummers zijn te rommelig per kick
+   if(R.length>=16){const dv=R.map(([n,t])=>t-(A+B*n)).sort((x,y)=>x-y),md=dv[dv.length>>1],mad=dv.map(v=>Math.abs(v-md)).sort((x,y)=>x-y)[dv.length>>1];
+     if(mad*hs<.008){A+=md;use=use.map(([n,t])=>[n,t+md]);}}}catch(e){}
  let rs=0;use.forEach(([n,t])=>{rs+=(t-(A+B*n))**2;});rs=Math.sqrt(rs/use.length)*hs;
  const bpm=60/(B*hs);if(bpm<lo||bpm>hi||rs>.012)return null;
  // de eerste tel waarop de kick echt begint: 4 tellen na elkaar een duidelijke kick
@@ -347,7 +359,7 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
        const b=(now-s.tb)/s.L,IN=s.IN,SW=s.SW;          // tellen sinds het wisselpunt
        // het nieuwe nummer: zacht binnen zonder bas (en wat minder hoog), op de drop komt de bas erin
-       if(RB&&s.fI&&s.fO){mixRB(s,x,o,b);if(b>=SW+8){hand(s,true);return;}return;}
+       if(RB&&s.fI&&s.fO){mixRB(s,x,o,b);if(b>=SW+16){hand(s,true);return;}return;}
        if(s.fI)fx(x,{dry:b<SW-.25?.72*Math.sin(Math.min(1,b/IN)*Math.PI/2):1,bass:b<SW-.25?-30:0,high:lin(-6,0,b/IN)},b>=SW-.5&&b<SW+.5?.015:.08);
        else if(VOLOK){x.muted=false;try{x.volume=v*Math.sin(Math.min(1,b/IN)*Math.PI/2);}catch(_){}}
        else if(b>=SW-.02){x.muted=false;}
@@ -373,12 +385,15 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
 // (nieuw erbij, oud weg) en daarna dooft het oude nummer in 8 tellen uit. Het nieuwe nummer staat dus al vóór de drop
 // helder en luid in de mix.
 function mixRB(s,x,o,b){const SW=s.SW,h=SW/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},bt=s.L/(o.playbackRate||1);
- const swp=sm((b-(SW-.5))/1);                       // baswissel over één tel rond de drop
- fx(x,{dry:sm(b/h),bass:lin(-26,0,swp),high:lin(-6,0,sm(b/h)),hp:lin(120,20,sm(b/SW)),lp:20000,send:0,echo:0},.09);
- const q=sm((b-SW)/8),late=sm((b-(SW-8))/8);
- fx(o,{dry:(1-.12*sm(b/SW))*(1-q),bass:lin(0,-30,swp),high:lin(0,-5,sm((b-h)/h))-6*q,hp:lin(20,60,sm(b/SW))+400*q,lp:lin(20000,6000,q),
-   send:.12*late+.18*q,echo:b>=SW-1&&b<SW+.5?.4:0},.09);
- try{MX.g.dl.delayTime.setTargetAtTime(Math.min(1.9,bt*.75),MX.g.c.currentTime,.05);}catch(_){}}
+ // v124 (gebruiker: 'professioneel, zachte reverb, niet te veel, traag wegfilteren'):
+ // nieuw: komt binnen achter een hoogdoorlaatfilter dat traag opengaat (300 Hz → 20 Hz tot de drop), volume in de eerste helft,
+ //        bas pas op de drop (wissel over één tel)
+ // oud:   tot de drop gewoon, op het einde iets minder hoog; na de drop 16 tellen lang traag wegfilteren (hoogdoorlaat 20 Hz → 1,8 kHz,
+ //        logaritmisch zoals een filterknop), iets zachter, met een beetje zachte galm die mee uitdooft; geen echo
+ const swp=sm((b-(SW-.5))/1),q=Math.max(0,Math.min(1,(b-SW)/16)),qs=sm(q);
+ fx(x,{dry:.9*sm(b/h)+.1*sm((b-h)/h),bass:lin(-26,0,swp),high:lin(-4,0,sm(b/SW)),hp:300*Math.pow(20/300,sm(b/SW)),lp:20000,send:0,echo:0},.12);
+ fx(o,{dry:(1-.08*sm((b-h)/h))*Math.cos(qs*Math.PI/2),bass:lin(0,-30,swp),high:lin(0,-3,sm((b-h)/h))-3*qs,hp:20*Math.pow(90,q),lp:20000*Math.pow(.25,qs),
+   send:.06*sm((b-(SW-8))/8)+.16*Math.sin(Math.min(1,q*1.15)*Math.PI),echo:0},.15);}
 // balk onderaan: welk nummer er binnenkomt en hoe lang nog tot de drop
 function banner(s){let el=document.getElementById('mxBan');
  if(!s||!s.loaded||document.body.classList.contains('tv')){if(el)el.style.display='none';return;}
