@@ -44,7 +44,10 @@
     const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
     const s=MX.s&&!MX.s.done?MX.s:null;
     row(g,0,28,AU.el,AU.r,'A',w);
-    if(s&&s.started)row(g,30,28,s.el,s.i,'B',w);else{g.fillStyle='#151519';g.fillRect(0,30,w,28);g.fillStyle='#888';g.font='10px monospace';g.fillText(s?'B: volgende komt eraan…':'B: nog geen mix',4,42);}
+    let lb='B';if(s&&s.started&&AU.r&&AU.r._ks!=null&&s.i._ks!=null&&AU.r.bpm>0&&s.i.bpm>0){   // hoeveel ms de tellen van B naast die van A liggen (echte tijd)
+      const ph=(el,r)=>{const bt=60/r.bpm,x=(el.currentTime-r._ks)/bt;return [x-Math.round(x),bt/(el.playbackRate||1)];};
+      const [pa,ta]=ph(AU.el,AU.r),[pb]=ph(s.el,s.i);let d=(pb-pa);d-=Math.round(d);lb='B  '+(d>=0?'+':'')+Math.round(d*ta*1000)+' ms';}
+    if(s&&s.started)row(g,30,28,s.el,s.i,lb,w);else{g.fillStyle='#151519';g.fillRect(0,30,w,28);g.fillStyle='#888';g.font='10px monospace';g.fillText(s?'B: volgende komt eraan…':'B: nog geen mix',4,42);}
     g.fillStyle='#fff';g.fillRect(PH*w-1,0,2,h);};
   loop();};
  go();})();
