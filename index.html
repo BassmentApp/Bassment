@@ -89,6 +89,8 @@ input{flex:1;width:100%}
 input[type=checkbox]{flex:none!important;width:26px!important;height:26px;padding:0;margin:0;border:2px solid var(--ink);background:var(--bg);cursor:pointer;background-repeat:no-repeat;background-position:center;background-size:18px 18px}
 input[type=checkbox]:checked{background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='square'/%3E%3C/svg%3E")}
 .card{background:var(--bg);border:2px solid var(--ink);border-radius:0;overflow:hidden;touch-action:pan-y;user-select:none;position:relative}
+html.quiet:not(.qopen) .bar.sel,html.quiet:not(.qopen) #why,html.quiet:not(.qopen) #mlx{display:none!important}
+#vQ{flex:0 0 auto;min-width:40px}#vQ.on{background:var(--acc)}
 .vwrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ink);border-bottom:2px solid var(--ink)}
 .vwrap img,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.vwrap img{object-fit:cover;pointer-events:none}.vwrap img.cvf{object-fit:contain;will-change:transform,opacity;z-index:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}.vwrap img.cvbg{transform:scale(1.06);inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.35) brightness(.7);will-change:transform}.vwrap canvas{cursor:grab;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;padding:2px 12px 0}.vctl button{background:none;border:2px solid var(--ink);padding:4px 8px;font-size:.75rem;flex:none}.vctl button.on{background:var(--acc)}
@@ -529,6 +531,8 @@ const TR={'Speel een nummer':['Play a track','Lancez un morceau','Spiel einen Ti
 'Tag':['Tag','Tag','Tag','Etiqueta','标签'],
 'Zoek':['Search','Recherche','Suche','Buscar','搜索'],
 'Kon de gegevens niet laden.':['Could not load the data.','Impossible de charger les données.','Daten konnten nicht geladen werden.','No se pudieron cargar los datos.','无法加载数据。'],
+'Filters en meer':['Filters and more','Filtres et plus','Filter und mehr','Filtros y más','筛选和更多'],
+'{0} speelbaar':['{0} playable','{0} jouables','{0} abspielbar','{0} reproducibles','{0} 首可播放'],
 '{0} releases':['{0} releases','{0} sorties','{0} Releases','{0} lanzamientos','{0} 张发行'],
 'Alle':['All','Tout','Alle','Todo','全部'],
 'FREE':['FREE','GRATUIT','GRATIS','GRATIS','免费'],
@@ -719,8 +723,16 @@ const G={q:'',tag:'',sort:'new',n:40,play:null};
 const HDR={'X-Onderlaag':'1','Content-Type':'application/json'};
 // testversie: eerst de testkopie (tak test-data), lukt dat niet (nog niet gemaakt), dan de gewone data.json
 const TEST_DATA='https://raw.githubusercontent.com/BassmentApp/Bassment/test-data/data-test.json';
-async function jdata(){if(TEST){try{return await jget(TEST_DATA);}catch(e){}}return jget('data.json');}
-async function jget(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
+// v126: de gewone gegevens staan op de tak 'data' (overschreven bij elke zoekronde, geen oude versies op main).
+// Volgorde: die tak, dan de laatste goede kopie op de gsm (ook zonder internet), dan de oude data.json als reserve.
+const DATA_URL='https://raw.githubusercontent.com/BassmentApp/Bassment/data/data.json',DCACHE='bassment-data';
+async function jdata(){if(TEST){try{return await jget(TEST_DATA);}catch(e){}}
+  try{const r=await fetch(DATA_URL,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+    const et=r.headers.get('etag')||'';if(window.caches&&et!==localStorage.getItem('detag')){try{const c=await caches.open(DCACHE);await c.put('data',r.clone());localStorage.setItem('detag',et);}catch(e){}}
+    return await r.json();}catch(e){dlog('gegevens: tak data niet bereikbaar ('+(e&&e.message||e)+')');}
+  try{if(window.caches){const c=await caches.open(DCACHE),r=await c.match('data');if(r)return await r.json();}}catch(e){}
+  return jget('data.json');}
+async function jget(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{
   if(MODE==='api'&&!TEST)fetch('api/state',{method:'POST',headers:HDR,body:JSON.stringify(ST)}).catch(()=>{});
@@ -1476,7 +1488,7 @@ function vizControls(){      // knoppen onder het beeld
   $('vA').oninput=e=>set(+e.target.value);
   $('v0').onclick=()=>set(VZ.amtT>0?0:50);
   $('v1').onclick=()=>set(VZ.amtT<100?100:50);
-  if($('vF'))$('vF').onclick=()=>vFill(true);if($('vG'))$('vG').onclick=()=>gameOpen();if($('vX'))$('vX').onclick=()=>vFill(false);
+  if($('vF'))$('vF').onclick=()=>vFill(true);if($('vG'))$('vG').onclick=()=>gameOpen();if($('vQ'))$('vQ').onclick=()=>{const h=document.documentElement;h.classList.toggle('qopen');$('vQ').classList.toggle('on',h.classList.contains('qopen'));};if($('vX'))$('vX').onclick=()=>vFill(false);
   if(VZ.fill)vCalm();
 }
 // beeld op volledig scherm: vult het hele scherm (ook op iPhone, waar echte fullscreen niet kan voor een pagina);
@@ -1908,7 +1920,9 @@ const MIXOK=new Set(['original','extended','club','radio','dub','vip','instrumen
 const MIXTAG=new Set(['dj mix','djmix','cdjmix','mix','mixtape','mix tape','dj set','live set','podcast','radio show','dj']);
 function isMix(r){const t=lc(r.title);if(CRT.test(t)||CRT.test(lc(r.artist))||MIXT.test(t)||r.tags.some(x=>MIXTAG.has(lc(x).trim())))return true;
   const re=/([a-z0-9']+)?[\s\-(\[.#]*\bmix\b/g;let m;while((m=re.exec(t))){if(!MIXOK.has(m[1]||''))return true;}return false;}
-const visible=r=>!LONGK.has(r.key)&&!sold(r)&&!r._x&&!r._m&&!notDance(r)&&(!ELONLY||elec(r));
+// v126: grote commerciële labels (geen underground); zelfde lijst als BIG_LABEL in onderlaag.py
+const BIGL=/^(defected|glitterbox|dftd|toolroom|ukf|hospital records|armada music|critical music|anjunadeep|anjunabeats|kntxt|shogun audio|hot creations|viper recordings|monstercat|(the )?hed kandi|black hole (recordings|transmissions)|afterlife|dirtybird|spinnin|drumcode|ministry of sound|positiva|ultra records|revealed recordings|musical freedom|mau5trap|size records|ram records)\b/i;
+const visible=r=>!LONGK.has(r.key)&&!BIGL.test(r.label||'')&&!sold(r)&&!r._x&&!r._m&&!notDance(r)&&(!ELONLY||elec(r));
 function match(r){
   if(!filter)return true;const v=lc(filter.v);
   if(filter.k==='a')return artistsOf(r).some(x=>lc(x)===v);
@@ -2273,7 +2287,7 @@ async function refresh(){try{STATS=await jget('api/stats');setRates(STATS.rates)
 
 /* navigatie */
 function go(t){tab=t;closeSheet();render();$('view').scrollTop=0;if(t==='b'&&MODE==='api')refresh();}
-function render(){if($('cnt'))$('cnt').textContent=tx('{0} releases',R.filter(visible).length.toLocaleString(LOC()));
+function render(){if($('cnt'))$('cnt').textContent=tx('{0} speelbaar',R.filter(r=>visible(r)&&hasStream(r)).length.toLocaleString(LOC()));
   [['D','d'],['G','g'],['S','s'],['M','m'],['B','b']].forEach(x=>$('t'+x[0]).setAttribute('aria-pressed',tab===x[1]));
   cartCount();npUi();
   const v=$('view');
@@ -2329,7 +2343,7 @@ function discover(v){
     if(ai)loadInfo(filter.v,0);return;}
   const links=artistsOf(cur).map(a=>`<button class="lnk" data-a="${esc(a)}">${esc(a)}</button>`).join(', ');
   v.innerHTML=`${bar}${ai}<div class="card" id="card"><div class="vwrap${VZ.fill&&!window.TV?' fill':''}" id="vw" style="${coverCss(cur)}"><img class="cvbg" src="${esc(cur.cover)}" alt="" aria-hidden="true" onerror="this.remove()"><img class="cvf" style="transform:perspective(800px) scale(.76)" src="${esc(cur.cover)}" alt="${tx('Albumcover')}" onerror="this.remove()"><button class="vfx" id="vX" aria-label="${tx('Volledig scherm sluiten')}">✕</button><div class="vftl">${esc(tname(cur))} · ${esc(cur.artist||'')}</div><canvas id="viz" width="360" height="270" role="img" aria-label="${tx('Visuele animatie: sleep met één vinger om te vervormen, twee vingers om te verschuiven, zoomen en draaien')}"></canvas></div>
-  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amtT??VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button><button class="lnk" id="vG" aria-label="${tx('Speel de game')}" title="${tx('Speel de game')}">${ICO_PAD}</button></div></div>
+  <div class="vctl"><div class="vs"><button class="lnk" id="v0">cover</button><input type="range" id="vA" min="0" max="100" value="${VZ.amtT??VZ.amt}" aria-label="${tx('Hoeveel trippy')}"><button class="lnk" id="v1">trippy</button><button class="lnk" id="vF" aria-label="${tx('Beeld op volledig scherm')}" title="${tx('Beeld op volledig scherm')}">⛶</button><button class="lnk" id="vG" aria-label="${tx('Speel de game')}" title="${tx('Speel de game')}">${ICO_PAD}</button>${document.documentElement.classList.contains('quiet')?`<button class="lnk" id="vQ" aria-label="${tx('Filters en meer')}" title="${tx('Filters en meer')}">☰</button>`:''}</div></div>
   <div class="info"><div class="th"><h2 id="ttl">${esc(tname(cur))}</h2>${trks(cur).length>1?`<button class="tlb" id="tlB" aria-label="${tx('Nummers van deze release')}">≡ ${trks(cur).length}</button>`:''}</div>${isAlb(cur)?`<div class="alb" id="alb">${tx('uit')} ${esc(cur.title)}</div>`:''}
   <p>${links}${cur.label?` · <button class="lnk" data-l="${esc(cur.label)}">${esc(cur.label)}</button>`:''}</p>
   <div class="tags">${isFree(cur)?`<button class="tg pr free ${priceF===1?'on':''}" data-pk="1" aria-pressed="${priceF===1}">${esc(priceTxt(cur))}</button>`:badge(cur)}${yearOf(cur)?`<button class="tg yr ${YF&&yrOk(cur)?'on':''}" data-yr="${yearOf(cur)}" aria-pressed="${!!(YF&&yrOk(cur))}">${yearOf(cur)}</button>`:''}${cur.bpm>0?`<button class="tg ${BF&&bpmOk(cur)?'on':''}" data-bp="${Math.round(cur.bpm)}" aria-pressed="${!!(BF&&bpmOk(cur))}">${Math.round(cur.bpm)} bpm</button>`:''}${SRC[cur.source]?`<span>${SRC[cur.source]}${cur.source==='mixcloud'?' · mix':''}</span>`:''}${[...cur.tags].sort((a,b)=>(b===GF)-(a===GF)).slice(0,10).map(t=>`<button class="tg ${GF===t?'on':''}" data-gt="${esc(t)}" aria-pressed="${GF===t}">${esc(t)}</button>`).join('')}</div>
@@ -2395,27 +2409,6 @@ function playTrack(r,i){const x=trks(r)[i];if(!x||!urlOk(x.u))return;
   npUi();}
 function closeSheet(){$('sheet').classList.remove('open');pend=null;}
 function commit(r){const nw=!isLiked(r.key);if(nw){ST.liked.push(r.key);setTimeout(spSync,400);}heardDel(r.key);markSeen(r.key);save();if(nw)mlSaved(r);}
-function openSheet(r){
-  pend=r;
-  const as=artistsOf(r);
-  $('sb').innerHTML=`<h3 style="margin:0 0 2px">♥ ${esc(r.title)} ${badge(r)}</h3><p class="note" style="text-align:left;margin:0 0 6px">${tx('Er wordt pas iets bewaard als je hieronder kiest. Buiten dit venster tikken annuleert.')}</p>
-  <button class="opt main" id="oK"><b>${tx('Bewaar en ga verder')}</b></button>
-  ${as.map((a,i)=>`<button class="opt" data-ka="${i}"><b>${tx('Bewaar + meer van {0}',esc(a))}</b><small>${tx('zoekt ook andere labels en medewerkers')}</small></button>`).join('')}
-  ${r.label?`<button class="opt" id="oL"><b>${tx('Bewaar + meer van label {0}',esc(r.label))}</b></button>`:''}
-  ${r.tags.slice(0,3).map((t,i)=>`<button class="opt" data-kt="${i}"><b>${tx('Bewaar + meer in {0}',esc(t))}</b></button>`).join('')}
-  <button class="opt" id="oC"><b>${tx(inCart(r.key)?'Uit mand halen':'In mand zetten')}</b><small>${esc(priceTxt(r))}. ${SRC[r.source]?tx('Luisteren en downloaden doe je op {0}.',SRC[r.source]):tx('Afrekenen doe je op Bandcamp.')} ${tx('Dit bewaart het nummer niet.')}</small></button>
-  <button class="opt" id="oO"><b>${tx('Open op {0}',srcName(r))}</b></button>
-  <button class="opt" id="oX"><b>${tx('Annuleren')}</b></button>`;
-  $('sheet').classList.add('open');
-  const done=f=>{commit(r);closeSheet();cur=null;if(f)setFilter(f);else{tab='d';next(false);}};
-  $('oK').onclick=()=>done(null);
-  $('sb').querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>done({k:'a',v:as[+b.dataset.ka]}));
-  if($('oL'))$('oL').onclick=()=>done({k:'l',v:r.label});
-  $('sb').querySelectorAll('[data-kt]').forEach(b=>b.onclick=()=>done({k:'t',v:r.tags[+b.dataset.kt]}));
-  $('oC').onclick=()=>{toggleCart(r.key);openSheet(r);};
-  $('oO').onclick=()=>openPage(r.url);
-  $('oX').onclick=closeSheet;
-}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
 
@@ -2586,7 +2579,7 @@ function dlogBox(){return `<details class="box"><summary><b>${tx('Geluid-logboek
 // verborgen: 5 keer snel op de naam Bassment tikken = logboek tonen (om problemen met bellen te zoeken)
 let LOGT=[];document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('header h1'))return;const n=Date.now();LOGT=LOGT.filter(t=>n-t<3000);LOGT.push(n);
   if(LOGT.length>=5){LOGT=[];$('sb').innerHTML=dlogBox().replace('<details class="box">','<details class="box" open>')+`<button class="opt" id="dlC"><b>${tx('Sluiten')}</b></button>`;dlogWire();$('dlC').onclick=closeSheet;$('sheet').classList.add('open');}},true);
-function dlogWire(){if($('dlc'))$('dlc').onclick=()=>{const t=DLOG.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('dlc').textContent=tx('Gekopieerd ✓');}).catch(()=>{const r=document.createRange();r.selectNodeContents($('dl'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
+function dlogWire(){if($('dlc'))$('dlc').onclick=()=>{const t=['Bassment '+(document.querySelector('script[src^="mix.js"]')||{}).src+(TEST?' TEST':'')+(window.MX&&MX.on?' mixen':''),navigator.userAgent,'scherm '+innerWidth+'x'+innerHeight,''].concat(DLOG).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('dlc').textContent=tx('Gekopieerd ✓');}).catch(()=>{const r=document.createRange();r.selectNodeContents($('dl'));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
   if($('dlx'))$('dlx').onclick=()=>{DLOG.length=0;localStorage.removeItem('dlog');render();};}
 function sources(v){
   if(MODE==='static'){v.innerHTML=`${accBox()}${langSel()}${curSel('cs')}${carBox()}<div class="box"><b>${tx('{0} releases',R.length)}</b><br>${tx('Deze versie wordt elke 6 uur automatisch bijgewerkt en zoekt telkens dieper. Laatste update: {0}.',when(GEN))}</div>`;wireCur('cs');wireLang();wireCar();accWire();return;}
@@ -2665,15 +2658,6 @@ async function spSync(){if(TEST)return;if(SP.busy||!spTok()||!SP.id)return;SP.bu
     SP.msg=todo.length?tx('{0} van {1} nieuwe nummers op Spotify gevonden en toegevoegd.',add.length,todo.length):SP.msg;}
   catch(e){SP.msg='Spotify: '+e.message;}
   SP.busy=false;if(tab==='s'||tab==='b')render();}
-function spBox(){const t=spTok(),P=spPl(),m=spMap(),L=ST.liked,f=L.filter(k=>m[k]&&m[k]!=='-').length,nf=L.filter(k=>m[k]==='-').length;
-  if(!SP.id||!t)return `<div class="box"><b>${tx('Spotify-playlist')}</b><br>${tx('Zet je bewaarde nummers ook in een eigen Spotify-playlist. Eenmalig instellen:')}<br>
-  ${esc(tx('1. Ga op een computer naar developer.spotify.com, log in en kies "Create app".'))}<br>
-  ${esc(tx('2. Naam en beschrijving: wat je wil (bv. Bassment). Bij "Redirect URI" plak je:'))} <code style="word-break:break-all">${esc(spRedirect())}</code><br>
-  ${esc(tx('3. Vink "Web API" aan en bewaar. Kopieer de "Client ID" en plak die hieronder.'))}<br>
-  <div class="form" style="margin-top:8px"><input id="spc" placeholder="Client ID" value="${esc(SP.id)}" aria-label="Spotify Client ID"><button class="go" id="spGo">${tx('Koppel')}</button></div>
-  ${SP.msg?`<small>${esc(SP.msg)}</small>`:''}</div>`;
-  return `<div class="box"><b>${tx('Spotify-playlist')}</b><br>${tx('{0} van {1} bewaarde nummers staan op Spotify',f,L.length)}${nf?tx(', {0} staan er (nog) niet op',nf):''}.${SP.busy?'<br>'+tx('Bezig met zoeken…'):''}${SP.msg?`<br><small>${esc(SP.msg)}</small>`:''}
-  <div class="bar" style="margin-top:8px;justify-content:flex-start;gap:6px;flex-wrap:wrap">${P&&P.url?`<a class="chip" href="${esc(P.url)}" target="_blank" rel="noopener">${tx('Open playlist op Spotify ↗')}</a>`:''}<button class="chip" id="spS">${tx('Nu bijwerken')}</button><button class="chip" id="spR">${tx('Niet-gevonden opnieuw zoeken')}</button><button class="chip" id="spX">${tx('Ontkoppelen')}</button></div></div>`;}
 function spWire(){
   if($('spGo'))$('spGo').onclick=()=>{SP.id=$('spc').value.trim();localStorage.setItem('spc',SP.id);if(SP.id)spLogin();};
   if($('spS'))$('spS').onclick=()=>{SP.msg='';spSync();render();};
@@ -2812,6 +2796,9 @@ function accUi(soft){if(soft&&$('accs')){$('accs').textContent=ACC.msg||ACC.ok;r
    2) Vanaf de gsm: knop met tv-icoon in de speler = AirPlay (iPhone → Apple TV of AirPlay-tv/speaker), of Cast in Chrome. */
 const TV_UA=/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|Viera|AFT[A-Z]|Android TV|GoogleTV|CrKey|AppleTV/i;
 const TOUCHDEV=matchMedia('(pointer:coarse)').matches&&!TV_UA.test(navigator.userAgent);
+// v126 rustige luisterstand (alleen testversie, gsm): filters, waarom-vak en 'meer zoals deze' verborgen, het beeld wordt groter;
+// de knop ☰ naast de game-knop toont ze weer (html.qopen)
+if(TEST&&TOUCHDEV&&!(typeof TV!=='undefined'&&TV))document.documentElement.classList.add('quiet');
 var TV=/[?&#]tv\b/.test(location.search+location.hash)||(localStorage.getItem('tv')==='1'&&!TOUCHDEV)||(localStorage.getItem('tv')!=='0'&&TV_UA.test(navigator.userAgent));
 document.body.classList.toggle('tv',TV);
 function tvSet(on){TV=on;localStorage.setItem('tv',on?'1':'0');document.body.classList.toggle('tv',on);deskZoom();document.body.classList.remove('idle');
@@ -3422,5 +3409,5 @@ function vGrow(on,Dn){const vw=$('vw');if(!vw||VZ.fill||window.TV){if(!on)VZ.gro
   setTimeout(()=>{const v=$('vw'),p=$('vwph');if(v){['position','zIndex','transition','left','top','width','height','margin','aspectRatio','borderWidth'].forEach(k=>v.style[k]='');v._g=null;}if(p)p.remove();VZ.grow=0;},D*1000+80);}
 </script>
 <script>{const s=document.createElement('script');s.src='meer.js?v=100';document.body.appendChild(s);}   // Meer zoals deze, supporters, spoor (gewone versie)
-{const s=document.createElement('script');s.src='mix.js?v=125';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
-if(TEST){const s=document.createElement('script');s.src='test.js?v=125';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>
+{const s=document.createElement('script');s.src='mix.js?v=126';document.body.appendChild(s);}   // automatisch mixen, lang duwen (gewone versie)
+if(TEST){const s=document.createElement('script');s.src='test.js?v=126';document.body.appendChild(s);}   // nieuwe ideeën: alleen in de testversie</script></body></html>

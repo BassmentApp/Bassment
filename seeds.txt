@@ -266,6 +266,33 @@ audius: roots reggae
 audius: rocksteady
 audius: 70s dub
 
+# --- v126: meer oude parels (heruitgaves en oude underground-labels, jaren '80-'00), via MusicBrainz
+label: Dark Entries
+label: Minimal Wave
+label: Mannequin Records
+label: Rush Hour
+label: Peoples Potential Unlimited
+label: Emotional Rescue
+label: Planet E
+label: Metroplex
+label: Djax-Up-Beats
+label: Pussyfoot Records
+label: Ntone
+label: KMS
+label: Axis
+label: Tresor
+label: Basic Channel
+label: Chain Reaction
+label: Reinforced Records
+label: Moving Shadow
+label: Sähkö Recordings
+label: Force Inc. Music Works
+label: Mille Plateaux
+label: ~scape
+artist: A Guy Called Gerald
+artist: Drexciya
+artist: Model 500
+
 # --- andere bronnen dan Bandcamp: "audius: zoekterm" (gratis nummers) en "mixcloud: zoekterm" (DJ-mixen)
 audius: ghetto house
 audius: jackin house
