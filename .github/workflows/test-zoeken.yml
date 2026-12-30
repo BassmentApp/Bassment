@@ -33,6 +33,9 @@ jobs:
       - name: Vorige testkopie ophalen
         run: |
           if git fetch -q --depth=1 origin test-data; then git show FETCH_HEAD:data-test.json > /tmp/vorige.json; else echo '{}' > /tmp/vorige.json; fi
+          if git fetch -q --depth=1 origin test-data; then git show FETCH_HEAD:data-test.zoeker.json > /tmp/vorige.zoeker.json || true; fi
+          # v126: de gewone gegevens staan nu op de tak 'data'
+          if git fetch -q --depth=1 origin data; then git show FETCH_HEAD:data.json > data.json; git show FETCH_HEAD:data.zoeker.json > data.zoeker.json || true; fi
 
       - name: Zoeken voor de testversie
         env:
@@ -49,8 +52,8 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           [ -s /tmp/data-test.json ] || exit 0
-          mkdir /tmp/td && cp /tmp/data-test.json /tmp/td/ && cd /tmp/td
+          mkdir /tmp/td && cp /tmp/data-test.json /tmp/td/ && (cp /tmp/data-test.zoeker.json /tmp/td/ || true) && cd /tmp/td
           git init -q -b test-data
-          git add data-test.json
+          git add data-test.json $(ls data-test.zoeker.json 2>/dev/null)
           git -c user.name=onderlaag-zoeker -c user.email=github-actions[bot]@users.noreply.github.com commit -q -m "Testkopie $(date -u +'%Y-%m-%d %H:%M')"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" test-data

@@ -1,7 +1,7 @@
 name: Nieuwe releases zoeken
 
 # Elke 3 uur: nieuwe releases zoeken en telkens dieper graven.
-# De zoeker begint elke keer vanuit data.json (de vorige stand, met de wachtrij erin),
+# De zoeker begint elke keer vanuit de tak 'data' (data.json + data.zoeker.json met de wachtrij),
 # dus hij gaat verder waar hij de vorige keer stopte in plaats van opnieuw te beginnen.
 on:
   schedule:
@@ -37,19 +37,24 @@ jobs:
           ONDERLAAG_DIG: '600'   # elke 10 minuten graven: hele labelcatalogi, MusicBrainz-medewerkers, netlabels
           ONDERLAAG_DELAY: '1.0' # een aanvraag per seconde
           ONDERLAAG_SUP: '1'     # ook supporters en hun collecties (sinds v100 in de gewone versie)
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "onderlaag-zoeker"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          # eenmalig: staan er nog geen supporters in data.json, dan die uit de testkopie meenemen
-          B=""
-          if ! grep -q '"fans"' data.json && git fetch -q --depth=1 origin test-data && git show FETCH_HEAD:data-test.json > /tmp/vt.json; then B="--bron /tmp/vt.json --bron data.json"; fi
-          # in blokjes zoeken: na elk blokje staat data.json al online, zo zie je snel nieuwe liedjes
+          # v126: de gegevens staan op de aparte tak 'data' (data.json voor de app, data.zoeker.json met de wachtrij).
+          # Die tak wordt telkens overschreven (geen oude versies), zodat de opslag op GitHub niet meer groeit.
+          # Bestaat de tak nog niet, dan begint de zoeker eenmalig vanuit de oude data.json op main.
+          if git fetch -q --depth=1 origin data; then
+            git show FETCH_HEAD:data.json > data.json
+            git show FETCH_HEAD:data.zoeker.json > data.zoeker.json || true
+          fi
+          publish() {
+            [ -s data.json ] || return 0
+            rm -rf /tmp/pub && mkdir /tmp/pub && cp data.json data.zoeker.json /tmp/pub/ && (
+              cd /tmp/pub && git init -q -b data && git add data.json data.zoeker.json &&
+              git -c user.name=onderlaag-zoeker -c user.email=github-actions[bot]@users.noreply.github.com commit -q -m "Data $(date -u +'%Y-%m-%d %H:%M')" &&
+              git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data ) || true
+          }
+          # in blokjes zoeken: na elk blokje staat de nieuwe data al online, zo zie je snel nieuwe liedjes
           for min in 4 10 10 10 10; do
-            python3 onderlaag.py $B --crawl 5000 --minuten "$min" --export data.json || true
-            git add data.json
-            if ! git diff --cached --quiet; then
-              git commit -q -m "Nieuwe releases $(date -u +'%Y-%m-%d %H:%M')"
-              git pull -q --rebase origin "${GITHUB_REF_NAME}" || true
-              git push -q || true
-            fi
+            python3 onderlaag.py --crawl 5000 --minuten "$min" --export data.json || true
+            publish
           done

@@ -166,14 +166,26 @@ def is_bad(url):
     return bool(host) and bool(q('SELECT 1 FROM bad_labels WHERE label_url=? AND n>=2', (f'https://{host}',)))
 
 
+# v126: grote commerciële labels (geen underground); zelfde lijst als BIGL in index.html
+BIG_LABEL = re.compile(r'^(defected|glitterbox|dftd|toolroom|ukf|hospital records|armada music|critical music|anjunadeep|anjunabeats|'
+                       r'kntxt|shogun audio|hot creations|viper recordings|monstercat|(the )?hed kandi|black hole (recordings|transmissions)|'
+                       r'afterlife|dirtybird|spinnin|drumcode|ministry of sound|positiva|ultra records|revealed recordings|'
+                       r'musical freedom|mau5trap|size records|ram records)\b', re.I)
+
+
 def purge_off_genre():
     """Ruimt op wat niet (meer) bij club/dans hoort: verkeerde genres, en releases zonder tags van labels
     die alleen niet-dansmuziek blijken te maken. Releases zonder tags van andere labels blijven: de zoeker
     bekijkt ze later volledig en ruimt ze dan op als het geen dansmuziek is."""
     n, bad = 0, {}
     run("DELETE FROM queue WHERE kind='mx'")
-    for x in q("SELECT key, title, artist, tags, label_url, COALESCE(source,'bandcamp') source FROM releases"):
+    big = set()
+    for x in q("SELECT key, title, artist, tags, label, label_url, COALESCE(source,'bandcamp') source FROM releases"):
         tags = json.loads(x['tags'] or '[]')
+        if BIG_LABEL.search(str(x['label'] or '')):          # v126: grote commerciële labels horen niet bij underground
+            n += run('DELETE FROM releases WHERE key=?', (x['key'],))
+            big.add(x['label_url'])
+            continue
         if x['source'] == 'mixcloud' or is_mix(x['title'], tags) or CRINGE_T.search(str(x['artist'] or '')):      # alleen echte nummers, geen DJ-mixen
             n += run('DELETE FROM releases WHERE key=?', (x['key'],))
             continue
@@ -184,6 +196,9 @@ def purge_off_genre():
         if off_genre(tags) or (tags and not dance(tags)):
             n += run('DELETE FROM releases WHERE key=?', (x['key'],))
             bad[x['label_url']] = bad.get(x['label_url'], 0) + 1
+    for lab in big:
+        if lab and not q('SELECT 1 FROM bad_labels WHERE label_url=? AND n>=2', (lab,)):
+            mark_bad(lab, 2)
     for lab, k in bad.items():
         mark_bad(lab, 0)
         run('UPDATE bad_labels SET n=MAX(n, ?) WHERE label_url=?', (k, lab))
@@ -1487,13 +1502,34 @@ def export_json(path):
             r.pop('track', None)
         if not r.get('oy'):
             r.pop('oy', None)
-    out = {'generated': int(time.time()), 'releases': rel, 'queue': queue,
-           'artists': q('SELECT * FROM artist_info'), 'rates': rates(), 'bad_labels': q('SELECT * FROM bad_labels')}
+    # v126: de app krijgt alleen wat ze gebruikt; wat alleen de zoeker nodig heeft (wachtrij, verlopen links, ...)
+    # gaat naar een apart bestand <naam>.zoeker.json naast het app-bestand
+    rx = {}
+    for r in rel:
+        u = r.get('stream') or ''
+        m = re.search(r'token=(\d+)', u)
+        if r.get('source', 'bandcamp') == 'bandcamp' and u and m and int(m.group(1)) <= now:
+            rx.setdefault(r['key'], {})['stream'] = u
+            r['stream'] = ''
+        if r.get('priced'):
+            rx.setdefault(r['key'], {})['priced'] = r.pop('priced')
+        else:
+            r.pop('priced', None)
+    gen = int(time.time())
+    out = {'generated': gen, 'releases': rel, 'rates': rates()}
     if TEST:
         out['test'] = 1
     if SUP:
         out['fans'] = test_extras(rel)
-    Path(path).write_text(json.dumps(out, ensure_ascii=False), encoding='utf-8')
+    zk = {'generated': gen, 'queue': queue, 'artists': q('SELECT * FROM artist_info'),
+          'bad_labels': q('SELECT * FROM bad_labels'), 'rx': rx}
+    Path(path).write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    zoeker_path(path).write_text(json.dumps(zk, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
+def zoeker_path(path):
+    p = Path(path)
+    return p.with_name(p.stem + '.zoeker.json')
 
 
 def test_extras(rel):
@@ -1554,6 +1590,21 @@ def import_json(path):
     for x in j.get('queue', []):
         run('INSERT OR IGNORE INTO queue(url,kind,status,via,added,tries,last) VALUES(?,?,?,?,?,?,?)',
             (x['url'], x['kind'], x.get('status', 'pending'), x.get('via', ''), x.get('added', 0), x.get('tries', 0), x.get('last', 0)))
+    rx = j.get('rx') or {}
+    if rx:           # v126: verlopen links en prijsdatum terug (staan niet meer in het app-bestand)
+        c = db()
+        try:
+            for k, v in rx.items():
+                if v.get('stream'):
+                    c.execute("UPDATE releases SET stream=? WHERE key=? AND stream=''", (v['stream'], k))
+                if v.get('priced'):
+                    c.execute('UPDATE releases SET priced=? WHERE key=? AND (priced IS NULL OR priced=0)', (v['priced'], k))
+            c.commit()
+        finally:
+            c.close()
+    zp = zoeker_path(path)
+    if not j.get('queue') and 'rx' not in j and zp.exists():
+        import_json(zp)
 
 
 def read_seeds():
