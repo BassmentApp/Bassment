@@ -53,6 +53,7 @@ function fxGraph(){if(MX.g)return MX.g;const c=AU.det;if(!c||!c.createConvolver)
  const cp=c.createDynamicsCompressor(),mk=c.createGain(),lim=c.createDynamicsCompressor();
  cp.threshold.value=-18;cp.knee.value=12;cp.ratio.value=3;cp.attack.value=.005;cp.release.value=.2;mk.gain.value=1.45;
  lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+ if(RB){cp.threshold.value=0;cp.ratio.value=1;mk.gain.value=1;lim.threshold.value=-1;lim.attack.value=.003;lim.release.value=.25;}   // v127 test: zuiver, alleen een vangnet tegen kraken
  cp.connect(mk);mk.connect(lim);lim.connect(c.destination);
  // galm: zelfgemaakte 'zaal' van 2,6 s (ruis die uitdooft, links en rechts verschillend, hoog dooft sneller), zonder bas
  const IRL=VOLOK?2.6:1.8,n=Math.floor(c.sampleRate*IRL),ir=c.createBuffer(2,n,c.sampleRate);   // iPhone: kortere galm = minder rekenwerk
@@ -570,23 +571,27 @@ function plan(){const o=AU.r,e=AU.el;if(!o||!e||!e.duration||!isFinite(e.duratio
    // test v125: het oude nummer telt zijn frases op het einde vanaf de meting van het einde (en met het tempo van het einde)
    if(RB&&Ao&&Ao.ksE!=null&&Ao.bpm>0){b0=Ao.ksE;if(Ao.bpmE>0&&Math.abs(Ao.bpmE/Ao.bpm-1)<.04){kE=Ao.bpmE/Ao.bpm;L/=kE;}}
    const ph=PH*L;   // frases tellen vanaf de drop (begin van een frase), anders vanaf tel 1 waar de kick begint
-   const lg=fI||fO;let IN_=lg?32:IN,SW_=lg?64:SW,si=Math.max(0,+i.beat0||0);
+   const lg=fI||fO;let IN_=lg?32:IN,SW_=lg?64:SW,si=Math.max(0,+i.beat0||0),dc=0;
+   const sty=RB&&fI&&fO?mxStyle(o,i):null,OUT_=sty?sty.out:OUT;   // v127 test: overgang per genre
    const ri=rateFor(i),Lb=60/lockB()*ri;               // één tel van het slot in seconden van het nieuwe nummer
    if(fI||mixOk(i)){const A=MX.an[i.key];if(A===undefined){analyze(i);return null;}if(A===null)return null;   // even wachten tot tel 1 en de drop gevonden zijn
      // het nieuwe nummer start waar zijn kick begint (op de tel); zijn drop valt dan op de wissel
      // de drop is het begin van een frase: tel vanaf de drop terug in hele frases (16 tellen) tot vóór de kick
      const ks=A.ks!=null?A.ks:si,kick=A.kick!=null?A.kick:ks;
-     if(A.drop!=null&&A.drop>=16*Lb-.05){let m=1;while(m<4&&A.drop-16*m*Lb>kick+.05&&A.drop-16*(m+1)*Lb>=-.02)m++;si=A.drop-16*m*Lb;SW_=16*m;}
+     if(A.drop!=null&&A.drop>=16*Lb-.05){let m=1;while(m<4&&A.drop-16*m*Lb>kick+.05&&A.drop-16*(m+1)*Lb>=-.02)m++;
+       if(sty){if(sty.m>m){while(m<sty.m&&A.drop-16*(m+1)*Lb>=-.02)m++;}else m=Math.min(m,sty.m);}   // house: langer en rustig, dnb: korter
+       si=A.drop-16*m*Lb;SW_=16*m;dc=1;}
      else{si=ks;SW_=fO?64:32;}
      si=Math.max(0,si);IN_=Math.max(8,Math.round(SW_/2));}
    const cut=!VOLOK&&!fO;                              // iPhone en het oude nummer kan niet zacht weg: wissel op de drop
-   const need=(cut?SW_:(fO?SW_+OUT:SW_))*L;               // hoeveel tijd de overgang nodig heeft
-   let tb=b0+Math.floor((D-.6-need-b0)/ph)*ph;        // laatste frase-begin waarna de hele overgang nog past
+   let need=(cut?SW_:(fO?SW_+OUT_:SW_))*L;               // hoeveel tijd de overgang nodig heeft
+   let tb=b0+Math.floor((D-.6-need-b0)/ph)*ph;
+   while(sty&&dc&&tb<t+3&&SW_>16){SW_-=16;si+=16*Lb;need=(SW_+OUT_)*L;tb=b0+Math.floor((D-.6-need-b0)/ph)*ph;}   // past de lange overgang niet meer: korter        // laatste frase-begin waarna de hele overgang nog past
    if(!fI&&!fO&&!VOLOK){const k=Math.round((D-35-b0)/ph);tb=b0+Math.max(1,k)*ph;if(tb>D-4)tb-=ph;while(tb<t+3&&tb+ph<D-4)tb+=ph;}  // iPhone zonder effecten: harde wissel, frase het dichtst bij 35 s voor het einde
    if(tb<t+3)return null;
    // vanaf het begin meespelen (stil) i.p.v. erin te springen: verspringen in een mp3 is vaak een fractie ernaast
    const early=si/ri<55&&(tb-t)/ro>si/ri+4;
-   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,early,IN:IN_,SW:SW_,k:ri/(rateFor(o)||ro)*kE};}   // k = tempoverhouding nieuw/oud: blijft gelijk als je de tempo-schuif verschuift
+   return {o,i,r:i,tb,ri,si,beat:1,L,el,fI,fO,cut,early,IN:IN_,SW:SW_,OUT:OUT_,st:sty,k:ri/(rateFor(o)||ro)*kE};}   // k = tempoverhouding nieuw/oud: blijft gelijk als je de tempo-schuif verschuift
  if(VOLOK&&D>40){const tb=D-9;if(tb<t+3)return null;return {o,i,r:i,tb,ri:rateFor(i),si:0,beat:0,L:0,el:AU.c,fI:false,fO,cut:false,IN,SW};}   // zonder bpm: zachte overgang van 8 s
  return null;}
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -639,7 +644,7 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
        if(!s.beat){const p=Math.min(1,-left/8);x.muted=false;try{x.volume=v*Math.sin(p*Math.PI/2);o.volume=v*Math.cos(p*Math.PI/2);}catch(_){}if(p>=1)hand(s,false);return;}
        const b=(now-s.tb)/s.L,IN=s.IN,SW=s.SW;          // tellen sinds het wisselpunt
        // het nieuwe nummer: zacht binnen zonder bas (en wat minder hoog), op de drop komt de bas erin
-       if(RB&&s.fI&&s.fO){mixRB(s,x,o,b);if(b>=SW+16){hand(s,true);return;}return;}
+       if(RB&&s.fI&&s.fO){mixRB(s,x,o,b);if(b>=SW+(s.OUT||16)){hand(s,true);return;}return;}
        if(s.fI)fx(x,{dry:b<SW-.25?.72*Math.sin(Math.min(1,b/IN)*Math.PI/2):1,bass:b<SW-.25?-30:0,high:lin(-6,0,b/IN)},b>=SW-.5&&b<SW+.5?.015:.08);
        else if(VOLOK){x.muted=false;try{x.volume=v*Math.sin(Math.min(1,b/IN)*Math.PI/2);}catch(_){}}
        else if(b>=SW-.02){x.muted=false;}
@@ -658,22 +663,35 @@ s.started=1;AU.tp=performance.now();x.muted=!s.fI;try{x.currentTime=Math.max(0,w
  if(MX.s&&MX.s.done)MX.s=null;
  if(isDeck(e)&&!MX.s)fx(e,{},.1);                         // volume bijhouden
  if(!AU.want||!e||e.paused)return;
- if(e.duration&&e.duration-e.currentTime<110&&!MX.s){const p=plan();if(p){p.oe=e;p.t0=e.currentTime;MX.s=p;dlog('mix gepland: '+(p.beat?'op de tel':'zacht')+(p.fI||p.fO?' met effecten':'')+' @'+p.tb.toFixed(1)+'/'+e.duration.toFixed(0)+' over '+Math.round((p.tb-e.currentTime)/(e.playbackRate||1))+' s');}}}
+ if(e.duration&&e.duration-e.currentTime<(RB?190:110)&&!MX.s){const p=plan();if(p){p.oe=e;p.t0=e.currentTime;MX.s=p;dlog('mix gepland: '+(p.st?p.st.n+' ('+p.SW/4+' maten) ':'')+(p.beat?'op de tel':'zacht')+(p.fI||p.fO?' met effecten':'')+' @'+p.tb.toFixed(1)+'/'+e.duration.toFixed(0)+' over '+Math.round((p.tb-e.currentTime)/(e.playbackRate||1))+' s');}}}
 // test (v123): properdere overgang zoals een dj met EQ. Alles glijdt (geen sprongen):
 // tellen 0..SW/2: nieuw nummer komt zacht binnen zonder bas; SW/2..SW: nieuw op volle sterkte, oud verliest wat hoog
 // en krijgt in de laatste 8 tellen een beetje galm; laatste tel een korte echo; op de drop (SW) wisselt de bas in één tel
 // (nieuw erbij, oud weg) en daarna dooft het oude nummer in 8 tellen uit. Het nieuwe nummer staat dus al vóór de drop
 // helder en luid in de mix.
-function mixRB(s,x,o,b){const SW=s.SW,h=SW/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},bt=s.L/(o.playbackRate||1);
- // v124 (gebruiker: 'professioneel, zachte reverb, niet te veel, traag wegfilteren'):
- // nieuw: komt binnen achter een hoogdoorlaatfilter dat traag opengaat (300 Hz → 20 Hz tot de drop), volume in de eerste helft,
- //        bas pas op de drop (wissel over één tel)
- // oud:   tot de drop gewoon, op het einde iets minder hoog; na de drop 16 tellen lang traag wegfilteren (hoogdoorlaat 20 Hz → 1,8 kHz,
- //        logaritmisch zoals een filterknop), iets zachter, met een beetje zachte galm die mee uitdooft; geen echo
- const swp=sm((b-(SW-.5))/1),q=Math.max(0,Math.min(1,(b-SW)/16)),qs=sm(q);
- fx(x,{dry:.9*sm(b/h)+.1*sm((b-h)/h),bass:lin(-26,0,swp),high:lin(-4,0,sm(b/SW)),hp:300*Math.pow(20/300,sm(b/SW)),lp:20000,send:0,echo:0},.12);
- fx(o,{dry:(1-.08*sm((b-h)/h))*Math.cos(qs*Math.PI/2),bass:lin(0,-30,swp),high:lin(0,-3,sm((b-h)/h))-3*qs,hp:20*Math.pow(90,q),lp:20000*Math.pow(.25,qs),
-   send:.06*sm((b-(SW-8))/8)+.16*Math.sin(Math.min(1,q*1.15)*Math.PI),echo:0},.15);}
+// v127 (test, gebruiker: 'house en lange nummers mogen langer duren en rustig op gang komen, de mix aangepast per genre'):
+// stijl per genre (mxStyle): lang = house/techno/minimal/disco of nummers > 6,5 min: tot 32 maten vóór de drop, het nieuwe nummer
+// komt heel traag op gang (eerst alleen hoog en zacht, filter gaat traag open), bas wisselt over 2 tellen, het oude dooft 32 tellen uit;
+// midden = breaks/electro/garage: tot 16 maten, 16 tellen uitdoven; kort = drum and bass/jungle/dubstep: 8 maten, snelle baswissel,
+// 8 tellen uitdoven; dub = reggae/dub/trip-hop/trager dan 100 bpm: 8 maten, het oude nummer verdwijnt in een echo op de wissel.
+// Beide nummers samen worden een fractie zachter (geen samendrukken meer in de master: dat pompte en klonk slechter).
+function mxStyle(o,i){const tg=r=>((r&&r.tags)||[]).join(' ').toLowerCase(),T=tg(o)+' | '+tg(i),bp=lockB()||124,d=(AU.el&&AU.el.duration)||0;
+ if(/drum ?(and|&|n|'n'|&amp;)? ?bass|\bdnb\b|jungle|dubstep|grime|footwork|juke|hardcore|neurofunk|halftime/.test(T))return {n:'kort',m:2,out:8,bs:1,hp0:250};
+ if((/reggae|\bdub\b|dubwise|steppers|roots|downtempo|trip ?hop|hip ?hop/.test(T)&&!/techno|house/.test(T))||bp<100)return {n:'dub',m:2,out:8,bs:1,hp0:220,echo:1};
+ if(/house|techno|minimal|\bdeep\b|progressive|trance|disco|microhouse/.test(T)||d>390)return {n:'lang',m:8,out:32,bs:2,hp0:420};
+ return {n:'midden',m:4,out:16,bs:1,hp0:300};}
+function mixRB(s,x,o,b){const SW=s.SW,st=s.st||{n:'midden',out:16,bs:1,hp0:300},OB=s.OUT||16,h=SW/2,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ const lang=st.n==='lang',dub=!!st.echo,swp=sm((b-(SW-st.bs/2))/st.bs),q=Math.max(0,Math.min(1,(b-SW)/OB)),qs=sm(q);
+ // nieuw nummer: volume en filter
+ const up=lang?.82*Math.pow(sm(b/(SW*.85)),1.7)+.18*sm((b-(SW-8))/8):.9*sm(b/h)+.1*sm((b-h)/h);
+ const op=lang?Math.pow(sm(b/SW),1.5):sm(b/SW),hpN=st.hp0*Math.pow(20/st.hp0,op);
+ // oud nummer: tot de drop bijna gewoon, daarna wegfilteren (lang = trager en verder)
+ const oDry=b<SW?1-(lang?.12:.08)*sm((b-h)/h):(dub?Math.cos(sm(q*1.6)*Math.PI/2):Math.cos(qs*Math.PI/2));
+ const head=1-.2*Math.min(up,oDry);   // samen een fractie zachter: geen pompen, geen begrenzer die ingrijpt
+ fx(x,{dry:up*head,bass:lin(-26,0,swp),high:lin(lang?-6:-4,0,sm(b/SW)),hp:hpN,lp:20000,send:0,echo:0},lang?.2:.12);
+ fx(o,{dry:oDry*head,bass:lin(0,-30,swp),high:lin(0,-3,sm((b-h)/h))-(lang?4:3)*qs,hp:20*Math.pow(lang?60:90,lang?Math.pow(q,1.3):q),lp:20000*Math.pow(lang?.3:.25,qs),
+   send:(dub?0:.05*sm((b-(SW-8))/8))+(lang?.12:.16)*Math.sin(Math.min(1,q*1.15)*Math.PI),
+   echo:dub?(b>=SW-1&&b<SW+.5?.65:.35*(1-q)*(b>=SW?1:0)):0},lang?.2:.15);}
 // balk onderaan: welk nummer er binnenkomt en hoe lang nog tot de drop
 function banner(s){let el=document.getElementById('mxBan');
  if(!s||!s.loaded||document.body.classList.contains('tv')){if(el)el.style.display='none';return;}

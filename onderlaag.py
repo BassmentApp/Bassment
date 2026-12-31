@@ -1217,6 +1217,10 @@ def stream_task(now):
         return rows
     step = int(kv_get('st_turn', '0'))
     kv_set('st_turn', str(step + 1))
+    if step % 2 == 0:   # v127: oudere Internet Archive-links (vaak 64 kbps) om de beurt vervangen door een betere mp3
+        rows = q("SELECT * FROM releases WHERE source='archive' AND stream!='' AND stream_t>0 AND stream_t<? LIMIT 1", (IA_HQ,))
+        if rows:
+            return rows
     old = "SELECT * FROM releases WHERE source='bandcamp' AND stream!='' AND stream_t<? ORDER BY stream_t LIMIT 1"
     new = "SELECT * FROM releases WHERE source='bandcamp' AND stream_t=0 AND tags NOT IN ('', '[]') ORDER BY RANDOM() LIMIT 1"
     # releases zonder tags van een label waarvan we nog niet weten of het dansmuziek maakt: zo wordt dat duidelijk
@@ -1231,23 +1235,36 @@ def stream_task(now):
     return []
 
 
+IA_HQ = 1798712000   # v127 (31 dec 2026): Internet Archive-links van daarvoor krijgen een betere mp3
+
+
 def archive_stream(ident):
-    """De eerste mp3 van een Internet Archive-item (liefst de kleinste versie, die laadt het snelst)."""
+    """De eerste mp3 van een Internet Archive-item. v127: de beste klank die nog vlot laadt (niet meer de kleinste:
+    die was vaak 64 kbps en klonk dof): liefst de grootste tot 12 MB, nooit de 64 kbps-versie als er iets beters is."""
     j = json.loads(fetch('https://archive.org/metadata/' + quote(ident)))
     mp3 = [f for f in j.get('files') or [] if str(f.get('name', '')).lower().endswith('.mp3')]
     if not mp3:
         return ''
     first = sorted({str(f['name']) for f in mp3})[0].rsplit('/', 1)[-1].rsplit('.', 1)[0]
     same = [f for f in mp3 if str(f['name']).rsplit('/', 1)[-1].rsplit('.', 1)[0].startswith(first[:20])] or mp3
-    f = min(same, key=lambda x: int(x.get('size') or 10 ** 12))
+    sz = lambda x: int(x.get('size') or 10 ** 12)
+    good = [x for x in same if '64kbps' not in str(x.get('format', '')).lower().replace(' ', '') and
+            not str(x['name']).lower().endswith('_64kb.mp3')] or same
+    fit = [x for x in good if sz(x) <= 12_000_000]
+    f = max(fit, key=sz) if fit else min(good, key=sz)
     return f'https://archive.org/download/{quote(ident)}/{quote(str(f["name"]))}'
 
 
 def do_stream(row, now):
     """Afspeellink vernieuwen (volledige releasepagina) en, als dat nog niet gebeurde, de beat meten."""
     r, fresh = dict(row), row['source'] in ('audius', 'archive') or (row['stream'] and row['stream_t'] > now - STREAM_FRESH)
-    if row['source'] == 'archive' and not row['stream']:
-        st = archive_stream(row['url'].rsplit('/', 1)[-1])
+    if row['source'] == 'archive' and (not row['stream'] or (row['stream_t'] or 0) < IA_HQ):
+        try:
+            st = archive_stream(row['url'].rsplit('/', 1)[-1]) or row['stream']
+        except Exception:
+            if not row['stream']:
+                raise
+            st = row['stream']
         run('UPDATE releases SET stream=?, stream_t=? WHERE key=?', (st, now, row['key']))
         if not st:
             return f"geen mp3 op Internet Archive: {row['url']}"
